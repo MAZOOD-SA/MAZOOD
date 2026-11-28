@@ -5,6 +5,7 @@
 import { flowAr, flowEn } from "./strings-flow";
 import { customerAr, customerEn } from "./strings-customer";
 import { adminAr, adminEn } from "./strings-admin";
+import { landingAr, landingEn } from "./strings-landing";
 
 const ar = {
   appName: "مزوّد",
@@ -296,6 +297,7 @@ const ar = {
   ...flowAr,
   ...customerAr,
   ...adminAr,
+  ...landingAr,
 };
 
 export type StringKey = keyof typeof ar;
@@ -578,6 +580,7 @@ const en: Record<StringKey, string> = {
   ...flowEn,
   ...customerEn,
   ...adminEn,
+  ...landingEn,
 };
 
 export const strings = { ar, en };
