@@ -19,6 +19,8 @@
 | `break-ui` | يختبر الواجهة ببيانات صعبة: أسماء طويلة، ونص عربي وإنجليزي مختلط، وأرقام كبيرة، وقوائم فاضية | نفسه | نفسه | MIT |
 | `brand-identity` | يقترح هوية (شعار، وخط، وألوان) ويقيسها: التباين، وعمى الألوان، ودعم الحروف، ورخص الخطوط | github.com/fatihaydost/brand-identity-skill | commit `af7ba40` | MIT |
 | `watch` | يشاهد فيديو (رابط يوتيوب أو ملف) ويجاوب عن محتواه. يطلّع الصور والنص المكتوب، أو يخلّي Gemini من Google يشاهده | github.com/bradautomates/claude-video | 0.3.2 (commit `03ceb42`) | MIT |
+| `caveman` | يخلّي ردود Claude Code مختصرة: الجواب أول، بدون مقدمات ولا تكرار، والكود والأوامر والأرقام تبقى كما هي. يشتغل بـ `/caveman` ويوقف بـ «stop caveman» | github.com/JuliusBrussee/caveman | 4.2.0 (commit `b89752f`) | Apache-2.0 |
+| `ultracave` | نسخة أشد اختصارًا من `caveman` (`/ultracave` أو `/caveman ultra`) | نفسه | نفسه | Apache-2.0 |
 
 كل مجلد فيه ملف `LICENSE` الأصلي. و`impeccable` فيه `NOTICE.md`، و`brand-identity` فيه `THIRD_PARTY_NOTICES.md` و`TRADEMARKS.md`.
 
@@ -32,6 +34,7 @@
   - **الـ hook:** يشتغل مع بداية كل جلسة ويفحص الإعداد. ما نحتاجه.
   - **`build-skill.sh` والاختبارات وملفات نشر الإضافة:** تخص تطوير المهارة نفسها.
 - **مهارات إيميل:** أخذنا ٨ من ٢٢. الباقية للويب العادي أو Swift أو مكتبات ما نستخدمها.
+- **`caveman`:** نقلنا ملفي `SKILL.md` و`README.md` لمهارتي `caveman` و`ultracave` بس. ما نقلنا المثبّت (`install.sh`) ولا الـ hooks ولا البروكسي ولا خادم MCP ولا باقي مهارات المستودع، لأنها برامج تشتغل على الجهاز أو تمرّر الطلبات عبر خدمة ثانية. بدونها ما ينحفظ وضع الاختصار بين الجلسات، فاكتب `/caveman` أول كل جلسة. ومهارة `megacave` (صيني كلاسيكي) ما نقلناها، فالأمر `/caveman wenyan` ما يشتغل.
 
 ## قواعد الاستخدام في مزوّد
 
