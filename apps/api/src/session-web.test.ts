@@ -18,8 +18,12 @@ function cookieFrom(setCookie: string | string[] | undefined): string {
 
 describe("جلسة الموقع في كوكي محمي", () => {
   let ctx: TestCtx;
-  beforeAll(async () => { ctx = await createTestCtx(); });
-  afterAll(async () => { await ctx.close(); });
+  beforeAll(async () => {
+    ctx = await createTestCtx();
+  });
+  afterAll(async () => {
+    await ctx.close();
+  });
 
   it("الموقع ياخذ الجلسة في كوكي HttpOnly وSameSite=Strict، والرمز ما يطلع في الرد", async () => {
     const r = await webSignIn(ctx, "0511000001");
@@ -72,8 +76,12 @@ describe("جلسة الموقع في كوكي محمي", () => {
 
 describe("حد الطلبات لكل مستخدم", () => {
   let ctx: TestCtx;
-  beforeAll(async () => { ctx = await createTestCtx({ strictRateLimits: true }); });
-  afterAll(async () => { await ctx.close(); });
+  beforeAll(async () => {
+    ctx = await createTestCtx({ strictRateLimits: true });
+  });
+  afterAll(async () => {
+    await ctx.close();
+  });
 
   it("موظفين بنفس الشبكة ما ينحجبون مع بعض، وكل واحد له حده", async () => {
     const a = await ctx.signIn("0512000001");

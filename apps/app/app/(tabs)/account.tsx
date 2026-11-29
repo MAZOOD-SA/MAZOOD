@@ -132,10 +132,22 @@ function Members({ manager }: { manager: boolean }) {
 
   return (
     <View style={{ gap: spacing["3"] }}>
-      <SectionTitle title={t("factoryMembers")} action={manager && !adding ? <Button label={t("addMember")} icon={IconUsers} variant="ghost" onPress={() => setAdding(true)} /> : undefined} />
+      <SectionTitle
+        title={t("factoryMembers")}
+        action={manager && !adding ? <Button label={t("addMember")} icon={IconUsers} variant="ghost" onPress={() => setAdding(true)} /> : undefined}
+      />
       {adding && (
         <Card style={{ gap: spacing["3"] }}>
-          <Field label={t("phoneLabel")} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="05XXXXXXXX" error={error} onSubmitEditing={add} ltr />
+          <Field
+            label={t("phoneLabel")}
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+            placeholder="05XXXXXXXX"
+            error={error}
+            onSubmitEditing={add}
+            ltr
+          />
           <Chips
             value={role}
             onChange={setRole}

@@ -37,18 +37,31 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.inkMuted,
         // خط IBM Plex العربي أطول من الخطوط العادية، فنعطي الشريط ارتفاع كافي عشان ما تنقص الكلمات.
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line, height: 66 + insets.bottom, paddingTop: 4, paddingBottom: 4 + insets.bottom },
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.line,
+          height: 66 + insets.bottom,
+          paddingTop: 4,
+          paddingBottom: 4 + insets.bottom,
+        },
         tabBarLabelStyle: { fontFamily: fontFamilyByWeight[600], fontSize: 11, lineHeight: 16 },
         sceneStyle: { backgroundColor: colors.surface },
       }}
     >
       <Tabs.Screen name="home" options={{ title: t("tabHome"), tabBarIcon: ({ color }) => <IconHome size={22} color={color} strokeWidth={1.75} /> }} />
-      <Tabs.Screen name="requests" options={{ title: t("tabRequests"), tabBarIcon: ({ color }) => <IconClipboardList size={22} color={color} strokeWidth={1.75} /> }} />
+      <Tabs.Screen
+        name="requests"
+        options={{ title: t("tabRequests"), tabBarIcon: ({ color }) => <IconClipboardList size={22} color={color} strokeWidth={1.75} /> }}
+      />
       <Tabs.Screen name="shop" options={{ title: t("tabMarket"), tabBarIcon: ({ color }) => <IconShoppingBag size={22} color={color} strokeWidth={1.75} /> }} />
       {/* نخفي الزر بس (مو href: null)، عشان الرابط المباشر للشاشة يشتغل (مثل /invoices بعد تحديث الصفحة). */}
       <Tabs.Screen
         name="store"
-        options={{ title: t("tabStore"), tabBarIcon: ({ color }) => <IconBuildingStore size={22} color={color} strokeWidth={1.75} />, ...(seller ? {} : HIDDEN) }}
+        options={{
+          title: t("tabStore"),
+          tabBarIcon: ({ color }) => <IconBuildingStore size={22} color={color} strokeWidth={1.75} />,
+          ...(seller ? {} : HIDDEN),
+        }}
       />
       <Tabs.Screen name="invoices" options={{ title: t("tabInvoices"), ...HIDDEN }} />
       <Tabs.Screen name="account" options={{ title: t("tabAccount"), tabBarIcon: ({ color }) => <IconUser size={22} color={color} strokeWidth={1.75} /> }} />

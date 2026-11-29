@@ -83,7 +83,15 @@ export async function chatView(ctx: Ctx, orderId: string, viewer: { userId: stri
     }),
     ...msgs.map((m) => {
       const at = new Date(m.created_at).toISOString();
-      const item: ChatItem = { kind: "message", id: m.id, seq: Number(m.seq), from: m.sender_role, mine: viewer.userId !== null && m.sender_id === viewer.userId, body: ctx.box.decrypt(m.body_enc), at };
+      const item: ChatItem = {
+        kind: "message",
+        id: m.id,
+        seq: Number(m.seq),
+        from: m.sender_role,
+        mine: viewer.userId !== null && m.sender_id === viewer.userId,
+        body: ctx.box.decrypt(m.body_enc),
+        at,
+      };
       return { at, rank: 1, n: Number(m.seq), item };
     }),
   ];
@@ -120,10 +128,13 @@ export async function sendChatMessage(ctx: Ctx, orderId: string, user: SessionUs
   const now = ctx.now();
   const o = await orderRow(ctx.db, orderId);
   if (o.state !== "open" || !chatWritable(o.status)) throw new ApiError(409, "chat_closed");
-  await ctx.db.query(
-    "INSERT INTO order_messages (order_id, sender_id, sender_role, body_enc, created_at) VALUES ($1,$2,$3,$4,$5)",
-    [orderId, user.id, role, ctx.box.encrypt(body), now],
-  );
+  await ctx.db.query("INSERT INTO order_messages (order_id, sender_id, sender_role, body_enc, created_at) VALUES ($1,$2,$3,$4,$5)", [
+    orderId,
+    user.id,
+    role,
+    ctx.box.encrypt(body),
+    now,
+  ]);
   await markChatRead(ctx.db, orderId, user.id, now);
   await notifyOtherSide(ctx.db, o, role, now);
 }
@@ -136,14 +147,22 @@ async function notifyOtherSide(db: Db, o: OrderRow, from: ChatRole, now: Date): 
   const recipients = from === "customer" ? [await providerUser(db, o.provider_id)] : await customerUsers(db, o.factory_id);
   const ids = recipients.filter((x): x is string => !!x);
   if (!ids.length) return;
-  const active = await db.query<{ user_id: string }>(
-    "SELECT user_id FROM order_message_reads WHERE order_id=$1 AND user_id = ANY($2) AND read_at > $3",
-    [o.id, ids, new Date(now.getTime() - ACTIVE_READER_MS)],
-  );
+  const active = await db.query<{ user_id: string }>("SELECT user_id FROM order_message_reads WHERE order_id=$1 AND user_id = ANY($2) AND read_at > $3", [
+    o.id,
+    ids,
+    new Date(now.getTime() - ACTIVE_READER_MS),
+  ]);
   const activeSet = new Set(active.map((a) => a.user_id));
   const bucket = Math.floor(now.getTime() / (MESSAGE_NOTIFY_WINDOW_MINUTES * 60_000));
   const link = from === "customer" ? { screen: "provider_job" as const, id: o.id } : { screen: "request" as const, id: o.request_id };
-  await notify(db, ids.filter((id) => !activeSet.has(id)), "new_message", { title: titleOf(o.details), link }, now, `msg:${o.id}:${bucket}`);
+  await notify(
+    db,
+    ids.filter((id) => !activeSet.has(id)),
+    "new_message",
+    { title: titleOf(o.details), link },
+    now,
+    `msg:${o.id}:${bucket}`,
+  );
 }
 
 /**
@@ -154,6 +173,12 @@ export async function staffDisputeChat(ctx: Ctx, staff: SessionUser, disputeId: 
   const [d] = await ctx.db.query<{ order_id: string }>("SELECT order_id FROM disputes WHERE id=$1", [disputeId]);
   if (!d) throw new ApiError(404, "not_found");
   const view = await chatView(ctx, d.order_id, { userId: null });
-  await audit(ctx.db, { id: staff.id, role: staff.staffRole ?? staff.role }, "dispute.chat_viewed", { type: "dispute", id: disputeId }, { orderId: d.order_id });
+  await audit(
+    ctx.db,
+    { id: staff.id, role: staff.staffRole ?? staff.role },
+    "dispute.chat_viewed",
+    { type: "dispute", id: disputeId },
+    { orderId: d.order_id },
+  );
   return view;
 }

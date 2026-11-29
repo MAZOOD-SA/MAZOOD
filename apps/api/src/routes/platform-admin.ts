@@ -244,19 +244,16 @@ export async function completeDeletion(t: Db, actor: { id: string; role: string 
     if (m) {
       // آخر شخص في المنشأة (أو فرد): طلباته الجارية لازم تخلص أول. موظف من منشأة فيها غيره: الطلبات تبقى لهم.
       if (m.others === 0) {
-        const [busy] = await t.query<{ n: number }>(
-          "SELECT count(*)::int AS n FROM requests WHERE factory_id=$1 AND status = ANY($2::text[])",
-          [m.factory_id, ACTIVE_REQUEST_STATUSES],
-        );
+        const [busy] = await t.query<{ n: number }>("SELECT count(*)::int AS n FROM requests WHERE factory_id=$1 AND status = ANY($2::text[])", [
+          m.factory_id,
+          ACTIVE_REQUEST_STATUSES,
+        ]);
         if (busy.n > 0) throw new ApiError(409, "deletion_has_active_orders");
       }
       await t.query("UPDATE factory_members SET active=false WHERE user_id=$1", [userId]);
       // الفرد: اسمه وهويته بيانات شخصية تنمسح. المنشأة: اسمها وسجلها بيانات منشأة تبقى للفواتير.
       if (m.kind === "individual") {
-        await t.query(
-          "UPDATE factories SET name=NULL, id_number_enc=NULL, id_number_last4=NULL, updated_at=$2 WHERE id=$1",
-          [m.factory_id, now],
-        );
+        await t.query("UPDATE factories SET name=NULL, id_number_enc=NULL, id_number_last4=NULL, updated_at=$2 WHERE id=$1", [m.factory_id, now]);
       }
     }
   }

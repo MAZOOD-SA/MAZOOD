@@ -110,12 +110,8 @@ export function reducer(state: State, action: Action): State {
       if (!request || request.status !== "awaiting_offers") return state;
       return {
         ...state,
-        offers: state.offers.map((o) =>
-          o.requestId !== offer.requestId ? o : { ...o, status: o.id === offer.id ? "accepted" : "declined" },
-        ),
-        requests: state.requests.map((r) =>
-          r.id === request.id ? { ...r, status: "in_progress", acceptedOfferId: offer.id } : r,
-        ),
+        offers: state.offers.map((o) => (o.requestId !== offer.requestId ? o : { ...o, status: o.id === offer.id ? "accepted" : "declined" })),
+        requests: state.requests.map((r) => (r.id === request.id ? { ...r, status: "in_progress", acceptedOfferId: offer.id } : r)),
       };
     }
 
@@ -137,9 +133,7 @@ export function reducer(state: State, action: Action): State {
         ...state,
         invoiceCounter: counter,
         invoices: [invoice, ...state.invoices],
-        requests: state.requests.map((r) =>
-          r.id === request.id ? { ...r, status: "completed", invoiceId: invoice.id } : r,
-        ),
+        requests: state.requests.map((r) => (r.id === request.id ? { ...r, status: "completed", invoiceId: invoice.id } : r)),
       };
     }
 
@@ -149,9 +143,7 @@ export function reducer(state: State, action: Action): State {
       return {
         ...state,
         requests: state.requests.map((r) => (r.id === request.id ? { ...r, status: "cancelled" } : r)),
-        offers: state.offers.map((o) =>
-          o.requestId === request.id && o.status === "pending" ? { ...o, status: "declined" } : o,
-        ),
+        offers: state.offers.map((o) => (o.requestId === request.id && o.status === "pending" ? { ...o, status: "declined" } : o)),
       };
     }
 
@@ -165,7 +157,5 @@ export function reducer(state: State, action: Action): State {
 
 /** العروض اللي تنتظر قرار على طلب، مرتبة من الأقل سعرًا. */
 export function pendingOffersFor(state: State, requestId: string): Offer[] {
-  return state.offers
-    .filter((o) => o.requestId === requestId && o.status === "pending")
-    .sort((a, b) => a.priceHalalas - b.priceHalalas);
+  return state.offers.filter((o) => o.requestId === requestId && o.status === "pending").sort((a, b) => a.priceHalalas - b.priceHalalas);
 }

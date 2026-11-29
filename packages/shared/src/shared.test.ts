@@ -50,7 +50,8 @@ describe("منع بيانات التواصل قبل القبول", () => {
 });
 
 describe("السعر للمصنع", () => {
-  it("الحين سعر المزوّد قبل الضريبة كما هو", () => expect(priceForFactory(245_000)).toEqual({ amountHalalas: 245_000, includesVat: false, includesCommission: false }));
+  it("الحين سعر المزوّد قبل الضريبة كما هو", () =>
+    expect(priceForFactory(245_000)).toEqual({ amountHalalas: 245_000, includesVat: false, includesCommission: false }));
   it("يرفض الكسور والصفر", () => {
     expect(() => priceForFactory(100.5)).toThrow();
     expect(() => priceForFactory(0)).toThrow();

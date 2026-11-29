@@ -15,7 +15,9 @@ function start() {
     reduced = v;
     listeners.forEach((l) => l());
   };
-  AccessibilityInfo.isReduceMotionEnabled?.().then(set).catch(() => {});
+  AccessibilityInfo.isReduceMotionEnabled?.()
+    .then(set)
+    .catch(() => {});
   AccessibilityInfo.addEventListener?.("reduceMotionChanged", set);
 }
 
@@ -27,7 +29,11 @@ function subscribe(l: () => void) {
 
 /** «تقليل الحركة» في إعدادات الجوال أو الكمبيوتر: النتيجة تطلع مباشرة بدون حركة. */
 export function useReducedMotion(): boolean {
-  return useSyncExternalStore(subscribe, () => reduced, () => false);
+  return useSyncExternalStore(
+    subscribe,
+    () => reduced,
+    () => false,
+  );
 }
 
 /** منحنى ease-out قوي: الحركة تبدأ فورًا وتهدى في آخرها، فالواجهة تحس إنها سمعت الضغطة. */

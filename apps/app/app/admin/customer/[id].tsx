@@ -86,7 +86,9 @@ export default function CustomerScreen() {
             {c.members.map((m, i) => (
               <Card key={i}>
                 <Row style={{ justifyContent: "space-between" }}>
-                  <AppText style={{ writingDirection: "ltr", textAlign: "auto", flex: 1 }}>{m.phone ? digits(`0${m.phone.slice(4)}`) : t("deletedUser")}</AppText>
+                  <AppText style={{ writingDirection: "ltr", textAlign: "auto", flex: 1 }}>
+                    {m.phone ? digits(`0${m.phone.slice(4)}`) : t("deletedUser")}
+                  </AppText>
                   <Badge label={!m.active ? t("inactive") : m.role === "manager" ? t("memberManager") : t("memberMember")} tone={m.active ? "muted" : "bad"} />
                 </Row>
               </Card>

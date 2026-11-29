@@ -60,7 +60,9 @@ describe("جدول الصلاحيات", () => {
   });
 
   it("الصلاحية المقفولة أو غير المعروفة تنرفض", async () => {
-    expect((await call("PUT", "/v1/admin/permissions", owner, { rolePermissions: { "settings.commission": ["owner", "general_manager"] } })).json().error.code).toBe("permission_locked");
+    expect(
+      (await call("PUT", "/v1/admin/permissions", owner, { rolePermissions: { "settings.commission": ["owner", "general_manager"] } })).json().error.code,
+    ).toBe("permission_locked");
     expect((await call("PUT", "/v1/admin/permissions", owner, { rolePermissions: { "nope.x": ["owner"] } })).statusCode).toBe(400);
   });
 });
@@ -90,7 +92,10 @@ describe("الإعدادات والعمولة", () => {
 
 describe("رسوم الإلغاء من اللوحة (القرار ٥٩)", () => {
   it("المدير العام ما يغيّرها، والمالك يغيّرها، والقيمة الغلط تنرفض", async () => {
-    const policy = { ...DEFAULT_CANCELLATION_POLICY, factory: { ...DEFAULT_CANCELLATION_POLICY.factory, afterStart: { fixedHalalas: 10_000, percentBps: 500, minHalalas: 0, maxHalalas: null } } };
+    const policy = {
+      ...DEFAULT_CANCELLATION_POLICY,
+      factory: { ...DEFAULT_CANCELLATION_POLICY.factory, afterStart: { fixedHalalas: 10_000, percentBps: 500, minHalalas: 0, maxHalalas: null } },
+    };
     expect((await call("PUT", "/v1/admin/settings/cancellation", gm, { value: policy })).json().error.code).toBe("owner_only");
     const r = await call("PUT", "/v1/admin/settings/cancellation", owner, { value: policy });
     expect(r.statusCode).toBe(200);
@@ -119,7 +124,9 @@ describe("طلبات حذف الحساب", () => {
     );
     expect(pr).toMatchObject({ owner_name: null, id_number_enc: null, status: "suspended" });
     expect(pr.trade_name).toBeTruthy();
-    const [doc] = await ctx.db.query<{ purged_at: Date | null }>("SELECT purged_at FROM provider_documents WHERE provider_id=$1 AND doc_type='id_document'", [p.providerId]);
+    const [doc] = await ctx.db.query<{ purged_at: Date | null }>("SELECT purged_at FROM provider_documents WHERE provider_id=$1 AND doc_type='id_document'", [
+      p.providerId,
+    ]);
     expect(doc.purged_at).not.toBeNull();
     // الجلسة انقفلت.
     expect((await call("GET", "/v1/me", p.token)).statusCode).toBe(401);
@@ -133,9 +140,7 @@ describe("طلبات حذف الحساب", () => {
     const f = await ctx.factory("0528200001");
     await call("POST", "/v1/requests", f.token, validRequest);
     await call("POST", "/v1/account/deletion", f.token, {});
-    const d = (await call("GET", "/v1/admin/deletions?status=pending", owner))
-      .json()
-      .deletions.find((x: { phone: string }) => x.phone === "+966528200001");
+    const d = (await call("GET", "/v1/admin/deletions?status=pending", owner)).json().deletions.find((x: { phone: string }) => x.phone === "+966528200001");
     expect((await call("POST", `/v1/admin/deletions/${d.id}/complete`, owner)).json().error.code).toBe("deletion_has_active_orders");
     expect((await call("POST", `/v1/admin/deletions/${d.id}/reject`, owner, { reason: "" })).statusCode).toBe(400);
     expect((await call("POST", `/v1/admin/deletions/${d.id}/reject`, owner, { reason: "عندك طلب مفتوح، ألغه أول" })).statusCode).toBe(200);

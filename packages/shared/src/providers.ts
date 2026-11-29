@@ -81,7 +81,12 @@ const freeText = (min: number, max: number) =>
   z
     .string()
     // eslint-disable-next-line no-control-regex
-    .transform((v) => v.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim())
+    .transform((v) =>
+      v
+        .replace(/[\u0000-\u001F\u007F]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
+    )
     .pipe(z.string().min(min, "too_short").max(max, "too_long"));
 
 /** رقم الهوية الوطنية يبدأ بـ ١، والإقامة بـ ٢، وكلها ١٠ أرقام. نتحقق من الشكل بس. */
@@ -92,7 +97,10 @@ export const providerProfileBody = z
     idType: z.enum(["national_id", "iqama"]),
     idNumber: z.string().regex(/^\d{10}$/, "id_invalid"),
     commercialRegister: z.string().regex(/^\d{10}$/, "cr_invalid"),
-    categories: z.array(z.enum(CATEGORY_IDS as [string, ...string[]])).min(1, "categories_required").max(CATEGORY_IDS.length),
+    categories: z
+      .array(z.enum(CATEGORY_IDS as [string, ...string[]]))
+      .min(1, "categories_required")
+      .max(CATEGORY_IDS.length),
     /** المدن اللي يخدمها. بدونها = كل المدن الفعّالة (الحين سدير بس، فالواجهة ما تبيّن الخانة). */
     cityIds: z.array(z.string().regex(CITY_ID_PATTERN)).min(1).max(50).optional(),
   })

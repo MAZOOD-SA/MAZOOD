@@ -91,7 +91,16 @@ export default function Store() {
           {data.trialDays > 0 && <Badge label={t("storeTrial", { n: num(data.trialDays) })} tone="ok" />}
         </Card>
         {failure && <Notice text={failure} />}
-        {manager && <Button label={t("storeEnable")} variant="accent" size="lg" full disabled={busy} onPress={() => act(() => authed("/v1/market/seller", { method: "POST" }))} />}
+        {manager && (
+          <Button
+            label={t("storeEnable")}
+            variant="accent"
+            size="lg"
+            full
+            disabled={busy}
+            onPress={() => act(() => authed("/v1/market/seller", { method: "POST" }))}
+          />
+        )}
       </Screen>
     );
   }
@@ -142,7 +151,9 @@ export default function Store() {
           <Button label={t("storeUploadDocument")} icon={IconFileUpload} variant="secondary" disabled={busy} onPress={uploadDocument} />
         </>
       )}
-      {canSubmit && <Button label={t("storeSubmit")} variant="primary" disabled={busy} onPress={() => act(() => authed("/v1/market/seller/submit", { method: "POST" }))} />}
+      {canSubmit && (
+        <Button label={t("storeSubmit")} variant="primary" disabled={busy} onPress={() => act(() => authed("/v1/market/seller/submit", { method: "POST" }))} />
+      )}
     </Card>
   );
 
@@ -158,7 +169,11 @@ export default function Store() {
       )}
       <SectionTitle
         title={t("storeProducts")}
-        action={manager && products.length > 0 ? <Button label={t("addProduct")} icon={IconPlus} variant="ghost" onPress={() => router.push("/seller/product")} /> : undefined}
+        action={
+          manager && products.length > 0 ? (
+            <Button label={t("addProduct")} icon={IconPlus} variant="ghost" onPress={() => router.push("/seller/product")} />
+          ) : undefined
+        }
       />
       {products.length === 0 ? (
         <>

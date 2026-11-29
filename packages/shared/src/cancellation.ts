@@ -40,9 +40,17 @@ export const ZERO_FEE: FeeRule = { fixedHalalas: 0, percentBps: 0, minHalalas: 0
 export const cancellationPolicySchema = z
   .object({
     /** بعد البدء: كم ساعة عند المزوّد يرد على «طلب الإلغاء»، وبعدها يتحوّل بلاغ لخدمة العملاء. */
-    responseHours: z.number().int().min(1).max(24 * 7),
+    responseHours: z
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 7),
     /** بعد القبول: كم دقيقة يقدر المصنع يلغي فيها بدون رسوم (لو غلط في الاختيار). ٠ = بدون مهلة. */
-    graceMinutesAfterAccept: z.number().int().min(0).max(24 * 60),
+    graceMinutesAfterAccept: z
+      .number()
+      .int()
+      .min(0)
+      .max(24 * 60),
     /** رسوم على المصنع لما يلغي. */
     factory: z.object({ afterAccept: feeRuleSchema, afterStart: feeRuleSchema }).strict(),
     /** كم من رسوم المصنع تروح للمزوّد (تعويض عن تحرّكه)، والباقي للمنصة. ١٠٠٠٠ = كلها للمزوّد. */

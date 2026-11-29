@@ -54,7 +54,14 @@ export default function ProviderProfile() {
       const next: Record<string, string> = {};
       for (const i of parsed.error.issues) {
         const k = String(i.path[0]);
-        next[k] = { tradeName: t("nameRequired"), ownerName: t("nameRequired"), idNumber: t("idInvalid"), commercialRegister: t("crInvalid"), categories: t("categoriesRequired") }[k] ?? t("errValidation");
+        next[k] =
+          {
+            tradeName: t("nameRequired"),
+            ownerName: t("nameRequired"),
+            idNumber: t("idInvalid"),
+            commercialRegister: t("crInvalid"),
+            categories: t("categoriesRequired"),
+          }[k] ?? t("errValidation");
       }
       return setErrors(next);
     }

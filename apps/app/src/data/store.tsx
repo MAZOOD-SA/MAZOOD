@@ -97,7 +97,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [ready, setReady] = useState(false);
   const [liveFactory, setLiveFactory] = useState<{ factory: Factory; complete: boolean } | null>(null);
-  const [account, setAccount] = useState<{ role: Role; staffRole: StaffRole | null; staffPermissions: Permission[] | null; factoryRole: "manager" | "member" | null } | null>(null);
+  const [account, setAccount] = useState<{
+    role: Role;
+    staffRole: StaffRole | null;
+    staffPermissions: Permission[] | null;
+    factoryRole: "manager" | "member" | null;
+  } | null>(null);
   const token = useRef<string | null>(null);
 
   const applySnapshot = useCallback((snap: Snapshot) => {
@@ -107,20 +112,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (snap.factory) setLiveFactory({ factory: toFactory(snap.factory), complete: snap.factory.profileComplete });
   }, []);
 
-  const loadAccount = useCallback(async (tk: string | null): Promise<Role> => {
-    const me = await api<{ user: { phone: string; role: Role; staffRole: StaffRole | null; staffPermissions?: Permission[] | null; factoryRole: "manager" | "member" | null }; factory: ServerFactory | null }>(
-      "/v1/me",
-      { token: tk },
-    );
-    // الطلبات تخص المصنع بس. المزوّد والموظف لهم شاشاتهم اللي تجيب بياناتها.
-    const requests =
-      me.user.role === "factory" ? (await api<{ requests: ServerRequest[] }>("/v1/requests", { token: tk })).requests : [];
-    token.current = tk;
-    const snap: Snapshot = { phone: me.user.phone, role: me.user.role, staffRole: me.user.staffRole, staffPermissions: me.user.staffPermissions ?? null, factoryRole: me.user.factoryRole, factory: me.factory, requests };
-    applySnapshot(snap);
-    await saveSnapshot(snap);
-    return me.user.role;
-  }, [applySnapshot]);
+  const loadAccount = useCallback(
+    async (tk: string | null): Promise<Role> => {
+      const me = await api<{
+        user: { phone: string; role: Role; staffRole: StaffRole | null; staffPermissions?: Permission[] | null; factoryRole: "manager" | "member" | null };
+        factory: ServerFactory | null;
+      }>("/v1/me", { token: tk });
+      // الطلبات تخص المصنع بس. المزوّد والموظف لهم شاشاتهم اللي تجيب بياناتها.
+      const requests = me.user.role === "factory" ? (await api<{ requests: ServerRequest[] }>("/v1/requests", { token: tk })).requests : [];
+      token.current = tk;
+      const snap: Snapshot = {
+        phone: me.user.phone,
+        role: me.user.role,
+        staffRole: me.user.staffRole,
+        staffPermissions: me.user.staffPermissions ?? null,
+        factoryRole: me.user.factoryRole,
+        factory: me.factory,
+        requests,
+      };
+      applySnapshot(snap);
+      await saveSnapshot(snap);
+      return me.user.role;
+    },
+    [applySnapshot],
+  );
 
   // عند فتح التطبيق: نعرض آخر بيانات محفوظة فورًا، ثم نحدّثها من الخادم في الخلفية.
   useEffect(() => {
@@ -218,8 +233,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setLiveFactory({ factory: toFactory(res.factory), complete: res.factory.profileComplete });
   }, []);
 
-  const authed = useCallback(<T,>(path: string, opts: { method?: "GET" | "POST" | "PUT"; body?: unknown } = {}) =>
-    api<T>(path, { ...opts, token: token.current }), []);
+  const authed = useCallback(
+    <T,>(path: string, opts: { method?: "GET" | "POST" | "PUT"; body?: unknown } = {}) => api<T>(path, { ...opts, token: token.current }),
+    [],
+  );
   const upload = useCallback(<T,>(path: string, form: FormData) => apiUpload<T>(path, form, token.current), []);
 
   const value = useMemo<StoreValue>(

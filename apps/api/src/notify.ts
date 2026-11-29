@@ -25,7 +25,9 @@ export async function notify(db: Db, userIds: (string | null | undefined)[], eve
   const { smsEvents } = await getSettings(db);
   const smsOn = !!def.sms && (smsEvents as string[]).includes(def.sms);
   for (const userId of ids) {
-    const [prefs] = await db.query<{ sms: boolean; push: boolean; muted: string[] }>("SELECT sms, push, muted FROM notification_prefs WHERE user_id=$1", [userId]);
+    const [prefs] = await db.query<{ sms: boolean; push: boolean; muted: string[] }>("SELECT sms, push, muted FROM notification_prefs WHERE user_id=$1", [
+      userId,
+    ]);
     const muted = prefs?.muted?.includes(event) ?? false;
     const sms = smsOn && !muted ? ((prefs?.sms ?? true) ? "pending" : "skipped") : "none";
     const push = def.push && !muted ? ((prefs?.push ?? true) ? "pending" : "skipped") : "none";
@@ -122,7 +124,12 @@ export async function deliverPending(db: Db, deps: { sms: SmsSender; push: PushS
       if (!deps.push || tokens.length === 0) push = "skipped";
       else {
         try {
-          const r = await deps.push.send(tokens.map((x) => x.token), "مزوّد", text, { id: n.id, link: n.data.link ?? null });
+          const r = await deps.push.send(
+            tokens.map((x) => x.token),
+            "مزوّد",
+            text,
+            { id: n.id, link: n.data.link ?? null },
+          );
           if (r.invalidTokens.length) await db.query("UPDATE push_tokens SET revoked_at=$2 WHERE token = ANY($1::text[])", [r.invalidTokens, now]);
           push = "sent";
         } catch (e) {

@@ -68,10 +68,7 @@ function useSidebarProviderData(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
-    Promise.all([
-      authed<{ provider: ProviderView | null }>("/v1/provider/me"),
-      authed<{ requests: OpenRequest[] }>("/v1/provider/requests"),
-    ])
+    Promise.all([authed<{ provider: ProviderView | null }>("/v1/provider/me"), authed<{ requests: OpenRequest[] }>("/v1/provider/requests")])
       .then(([me, reqs]) => alive && setData({ provider: me.provider, open: reqs.requests }))
       .catch(() => {
         // القائمة تكمل بدون البطاقة والأقسام لو تعذّر الجلب، والشاشة نفسها تعرض الخطأ.
@@ -112,11 +109,11 @@ function Shell() {
   // الأقسام في القائمة الجانبية للمزوّد بس (تفلتر الطلبات المتاحة). العميل يشوفها في الرئيسية، فتكرارها هنا زحمة.
   const sidebarCategories =
     role === "provider"
-        ? ((providerData?.provider?.categories ?? []) as CategoryId[]).map((id) => ({
-            category: categoryById(id),
-            onPress: () => router.navigate({ pathname: "/provider/requests", params: { category: id } }),
-          }))
-        : undefined;
+      ? ((providerData?.provider?.categories ?? []) as CategoryId[]).map((id) => ({
+          category: categoryById(id),
+          onPress: () => router.navigate({ pathname: "/provider/requests", params: { category: id } }),
+        }))
+      : undefined;
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface, direction: isRTL ? "rtl" : "ltr" }}>
       <StatusBar style={name === "dark" ? "light" : "dark"} />

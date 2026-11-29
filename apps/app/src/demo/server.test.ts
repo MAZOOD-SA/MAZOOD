@@ -7,7 +7,14 @@ import { demoApi, resetDemo } from "./server";
 const login = async (phone: string, as?: "provider") =>
   (await demoApi<{ token: string }>("POST", "/v1/auth/otp/verify", { phone, code: "123456", ...(as ? { as } : {}) }, null)).token;
 
-const newRequest = { category: "transport", typeId: "flatbed", details: "نقل ماكينة من المصنع إلى الرياض", area: "المدينة الصناعية", location: "مصنع ١٤", when: "today" };
+const newRequest = {
+  category: "transport",
+  typeId: "flatbed",
+  details: "نقل ماكينة من المصنع إلى الرياض",
+  area: "المدينة الصناعية",
+  location: "مصنع ١٤",
+  when: "today",
+};
 
 beforeEach(() => resetDemo());
 
@@ -26,7 +33,9 @@ describe("الخادم التجريبي", () => {
     expect(seen).not.toHaveProperty("location");
 
     const { offer } = await demoApi<{ offer: MyOffer }>("POST", `/v1/provider/requests/${id}/offers`, { priceHalalas: 150_000, durationHours: 6 }, p);
-    await expect(demoApi("POST", `/v1/provider/requests/${id}/offers`, { priceHalalas: 150_000, durationHours: 6 }, p)).rejects.toMatchObject({ code: "offer_exists" });
+    await expect(demoApi("POST", `/v1/provider/requests/${id}/offers`, { priceHalalas: 150_000, durationHours: 6 }, p)).rejects.toMatchObject({
+      code: "offer_exists",
+    });
 
     let v = await demoApi<FactoryRequestView>("GET", `/v1/requests/${id}`, undefined, f);
     expect(v.actions.primary).toBe("accept");
@@ -84,7 +93,9 @@ describe("الخادم التجريبي", () => {
     const { offer } = await demoApi<{ offer: MyOffer }>("POST", `/v1/provider/requests/${request.id}/offers`, { priceHalalas: 100_000, durationHours: 6 }, p);
     await demoApi("POST", `/v1/provider/requests/${request.id}/offers`, { priceHalalas: 120_000, durationHours: 6 }, other);
     await demoApi("POST", `/v1/requests/${request.id}/offers/${offer.id}/accept`, undefined, f);
-    const job = (await demoApi<{ jobs: { orderId: string; requestId: string }[] }>("GET", "/v1/provider/jobs", undefined, p)).jobs.find((j) => j.requestId === request.id)!;
+    const job = (await demoApi<{ jobs: { orderId: string; requestId: string }[] }>("GET", "/v1/provider/jobs", undefined, p)).jobs.find(
+      (j) => j.requestId === request.id,
+    )!;
     await demoApi("POST", `/v1/provider/jobs/${job.orderId}/withdraw`, { reason: "تعطلت السطحة" }, p);
     const v = await demoApi<FactoryRequestView>("GET", `/v1/requests/${request.id}`, undefined, f);
     expect(v.request.status).toBe("awaiting_offers");
@@ -99,7 +110,9 @@ describe("الخادم التجريبي", () => {
     const { request } = await demoApi<{ request: { id: string } }>("POST", "/v1/requests", newRequest, f);
     const { offer } = await demoApi<{ offer: MyOffer }>("POST", `/v1/provider/requests/${request.id}/offers`, { priceHalalas: 100_000, durationHours: 6 }, p);
     await demoApi("POST", `/v1/requests/${request.id}/offers/${offer.id}/accept`, undefined, f);
-    const job = (await demoApi<{ jobs: { orderId: string; requestId: string }[] }>("GET", "/v1/provider/jobs", undefined, p)).jobs.find((j) => j.requestId === request.id)!;
+    const job = (await demoApi<{ jobs: { orderId: string; requestId: string }[] }>("GET", "/v1/provider/jobs", undefined, p)).jobs.find(
+      (j) => j.requestId === request.id,
+    )!;
     await demoApi("POST", `/v1/provider/jobs/${job.orderId}/start`, undefined, p);
     let v = await demoApi<FactoryRequestView>("POST", `/v1/requests/${request.id}/cancellation`, { reason: "تغيّرت الخطة" }, f);
     expect(v.actions.others).toContain("withdraw_cancel_request");
@@ -122,7 +135,9 @@ describe("الخادم التجريبي", () => {
 
   it("رقم جوال أو رابط في الملاحظة ينرفض، وبدون دخول ممنوع", async () => {
     const p = await login("0500000002", "provider");
-    await expect(demoApi("POST", "/v1/provider/requests/r5/offers", { priceHalalas: 100_000, durationHours: 2, note: "كلمني 0551234567" }, p)).rejects.toMatchObject({
+    await expect(
+      demoApi("POST", "/v1/provider/requests/r5/offers", { priceHalalas: 100_000, durationHours: 2, note: "كلمني 0551234567" }, p),
+    ).rejects.toMatchObject({
       code: "contact_info_not_allowed",
     });
     await expect(demoApi("GET", "/v1/me", undefined, null)).rejects.toMatchObject({ status: 401 });

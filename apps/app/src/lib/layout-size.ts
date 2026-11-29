@@ -34,4 +34,3 @@ export function layoutFor(width: number): Layout {
     columns: (max) => Math.max(1, Math.min(max, perSize[size])),
   };
 }
-

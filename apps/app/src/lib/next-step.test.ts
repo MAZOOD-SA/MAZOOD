@@ -33,7 +33,14 @@ describe("خطوتك الجاية", () => {
     expect(nextStep({ ...base, role: "staff", newOffers: 4, profileComplete: false })).toBeNull();
   });
   it("مستندين قرب الانتهاء: الأقرب يطلع", () => {
-    const r = nextStep({ ...base, role: "provider", expiring: [{ docType: "cr", expiresOn: "2026-12-13", expired: false }, { docType: "id", expiresOn: "2026-11-28", expired: false }] });
+    const r = nextStep({
+      ...base,
+      role: "provider",
+      expiring: [
+        { docType: "cr", expiresOn: "2026-12-13", expired: false },
+        { docType: "id", expiresOn: "2026-11-28", expired: false },
+      ],
+    });
     expect(r).toMatchObject({ kind: "docExpiring", docType: "id", daysLeft: 5 });
   });
 });

@@ -113,10 +113,7 @@ export function Sidebar({ items, action, next, categories, tools, footer }: Side
   );
   const pathname = usePathname();
   return (
-    <View
-      accessibilityRole="menu"
-      style={{ width: layout.sidebar, backgroundColor: colors.surfaceAlt, borderEndWidth: 1, borderEndColor: colors.line }}
-    >
+    <View accessibilityRole="menu" style={{ width: layout.sidebar, backgroundColor: colors.surfaceAlt, borderEndWidth: 1, borderEndColor: colors.line }}>
       <ScrollView contentContainerStyle={{ padding: spacing["4"], gap: spacing["1"], flexGrow: 1 }}>
         {/* الشعار والاسم يرجّعون للرئيسية (طلب المالك، 23 نوفمبر 2026). الرئيسية أول رابط في القائمة، فتناسب كل نوع حساب. */}
         <Pressable
@@ -124,7 +121,16 @@ export function Sidebar({ items, action, next, categories, tools, footer }: Side
           accessibilityLabel={`${t("appName")}، ${t("tabHome")}`}
           onPress={() => items[0] && router.push(items[0].href)}
           style={(state) => [
-            { flexDirection: "row", alignItems: "center", gap: spacing["2"], marginBottom: spacing["4"], paddingHorizontal: spacing["2"], minHeight: layout.touchMin, alignSelf: "flex-start", borderRadius: radius.md },
+            {
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing["2"],
+              marginBottom: spacing["4"],
+              paddingHorizontal: spacing["2"],
+              minHeight: layout.touchMin,
+              alignSelf: "flex-start",
+              borderRadius: radius.md,
+            },
             focusRing(state, colors),
           ]}
         >
@@ -198,7 +204,12 @@ function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
 }
 
 /** نص بطاقة «خطوتك الجاية» حسب نوعها. */
-function nextStepText(step: NextStep, t: (k: StringKey, v?: Record<string, string>) => string, tl: (l: { ar: string; en: string }) => string, num: (n: number) => string) {
+function nextStepText(
+  step: NextStep,
+  t: (k: StringKey, v?: Record<string, string>) => string,
+  tl: (l: { ar: string; en: string }) => string,
+  num: (n: number) => string,
+) {
   switch (step.kind) {
     case "completeProfile":
       return { title: t("nextCompleteProfile"), hint: t("nextCompleteProfileHint") };
@@ -302,7 +313,17 @@ function SidebarCategory({ category, onPress }: { category: Category; onPress: (
 }
 
 /** زر صغير في أدوات القائمة (مساعدة، اللغة، المظهر). */
-export function SidebarTool({ icon: Icon, label, accessibilityLabel, onPress }: { icon: IconComponent; label: string; accessibilityLabel?: string; onPress: () => void }) {
+export function SidebarTool({
+  icon: Icon,
+  label,
+  accessibilityLabel,
+  onPress,
+}: {
+  icon: IconComponent;
+  label: string;
+  accessibilityLabel?: string;
+  onPress: () => void;
+}) {
   const { colors } = useTheme();
   return (
     <Pressable
@@ -346,7 +367,12 @@ export function LanguageThemeTools({ children }: { children?: ReactNode }) {
     <View style={{ gap: spacing["2"] }}>
       {children && <View style={{ flexDirection: "row" }}>{children}</View>}
       <View style={{ flexDirection: "row", gap: spacing["2"] }}>
-      <SidebarTool icon={IconLanguage} label={t("langToggle")} accessibilityLabel={t("langToggleLabel")} onPress={() => setLocale(locale === "ar" ? "en" : "ar")} />
+        <SidebarTool
+          icon={IconLanguage}
+          label={t("langToggle")}
+          accessibilityLabel={t("langToggleLabel")}
+          onPress={() => setLocale(locale === "ar" ? "en" : "ar")}
+        />
         <SidebarTool
           icon={target === "dark" ? IconMoon : IconSun}
           label={targetLabel}
@@ -390,7 +416,9 @@ export function navItemsFor(
       ...(allowed("providers.view") || allowed("sellers.review")
         ? [{ href: "/admin/verification" as const, label: t("navVerification"), icon: IconShieldCheck, also: ["/admin/provider", "/admin/seller"] }]
         : []),
-      ...(allowed("customers.view") ? [{ href: "/admin/customers" as const, label: t("navCustomers"), icon: IconBuildingFactory2, also: ["/admin/customer"] }] : []),
+      ...(allowed("customers.view")
+        ? [{ href: "/admin/customers" as const, label: t("navCustomers"), icon: IconBuildingFactory2, also: ["/admin/customer"] }]
+        : []),
       ...(allowed("disputes.manage") ? [{ href: "/admin/disputes" as const, label: t("navDisputes"), icon: IconFlag, also: ["/admin/dispute"] }] : []),
       ...(allowed("market.moderate") || allowed("subscriptions.manage")
         ? [{ href: "/admin/market" as const, label: t("navMarketAdmin"), icon: IconBuildingStore }]
@@ -410,7 +438,18 @@ export function AccountCard({ title, subtitle, onSignOut }: { title: string; sub
   const { colors } = useTheme();
   const { t } = useI18n();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing["2"], padding: spacing["3"], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surfaceRaised }}>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing["2"],
+        padding: spacing["3"],
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderColor: colors.line,
+        backgroundColor: colors.surfaceRaised,
+      }}
+    >
       <View style={{ width: 36, height: 36, borderRadius: radius.full, backgroundColor: colors.surfaceAlt, alignItems: "center", justifyContent: "center" }}>
         <IconUser size={18} color={colors.inkMuted} strokeWidth={1.75} />
       </View>
@@ -426,7 +465,10 @@ export function AccountCard({ title, subtitle, onSignOut }: { title: string; sub
         accessibilityRole="button"
         accessibilityLabel={t("signOut")}
         onPress={onSignOut}
-        style={(state) => [{ minWidth: layout.touchMin, minHeight: layout.touchMin, alignItems: "center", justifyContent: "center", borderRadius: radius.sm }, focusRing(state, colors)]}
+        style={(state) => [
+          { minWidth: layout.touchMin, minHeight: layout.touchMin, alignItems: "center", justifyContent: "center", borderRadius: radius.sm },
+          focusRing(state, colors),
+        ]}
       >
         <IconLogout size={20} color={colors.inkMuted} strokeWidth={1.75} />
       </Pressable>

@@ -101,7 +101,22 @@ export async function createTestCtx(opts: { strictRateLimits?: boolean } = {}): 
     return { ...s, factoryId: r.json().factory.id as string };
   }
 
-  return { app, db, storage, config, clock, codes, signIn, staff, verifiedProvider, factory, close: async () => { await app.close(); await db.close(); } };
+  return {
+    app,
+    db,
+    storage,
+    config,
+    clock,
+    codes,
+    signIn,
+    staff,
+    verifiedProvider,
+    factory,
+    close: async () => {
+      await app.close();
+      await db.close();
+    },
+  };
 }
 
 export const auth = (token: string) => ({ authorization: `Bearer ${token}` });

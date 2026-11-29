@@ -39,11 +39,7 @@ export default function ProviderHome() {
   );
 
   if (provider === undefined) {
-    return (
-      <Screen title={t("providerHomeTitle")}>
-        {error ? <Notice text={t(error)} /> : <AppText color="inkMuted">{t("loading")}</AppText>}
-      </Screen>
-    );
+    return <Screen title={t("providerHomeTitle")}>{error ? <Notice text={t(error)} /> : <AppText color="inkMuted">{t("loading")}</AppText>}</Screen>;
   }
 
   // بعد التوثيق: شاشاته الأساسية (الطلبات المتاحة وشغلي وحسابي). حالة التوثيق تبقى في «حسابي».
@@ -80,9 +76,7 @@ export default function ProviderHome() {
   return (
     <Screen
       title={t("providerHomeTitle")}
-      footer={
-        canSubmit ? <Button label={t("submitForReview")} icon={IconSend} variant="accent" size="lg" full onPress={submit} disabled={busy} /> : undefined
-      }
+      footer={canSubmit ? <Button label={t("submitForReview")} icon={IconSend} variant="accent" size="lg" full onPress={submit} disabled={busy} /> : undefined}
     >
       <Card style={{ gap: spacing["2"] }}>
         <Row style={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
@@ -105,8 +99,12 @@ export default function ProviderHome() {
 
       {/* الخطوة الجاية حسب الحالة */}
       <Notice text={nextStepText(provider, t)} />
-      {provider.status === "rejected" && provider.statusReason && <Notice icon={IconAlertTriangle} text={`${t("rejectionReason")}: ${provider.statusReason}`} />}
-      {provider.status === "suspended" && provider.statusReason && <Notice icon={IconAlertTriangle} text={`${t("suspensionReason")}: ${provider.statusReason}`} />}
+      {provider.status === "rejected" && provider.statusReason && (
+        <Notice icon={IconAlertTriangle} text={`${t("rejectionReason")}: ${provider.statusReason}`} />
+      )}
+      {provider.status === "suspended" && provider.statusReason && (
+        <Notice icon={IconAlertTriangle} text={`${t("suspensionReason")}: ${provider.statusReason}`} />
+      )}
       {provider.expiring.map((e) => (
         <Notice
           key={e.docType}
@@ -148,7 +146,10 @@ export default function ProviderHome() {
   );
 }
 
-function nextStepText(p: ProviderView, t: (k: "stepDraftMissing" | "stepDraftReady" | "stepPending" | "stepVerified" | "stepVerifiedExpired" | "stepRejected" | "stepSuspended") => string) {
+function nextStepText(
+  p: ProviderView,
+  t: (k: "stepDraftMissing" | "stepDraftReady" | "stepPending" | "stepVerified" | "stepVerifiedExpired" | "stepRejected" | "stepSuspended") => string,
+) {
   switch (p.status) {
     case "draft":
       return p.readyToSubmit ? t("stepDraftReady") : t("stepDraftMissing");

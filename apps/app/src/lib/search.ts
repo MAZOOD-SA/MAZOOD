@@ -28,7 +28,9 @@ export type SearchHit = { categoryId: string; typeId: string | null };
  * كل كلمة كتبها العميل لازم تكون بداية كلمة في واحد من مصطلحات النتيجة.
  */
 export function searchNeeds(query: string, entries: SearchEntry[], limit = 6): SearchHit[] {
-  const words = normalizeArabic(query).split(" ").filter((w) => w.length >= 2);
+  const words = normalizeArabic(query)
+    .split(" ")
+    .filter((w) => w.length >= 2);
   if (words.length === 0) return [];
   const hits: { hit: SearchHit; score: number }[] = [];
   for (const e of entries) {

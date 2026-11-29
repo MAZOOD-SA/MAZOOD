@@ -122,8 +122,7 @@ const ar = {
   due: "مستحقة",
   downloadInvoice: "تحميل الفاتورة",
   downloadLater: "تحميل الفاتورة (PDF) يشتغل في المرحلة ٥.",
-  invoiceSample:
-    "نموذج للعرض فقط، وليست فاتورة ضريبية. الفاتورة الإلكترونية المعتمدة من هيئة الزكاة والضريبة والجمارك تُبنى في المرحلة ٥.",
+  invoiceSample: "نموذج للعرض فقط، وليست فاتورة ضريبية. الفاتورة الإلكترونية المعتمدة من هيئة الزكاة والضريبة والجمارك تُبنى في المرحلة ٥.",
 
   // الحساب
   accountTitle: "حسابي",
@@ -358,7 +357,7 @@ const en: Record<StringKey, string> = {
   detailsTooShort: "Add more detail (at least 10 characters) so quotes are accurate.",
   categoryRequired: "Choose a category.",
   areaLabel: "Area",
-  areaHint: "Shown to providers so they can price, e.g. \"Phase 2\".",
+  areaHint: 'Shown to providers so they can price, e.g. "Phase 2".',
   areaRequired: "Enter the area.",
   locationLabel: "Exact location",
   locationHint: "Shown only to the provider whose offer you accept.",
@@ -408,8 +407,7 @@ const en: Record<StringKey, string> = {
   due: "Due",
   downloadInvoice: "Download invoice",
   downloadLater: "PDF download arrives in phase 5.",
-  invoiceSample:
-    "Sample for display only. This is not a tax invoice. ZATCA-compliant e-invoicing is built in phase 5.",
+  invoiceSample: "Sample for display only. This is not a tax invoice. ZATCA-compliant e-invoicing is built in phase 5.",
 
   accountTitle: "Account",
   factory: "Customer",

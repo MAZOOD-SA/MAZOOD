@@ -98,6 +98,4 @@ export function canManageRole(actor: StaffRole, target: StaffRole): boolean {
   return actor === "owner" || actor === "general_manager";
 }
 
-export const addStaffBody = z
-  .object({ phone: phoneSchema, role: z.enum(STAFF_ROLES), name: z.string().trim().min(2).max(80) })
-  .strict();
+export const addStaffBody = z.object({ phone: phoneSchema, role: z.enum(STAFF_ROLES), name: z.string().trim().min(2).max(80) }).strict();

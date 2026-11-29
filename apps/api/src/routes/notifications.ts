@@ -23,10 +23,11 @@ export function notificationRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
   app.post("/v1/notifications/read", async (req) => {
     const user = await g.authenticate(req);
     const { ids } = parse(markReadBody, req.body ?? {});
-    await db.query(
-      `UPDATE notifications SET read_at=$2 WHERE user_id=$1 AND read_at IS NULL AND ($3::uuid[] IS NULL OR id = ANY($3::uuid[]))`,
-      [user.id, ctx.now(), ids ?? null],
-    );
+    await db.query(`UPDATE notifications SET read_at=$2 WHERE user_id=$1 AND read_at IS NULL AND ($3::uuid[] IS NULL OR id = ANY($3::uuid[]))`, [
+      user.id,
+      ctx.now(),
+      ids ?? null,
+    ]);
     return { ok: true };
   });
 

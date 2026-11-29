@@ -34,7 +34,9 @@ describe("طلب حذف الحساب", () => {
   it("السبب فيه رقم جوال ينرفض، وبدون دخول ممنوع", async () => {
     const f = await ctx.factory("0528100002");
     expect((await call("POST", "/v1/account/deletion", f.token, { reason: "كلموني 0551234567" })).json().error.code).toBe("contact_info_not_allowed");
-    expect((await ctx.app.inject({ method: "POST", url: "/v1/account/deletion", headers: { "x-requested-with": "mazood" }, payload: {} })).statusCode).toBe(401);
+    expect((await ctx.app.inject({ method: "POST", url: "/v1/account/deletion", headers: { "x-requested-with": "mazood" }, payload: {} })).statusCode).toBe(
+      401,
+    );
   });
 });
 

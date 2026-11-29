@@ -17,7 +17,10 @@ export default function ProviderPurchases() {
   const { authed } = useStore();
   const [purchases, setPurchases] = useState<PurchaseRequest[] | null>(null);
   const load = useCallback(
-    () => authed<{ purchaseRequests: PurchaseRequest[] }>("/v1/market/purchase-requests").then((r) => setPurchases(r.purchaseRequests)).catch(() => {}),
+    () =>
+      authed<{ purchaseRequests: PurchaseRequest[] }>("/v1/market/purchase-requests")
+        .then((r) => setPurchases(r.purchaseRequests))
+        .catch(() => {}),
     [authed],
   );
   useAutoRefresh(load);

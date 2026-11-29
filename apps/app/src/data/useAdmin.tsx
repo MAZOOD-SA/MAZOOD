@@ -14,10 +14,7 @@ import { useStore } from "./store";
  */
 export function useCan() {
   const { staffRole, staffPermissions } = useStore();
-  return useCallback(
-    (p: Permission) => (staffPermissions ? staffPermissions.includes(p) : can(staffRole, p)),
-    [staffRole, staffPermissions],
-  );
+  return useCallback((p: Permission) => (staffPermissions ? staffPermissions.includes(p) : can(staffRole, p)), [staffRole, staffPermissions]);
 }
 
 export function useLoad<T>(path: string | null) {

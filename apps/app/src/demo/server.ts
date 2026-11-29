@@ -109,9 +109,39 @@ type Event = { requestId: string; at: string; by: string; event: string; stage?:
 type Photo = { id: string; orderId: string; stage: "start" | "delivery"; url: string; createdAt: string };
 /** صور الطلب (القرار ٦٢). في الوضع التجريبي الصورة تبقى في المتصفح (رابط blob)، وما فيه تنظيف للبيانات الوصفية لأنها ما تطلع من الجهاز. */
 type RequestPhoto = { id: string; requestId: string; url: string; createdAt: string };
-type PriceChange = { id: string; orderId: string; oldPriceHalalas: number; newPriceHalalas: number; reason: string; status: "pending" | "approved" | "rejected" | "withdrawn"; requestedAt: string; decidedAt: string | null };
-type Cancellation = { id: string; orderId: string; requestId: string; kind: "after_start" | "provider_withdrawal"; status: "pending" | "agreed" | "declined" | "withdrawn"; reason: string | null; requestedAt: string; respondBy: string | null; respondedAt: string | null; responseNote: string | null };
-type Dispute = { id: string; orderId: string; number: number; reason: string; details: string | null; openedBy: string; status: "open" | "closed"; openedAt: string; notes: { by: string; body: string; at: string }[] };
+type PriceChange = {
+  id: string;
+  orderId: string;
+  oldPriceHalalas: number;
+  newPriceHalalas: number;
+  reason: string;
+  status: "pending" | "approved" | "rejected" | "withdrawn";
+  requestedAt: string;
+  decidedAt: string | null;
+};
+type Cancellation = {
+  id: string;
+  orderId: string;
+  requestId: string;
+  kind: "after_start" | "provider_withdrawal";
+  status: "pending" | "agreed" | "declined" | "withdrawn";
+  reason: string | null;
+  requestedAt: string;
+  respondBy: string | null;
+  respondedAt: string | null;
+  responseNote: string | null;
+};
+type Dispute = {
+  id: string;
+  orderId: string;
+  number: number;
+  reason: string;
+  details: string | null;
+  openedBy: string;
+  status: "open" | "closed";
+  openedAt: string;
+  notes: { by: string; body: string; at: string }[];
+};
 type Rating = { requestId: string; providerId: string; stars: number; createdAt: string };
 /** رسالة في غرفة الصفقة. هنا بدون تشفير لأنها داخل متصفحك بس (الخادم الحقيقي يشفّرها). */
 type Message = { id: string; seq: number; orderId: string; senderId: string; from: "customer" | "provider"; body: string; at: string };
@@ -191,24 +221,96 @@ function seed(): Db {
   db.factories.push({ id: "f2", kind: "business", name: "مصنع الخليج للحديد", cityId: CITY, commercialRegister: null, vatNumber: null });
   db.users.push({ id: "u3", phone: "+966500000003", role: "factory", factoryId: "f2", providerId: null });
   // عميل فرد (القرار ٤١): الاسم والهوية وهمية، وبياناته مكتملة عشان يرفع طلب مباشرة.
-  db.factories.push({ id: "f3", kind: "individual", name: "عميل فرد تجريبي", cityId: CITY, commercialRegister: null, vatNumber: null, idType: "national_id", idLast4: "4821" });
+  db.factories.push({
+    id: "f3",
+    kind: "individual",
+    name: "عميل فرد تجريبي",
+    cityId: CITY,
+    commercialRegister: null,
+    vatNumber: null,
+    idType: "national_id",
+    idLast4: "4821",
+  });
   db.users.push({ id: "u4", phone: "+966500000004", role: "factory", factoryId: "f3", providerId: null });
   // تقييمات سابقة للمزوّدين الوهميين (عشان النجوم تظهر في بطاقة العرض).
-  for (const [providerId, stars] of [["p1", [5, 5, 4, 5]], ["p2", [4, 5, 4]], ["p4", [5, 5, 5, 4, 5]], ["pme", [5, 4]]] as const) {
+  for (const [providerId, stars] of [
+    ["p1", [5, 5, 4, 5]],
+    ["p2", [4, 5, 4]],
+    ["p4", [5, 5, 5, 4, 5]],
+    ["pme", [5, 4]],
+  ] as const) {
     for (const s of stars) db.ratings.push({ requestId: "old", providerId, stars: s, createdAt: iso(t - 30 * 24 * HOUR) });
   }
 
-  const req = (id: string, factoryId: string, category: string, typeId: string, details: string, area: string, hoursAgo: number, status: RequestStatus = "awaiting_offers") => {
+  const req = (
+    id: string,
+    factoryId: string,
+    category: string,
+    typeId: string,
+    details: string,
+    area: string,
+    hoursAgo: number,
+    status: RequestStatus = "awaiting_offers",
+  ) => {
     const createdAt = t - hoursAgo * HOUR;
-    db.requests.push({ id, factoryId, category, typeId, details, area, location: "المدينة الصناعية، شارع ١٢، مصنع ١٤", cityId: CITY, when: "tomorrow", status, createdAt: iso(createdAt), expiresAt: iso(createdAt + SETTING_DEFAULTS.requestOpenDays * 24 * HOUR) });
+    db.requests.push({
+      id,
+      factoryId,
+      category,
+      typeId,
+      details,
+      area,
+      location: "المدينة الصناعية، شارع ١٢، مصنع ١٤",
+      cityId: CITY,
+      when: "tomorrow",
+      status,
+      createdAt: iso(createdAt),
+      expiresAt: iso(createdAt + SETTING_DEFAULTS.requestOpenDays * 24 * HOUR),
+    });
     db.events.push({ requestId: id, at: iso(createdAt), by: "factory", event: "created" });
   };
-  const offer = (id: string, requestId: string, providerId: string, sar: number, durationHours: number, note: string | null, hoursAgo: number, status: Offer["status"] = "active") => {
+  const offer = (
+    id: string,
+    requestId: string,
+    providerId: string,
+    sar: number,
+    durationHours: number,
+    note: string | null,
+    hoursAgo: number,
+    status: Offer["status"] = "active",
+  ) => {
     const at = t - hoursAgo * HOUR;
-    db.offers.push({ id, requestId, providerId, priceHalalas: sar * 100, durationHours, note, validUntil: iso(at + SETTING_DEFAULTS.offerValidityHours * HOUR), status, revision: 1, firstSeenAt: null, createdAt: iso(at), updatedAt: iso(at) });
+    db.offers.push({
+      id,
+      requestId,
+      providerId,
+      priceHalalas: sar * 100,
+      durationHours,
+      note,
+      validUntil: iso(at + SETTING_DEFAULTS.offerValidityHours * HOUR),
+      status,
+      revision: 1,
+      firstSeenAt: null,
+      createdAt: iso(at),
+      updatedAt: iso(at),
+    });
   };
   const order = (id: string, r: string, o: string, providerId: string, sar: number, acceptedHoursAgo: number, extra: Partial<Order> = {}) => {
-    db.orders.push({ id, requestId: r, providerId, factoryId: "f1", acceptedBy: "u1", state: "active", priceHalalas: sar * 100, acceptedAt: iso(t - acceptedHoursAgo * HOUR), startedAt: null, deliveredAt: null, confirmedAt: null, policy: DEFAULT_CANCELLATION_POLICY, ...extra });
+    db.orders.push({
+      id,
+      requestId: r,
+      providerId,
+      factoryId: "f1",
+      acceptedBy: "u1",
+      state: "active",
+      priceHalalas: sar * 100,
+      acceptedAt: iso(t - acceptedHoursAgo * HOUR),
+      startedAt: null,
+      deliveredAt: null,
+      confirmedAt: null,
+      policy: DEFAULT_CANCELLATION_POLICY,
+      ...extra,
+    });
     db.events.push({ requestId: r, at: iso(t - acceptedHoursAgo * HOUR), by: "factory", event: "accepted" });
   };
 
@@ -234,10 +336,18 @@ function seed(): Db {
   req("r3", "f1", "cleaning", "chemicals", "توريد منظفات صناعية لخط الإنتاج: ٢٠ جالون مزيل شحوم.", "المدينة الصناعية الأولى", 52, "delivered");
   offer("o5", "r3", "p2", 900, 24, null, 50, "accepted");
   order("d3", "r3", "o5", "p2", 900, 49, { startedAt: iso(t - 26 * HOUR), deliveredAt: iso(t - 3 * HOUR) });
-  db.events.push({ requestId: "r3", at: iso(t - 26 * HOUR), by: "provider", event: "started" }, { requestId: "r3", at: iso(t - 3 * HOUR), by: "provider", event: "delivered" });
+  db.events.push(
+    { requestId: "r3", at: iso(t - 26 * HOUR), by: "provider", event: "started" },
+    { requestId: "r3", at: iso(t - 3 * HOUR), by: "provider", event: "delivered" },
+  );
   req("r4", "f1", "materials", "sand", "توريد ٣ قلابات رمل دفان لتسوية الساحة الخلفية.", "المدينة الصناعية الثانية", 24 * 9, "completed");
   offer("o6", "r4", "p1", 1800, 6, null, 24 * 9, "accepted");
-  order("d4", "r4", "o6", "p1", 1800, 24 * 8.9, { startedAt: iso(t - 24 * 8 * HOUR), deliveredAt: iso(t - 24 * 7.8 * HOUR), confirmedAt: iso(t - 24 * 7.7 * HOUR), state: "done" });
+  order("d4", "r4", "o6", "p1", 1800, 24 * 8.9, {
+    startedAt: iso(t - 24 * 8 * HOUR),
+    deliveredAt: iso(t - 24 * 7.8 * HOUR),
+    confirmedAt: iso(t - 24 * 7.7 * HOUR),
+    state: "done",
+  });
 
   // طلبات من مصنع ثاني يشوفها المزوّد التجريبي، وفيها عرض منه.
   req("r5", "f2", "security", "guards", "حارسين أمن للبوابة الرئيسية لمدة شهر، دوام ليلي.", "المدينة الصناعية الثانية", 1);
@@ -399,11 +509,15 @@ function move(r: Req, action: FlowAction, actor: FlowActor) {
   }
 }
 
-const event = (requestId: string, by: string, ev: string, stage?: string) => db.events.push({ requestId, at: iso(now()), by, event: ev, ...(stage ? { stage } : {}) });
+const event = (requestId: string, by: string, ev: string, stage?: string) =>
+  db.events.push({ requestId, at: iso(now()), by, event: ev, ...(stage ? { stage } : {}) });
 
 function rating(providerId: string) {
   const r = db.ratings.filter((x) => x.providerId === providerId);
-  return ratingSummary(r.reduce((s, x) => s + x.stars, 0), r.length);
+  return ratingSummary(
+    r.reduce((s, x) => s + x.stars, 0),
+    r.length,
+  );
 }
 
 function commitment(p: Provider) {
@@ -447,7 +561,9 @@ function execution(o: Order) {
   return {
     autoConfirmAt: o.deliveredAt ? iso(Date.parse(o.deliveredAt) + SETTING_DEFAULTS.autoConfirmHours * HOUR) : null,
     confirmedBy: o.confirmedAt ? "factory" : null,
-    photos: db.photos.filter((p) => p.orderId === o.id).map((p) => ({ id: p.id, stage: p.stage, createdAt: p.createdAt, link: { path: p.url, expiresAt: iso(now() + 5 * 60_000) } })),
+    photos: db.photos
+      .filter((p) => p.orderId === o.id)
+      .map((p) => ({ id: p.id, stage: p.stage, createdAt: p.createdAt, link: { path: p.url, expiresAt: iso(now() + 5 * 60_000) } })),
     priceChanges: db.priceChanges.filter((p) => p.orderId === o.id).map(({ orderId: _o, ...p }) => p),
     timeline: db.events.filter((e) => e.requestId === o.requestId).map(({ requestId: _r, ...e }) => e),
   };
@@ -517,7 +633,8 @@ function factoryView(u: User, requestId: string) {
       alreadyRated: !!rated,
     }),
     cancellationPolicy: order ? null : DEFAULT_CANCELLATION_POLICY,
-    cancellationFee: order && status === "accepted" ? fee(order, "factory", "after_accept") : order && status === "in_progress" ? fee(order, "factory", "after_start") : null,
+    cancellationFee:
+      order && status === "accepted" ? fee(order, "factory", "after_accept") : order && status === "in_progress" ? fee(order, "factory", "after_start") : null,
     cancellationRequest: cancellationView(cancellation),
     withdrawal: withdrawal ? { at: withdrawal.requestedAt, reason: withdrawal.reason } : null,
     dispute: order ? disputeView(order.id, "factory") : null,
@@ -534,8 +651,24 @@ function simulateOffers(requestId: string) {
     if (!r || effectiveStatus(r) !== "awaiting_offers") return;
     const t = now();
     const base = 800 + Math.round(Math.random() * 20) * 100;
-    for (const [providerId, delta, hours] of [["p2", 150, 8], ["p1", 0, 10]] as const) {
-      db.offers.push({ id: id("o"), requestId, providerId, priceHalalas: (base + delta) * 100, durationHours: hours, note: null, validUntil: iso(t + SETTING_DEFAULTS.offerValidityHours * HOUR), status: "active", revision: 1, firstSeenAt: null, createdAt: iso(t), updatedAt: iso(t) });
+    for (const [providerId, delta, hours] of [
+      ["p2", 150, 8],
+      ["p1", 0, 10],
+    ] as const) {
+      db.offers.push({
+        id: id("o"),
+        requestId,
+        providerId,
+        priceHalalas: (base + delta) * 100,
+        durationHours: hours,
+        note: null,
+        validUntil: iso(t + SETTING_DEFAULTS.offerValidityHours * HOUR),
+        status: "active",
+        revision: 1,
+        firstSeenAt: null,
+        createdAt: iso(t),
+        updatedAt: iso(t),
+      });
     }
     persist();
   }, SIMULATED_OFFER_DELAY_MS);
@@ -555,7 +688,21 @@ function openRequests(p: Provider, onlyId?: string, category?: string) {
       const mine = db.offers.find((o) => o.requestId === r.id && o.providerId === p.id && o.status === "active");
       const customerKind = db.factories.find((f) => f.id === r.factoryId)?.kind ?? "business";
       const photoCount = (db.requestPhotos ?? []).filter((x) => x.requestId === r.id).length;
-      return { id: r.id, category: r.category, typeId: r.typeId, details: r.details, area: r.area, cityId: r.cityId, when: r.when, createdAt: r.createdAt, expiresAt: r.expiresAt, customerKind, offerCount, photoCount, myOffer: mine ? { id: mine.id } : null };
+      return {
+        id: r.id,
+        category: r.category,
+        typeId: r.typeId,
+        details: r.details,
+        area: r.area,
+        cityId: r.cityId,
+        when: r.when,
+        createdAt: r.createdAt,
+        expiresAt: r.expiresAt,
+        customerKind,
+        offerCount,
+        photoCount,
+        myOffer: mine ? { id: mine.id } : null,
+      };
     })
     .filter((r) => r.offerCount < SETTING_DEFAULTS.maxOffersPerRequest || r.myOffer);
 }
@@ -640,7 +787,16 @@ function providerMe(u: User) {
   const p = providerOf(u);
   const docs = requiredDocsFor(p.categories).map((docType) => ({
     docType,
-    approved: { id: `doc-${docType}`, docType, mimeType: "application/pdf", expiresOn: iso(now() + 300 * 24 * HOUR).slice(0, 10), status: "approved" as const, checklist: [], rejectionReason: null, uploadedAt: iso(now() - 40 * 24 * HOUR) },
+    approved: {
+      id: `doc-${docType}`,
+      docType,
+      mimeType: "application/pdf",
+      expiresOn: iso(now() + 300 * 24 * HOUR).slice(0, 10),
+      status: "approved" as const,
+      checklist: [],
+      rejectionReason: null,
+      uploadedAt: iso(now() - 40 * 24 * HOUR),
+    },
     pending: null,
     rejected: null,
     expired: false,
@@ -673,7 +829,17 @@ function openDispute(o: Order, by: "factory" | "provider", body: unknown) {
   noContact(b.details);
   const r = db.requests.find((x) => x.id === o.requestId)!;
   move(r, "open_dispute", by);
-  db.disputes.push({ id: id("disp"), orderId: o.id, number: 1000 + db.disputes.length + 1, reason: b.reason, details: b.details, openedBy: by, status: "open", openedAt: iso(now()), notes: [] });
+  db.disputes.push({
+    id: id("disp"),
+    orderId: o.id,
+    number: 1000 + db.disputes.length + 1,
+    reason: b.reason,
+    details: b.details,
+    openedBy: by,
+    status: "open",
+    openedAt: iso(now()),
+    notes: [],
+  });
   event(r.id, by, "dispute_opened");
 }
 
@@ -750,7 +916,15 @@ on("GET", "/v1/me", ({ u }) => {
   const user = u();
   const f = user.factoryId ? db.factories.find((x) => x.id === user.factoryId)! : null;
   return {
-    user: { id: user.id, phone: user.phone, role: user.role, staffRole: null, factoryRole: user.role === "factory" ? "manager" : null, hasFactory: !!f, hasProvider: !!user.providerId },
+    user: {
+      id: user.id,
+      phone: user.phone,
+      role: user.role,
+      staffRole: null,
+      factoryRole: user.role === "factory" ? "manager" : null,
+      hasFactory: !!f,
+      hasProvider: !!user.providerId,
+    },
     factory: f ? customerView(f) : null,
   };
 });
@@ -759,10 +933,26 @@ on("PUT", "/v1/factory", ({ u, body }) => {
   const b = parseBody(factoryProfileBody, body);
   if (f.kind && f.kind !== b.kind && db.requests.some((r) => r.factoryId === f.id)) fail(409, "kind_locked");
   if (b.kind === "business") {
-    Object.assign(f, { kind: "business", name: b.name, cityId: CITY, commercialRegister: b.commercialRegister, vatNumber: b.vatNumber, idType: null, idLast4: null });
+    Object.assign(f, {
+      kind: "business",
+      name: b.name,
+      cityId: CITY,
+      commercialRegister: b.commercialRegister,
+      vatNumber: b.vatNumber,
+      idType: null,
+      idLast4: null,
+    });
   } else {
     // الرقم الكامل ما ينحفظ حتى في النسخة التجريبية: آخر ٤ أرقام بس.
-    Object.assign(f, { kind: "individual", name: b.name, cityId: CITY, commercialRegister: null, vatNumber: null, idType: b.idType, idLast4: b.idNumber.slice(-4) });
+    Object.assign(f, {
+      kind: "individual",
+      name: b.name,
+      cityId: CITY,
+      commercialRegister: null,
+      vatNumber: null,
+      idType: b.idType,
+      idLast4: b.idNumber.slice(-4),
+    });
   }
   return { factory: customerView(f) };
 });
@@ -773,7 +963,20 @@ on("POST", "/v1/requests", ({ u, body }) => {
   if (!customerView(db.factories.find((x) => x.id === f)!).profileComplete) fail(409, "profile_incomplete");
   noContact(b.details, b.area);
   const t = now();
-  const r: Req = { id: id("r"), factoryId: f, category: b.category, typeId: b.typeId, details: b.details, area: b.area, location: b.location, cityId: CITY, when: b.when, status: "awaiting_offers", createdAt: iso(t), expiresAt: iso(t + SETTING_DEFAULTS.requestOpenDays * 24 * HOUR) };
+  const r: Req = {
+    id: id("r"),
+    factoryId: f,
+    category: b.category,
+    typeId: b.typeId,
+    details: b.details,
+    area: b.area,
+    location: b.location,
+    cityId: CITY,
+    when: b.when,
+    status: "awaiting_offers",
+    createdAt: iso(t),
+    expiresAt: iso(t + SETTING_DEFAULTS.requestOpenDays * 24 * HOUR),
+  };
   db.requests.push(r);
   event(r.id, "factory", "created");
   simulateOffers(r.id);
@@ -789,7 +992,12 @@ on("GET", "/v1/requests", ({ u }) => {
       .map((r) => {
         const offers = db.offers.filter((o) => o.requestId === r.id && live(o, t));
         const order = orderOf(r.id);
-        return { ...reqView(r), offerCount: offers.length, newOfferCount: offers.filter((o) => !o.firstSeenAt).length, unreadMessages: order ? unread(order.id, u().id) : 0 };
+        return {
+          ...reqView(r),
+          offerCount: offers.length,
+          newOfferCount: offers.filter((o) => !o.firstSeenAt).length,
+          unreadMessages: order ? unread(order.id, u().id) : 0,
+        };
       }),
   };
 });
@@ -802,7 +1010,20 @@ on("POST", "/v1/requests/:id/offers/:offerId/accept", ({ u, params }) => {
   move(r, "accept", "factory");
   o.status = "accepted";
   for (const other of db.offers) if (other.requestId === r.id && other.id !== o.id && other.status === "active") other.status = "rejected";
-  db.orders.push({ id: id("d"), requestId: r.id, providerId: o.providerId, factoryId: r.factoryId, acceptedBy: user.id, state: "active", priceHalalas: o.priceHalalas, acceptedAt: iso(now()), startedAt: null, deliveredAt: null, confirmedAt: null, policy: DEFAULT_CANCELLATION_POLICY });
+  db.orders.push({
+    id: id("d"),
+    requestId: r.id,
+    providerId: o.providerId,
+    factoryId: r.factoryId,
+    acceptedBy: user.id,
+    state: "active",
+    priceHalalas: o.priceHalalas,
+    acceptedAt: iso(now()),
+    startedAt: null,
+    deliveredAt: null,
+    confirmedAt: null,
+    policy: DEFAULT_CANCELLATION_POLICY,
+  });
   event(r.id, "factory", "accepted");
   return factoryView(user, r.id);
 });
@@ -825,7 +1046,18 @@ on("POST", "/v1/requests/:id/cancellation", ({ u, params, body }) => {
   if (effectiveStatus(r) !== "in_progress") fail(409, "invalid_transition");
   const o = orderOf(r.id)!;
   if (db.cancellations.some((c) => c.orderId === o.id && c.status === "pending")) fail(409, "cancellation_pending");
-  db.cancellations.push({ id: id("c"), orderId: o.id, requestId: r.id, kind: "after_start", status: "pending", reason, requestedAt: iso(now()), respondBy: iso(now() + o.policy.responseHours * HOUR), respondedAt: null, responseNote: null });
+  db.cancellations.push({
+    id: id("c"),
+    orderId: o.id,
+    requestId: r.id,
+    kind: "after_start",
+    status: "pending",
+    reason,
+    requestedAt: iso(now()),
+    respondBy: iso(now() + o.policy.responseHours * HOUR),
+    respondedAt: null,
+    responseNote: null,
+  });
   event(r.id, "factory", "cancellation_requested");
   return factoryView(user, r.id);
 });
@@ -934,7 +1166,21 @@ on("POST", "/v1/provider/requests/:id/offers", ({ u, params, body }) => {
   checkInclusions(r.category, b.inclusions);
   if (r.myOffer) fail(409, "offer_exists");
   const t = now();
-  const o: Offer = { id: id("o"), requestId: r.id, providerId: p.id, priceHalalas: b.priceHalalas, durationHours: b.durationHours, note: b.note || null, inclusions: b.inclusions ?? null, validUntil: iso(t + (b.validHours ?? SETTING_DEFAULTS.offerValidityHours) * HOUR), status: "active", revision: 1, firstSeenAt: null, createdAt: iso(t), updatedAt: iso(t) };
+  const o: Offer = {
+    id: id("o"),
+    requestId: r.id,
+    providerId: p.id,
+    priceHalalas: b.priceHalalas,
+    durationHours: b.durationHours,
+    note: b.note || null,
+    inclusions: b.inclusions ?? null,
+    validUntil: iso(t + (b.validHours ?? SETTING_DEFAULTS.offerValidityHours) * HOUR),
+    status: "active",
+    revision: 1,
+    firstSeenAt: null,
+    createdAt: iso(t),
+    updatedAt: iso(t),
+  };
   db.offers.push(o);
   return { offer: myOfferView(o) };
 });
@@ -947,7 +1193,15 @@ on("PUT", "/v1/provider/offers/:id", ({ u, params, body }) => {
   if (effectiveStatus(db.requests.find((r) => r.id === o.requestId)!) !== "awaiting_offers") fail(409, "offer_locked");
   checkInclusions(db.requests.find((r) => r.id === o.requestId)!.category, b.inclusions);
   const t = now();
-  Object.assign(o, { priceHalalas: b.priceHalalas, durationHours: b.durationHours, note: b.note || null, inclusions: b.inclusions ?? o.inclusions ?? null, validUntil: iso(t + (b.validHours ?? SETTING_DEFAULTS.offerValidityHours) * HOUR), revision: o.revision + 1, updatedAt: iso(t) });
+  Object.assign(o, {
+    priceHalalas: b.priceHalalas,
+    durationHours: b.durationHours,
+    note: b.note || null,
+    inclusions: b.inclusions ?? o.inclusions ?? null,
+    validUntil: iso(t + (b.validHours ?? SETTING_DEFAULTS.offerValidityHours) * HOUR),
+    revision: o.revision + 1,
+    updatedAt: iso(t),
+  });
   return { offer: myOfferView(o) };
 });
 on("POST", "/v1/provider/offers/:id/withdraw", ({ u, params }) => {
@@ -960,11 +1214,21 @@ on("POST", "/v1/provider/offers/:id/withdraw", ({ u, params }) => {
 });
 on("GET", "/v1/provider/offers", ({ u }) => {
   const p = providerOf(u());
-  return { offers: db.offers.filter((o) => o.providerId === p.id).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).map(myOfferView) };
+  return {
+    offers: db.offers
+      .filter((o) => o.providerId === p.id)
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .map(myOfferView),
+  };
 });
 on("GET", "/v1/provider/jobs", ({ u }) => {
   const p = providerOf(u());
-  return { jobs: db.orders.filter((o) => o.providerId === p.id && o.state !== "withdrawn").sort((a, b) => Date.parse(b.acceptedAt) - Date.parse(a.acceptedAt)).map(jobSummary) };
+  return {
+    jobs: db.orders
+      .filter((o) => o.providerId === p.id && o.state !== "withdrawn")
+      .sort((a, b) => Date.parse(b.acceptedAt) - Date.parse(a.acceptedAt))
+      .map(jobSummary),
+  };
 });
 on("GET", "/v1/provider/jobs/:id", ({ u, params }) => jobView(u(), params[0]));
 on("POST", "/v1/provider/jobs/:id/start", ({ u, params }) => {
@@ -993,7 +1257,16 @@ on("POST", "/v1/provider/jobs/:id/price-change", ({ u, params, body }) => {
   if (effectiveStatus(db.requests.find((r) => r.id === o.requestId)!) !== "in_progress") fail(409, "price_change_not_allowed");
   if (db.priceChanges.some((x) => x.orderId === o.id && x.status === "pending")) fail(409, "price_change_pending");
   if (b.newPriceHalalas === o.priceHalalas) fail(400, "price_unchanged");
-  db.priceChanges.push({ id: id("pc"), orderId: o.id, oldPriceHalalas: o.priceHalalas, newPriceHalalas: b.newPriceHalalas, reason: b.reason, status: "pending", requestedAt: iso(now()), decidedAt: null });
+  db.priceChanges.push({
+    id: id("pc"),
+    orderId: o.id,
+    oldPriceHalalas: o.priceHalalas,
+    newPriceHalalas: b.newPriceHalalas,
+    reason: b.reason,
+    status: "pending",
+    requestedAt: iso(now()),
+    decidedAt: null,
+  });
   event(o.requestId, "provider", "price_change_requested");
   return jobView(user, o.id);
 });
@@ -1021,7 +1294,17 @@ on("POST", "/v1/provider/jobs/:id/cancellation/respond", ({ u, params, body }) =
     c.status = "declined";
     event(r.id, "provider", "cancellation_declined");
     move(r, "open_dispute", "system");
-    db.disputes.push({ id: id("disp"), orderId: o.id, number: 1000 + db.disputes.length + 1, reason: "cancellation_declined", details: null, openedBy: "system", status: "open", openedAt: iso(now()), notes: [] });
+    db.disputes.push({
+      id: id("disp"),
+      orderId: o.id,
+      number: 1000 + db.disputes.length + 1,
+      reason: "cancellation_declined",
+      details: null,
+      openedBy: "system",
+      status: "open",
+      openedAt: iso(now()),
+      notes: [],
+    });
   }
   return jobView(user, o.id);
 });
@@ -1039,7 +1322,18 @@ on("POST", "/v1/provider/jobs/:id/withdraw", ({ u, params, body }) => {
   // العروض الثانية اللي لسا صالحة ترجع للمصنع.
   for (const other of db.offers) if (other.requestId === r.id && other.status === "rejected" && Date.parse(other.validUntil) > now()) other.status = "active";
   db.offers.find((x) => x.requestId === r.id && x.providerId === p.id && x.status === "accepted")!.status = "withdrawn";
-  db.cancellations.push({ id: id("c"), orderId: o.id, requestId: r.id, kind: "provider_withdrawal", status: "agreed", reason, requestedAt: iso(now()), respondBy: null, respondedAt: null, responseNote: null });
+  db.cancellations.push({
+    id: id("c"),
+    orderId: o.id,
+    requestId: r.id,
+    kind: "provider_withdrawal",
+    status: "agreed",
+    reason,
+    requestedAt: iso(now()),
+    respondBy: null,
+    respondedAt: null,
+    responseNote: null,
+  });
   event(r.id, "provider", "provider_withdrew");
   return { ok: true };
 });
@@ -1068,7 +1362,6 @@ on("POST", "/v1/account/deletion", ({ u, body }) => {
   db.deletions.push(d);
   return { request: { id: `del-${user.id}`, status: "pending", requestedAt: d.requestedAt } };
 });
-
 
 // ───────── غرفة الصفقة (القرار ٣٥) ─────────
 // نفس قواعد الخادم الحقيقي (apps/api/src/deal-room.ts): الكتابة والطلب شغّال، وبعدها قراءة بس،

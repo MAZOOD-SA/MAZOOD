@@ -164,7 +164,10 @@ export function Stars({ value, onChange, size = 20 }: { value: number; onChange?
             accessibilityRole="button"
             accessibilityLabel={t("rateStars", { n })}
             onPress={() => onChange(n)}
-            style={(s) => [{ minWidth: layout.touchMin, minHeight: layout.touchMin, alignItems: "center", justifyContent: "center", borderRadius: radius.sm }, focusRing(s, colors)]}
+            style={(s) => [
+              { minWidth: layout.touchMin, minHeight: layout.touchMin, alignItems: "center", justifyContent: "center", borderRadius: radius.sm },
+              focusRing(s, colors),
+            ]}
           >
             {star}
           </Pressable>
@@ -192,25 +195,27 @@ export function ProviderLine({ provider, large, nameOnly }: { provider: Provider
           </View>
         )}
       </Row>
-      {!nameOnly && <Row gap="2" style={{ flexWrap: "wrap" }}>
-        {r ? (
-          <Row gap="1">
-            <Stars value={r.average} size={14} />
+      {!nameOnly && (
+        <Row gap="2" style={{ flexWrap: "wrap" }}>
+          {r ? (
+            <Row gap="1">
+              <Stars value={r.average} size={14} />
+              <AppText variant="caption" color="inkMuted">
+                {formatNumber(r.average, locale, 1)} ({num(r.count)})
+              </AppText>
+            </Row>
+          ) : (
             <AppText variant="caption" color="inkMuted">
-              {formatNumber(r.average, locale, 1)} ({num(r.count)})
+              {t("noRatingsYet")}
             </AppText>
-          </Row>
-        ) : (
-          <AppText variant="caption" color="inkMuted">
-            {t("noRatingsYet")}
-          </AppText>
-        )}
-        {c && (
-          <AppText variant="caption" color="inkMuted">
-            · {c.kind === "new" ? t("commitmentNew") : t("commitmentCount", { kept: num(c.kept), total: num(c.total) })}
-          </AppText>
-        )}
-      </Row>}
+          )}
+          {c && (
+            <AppText variant="caption" color="inkMuted">
+              · {c.kind === "new" ? t("commitmentNew") : t("commitmentCount", { kept: num(c.kept), total: num(c.total) })}
+            </AppText>
+          )}
+        </Row>
+      )}
     </View>
   );
 }
@@ -293,7 +298,16 @@ export function PhotoStrip({ photos, stage }: { photos: Execution["photos"]; sta
 export function SideCard({ title, children }: { title: string; children: ReactNode }) {
   const { colors } = useTheme();
   return (
-    <View style={{ borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: spacing["4"], gap: spacing["3"], backgroundColor: colors.surfaceRaised }}>
+    <View
+      style={{
+        borderWidth: 1,
+        borderColor: colors.line,
+        borderRadius: radius.lg,
+        padding: spacing["4"],
+        gap: spacing["3"],
+        backgroundColor: colors.surfaceRaised,
+      }}
+    >
       <AppText variant="label" color="inkMuted">
         {title}
       </AppText>
@@ -311,9 +325,13 @@ export function Fact({ label, value, ltr, long }: { label: string; value: string
         {label}
       </AppText>
       {/* long: نص ممكن يطول (تفاصيل الطلب)، فينطوي بـ«اقرأ الباقي» (فكرة ايكيا، المهمة ٣). */}
-      {long ? <ReadMore text={value} style={{ writingDirection: isRTL ? "rtl" : "ltr" }} /> : <AppText variant="bodySm" style={ltr ? { writingDirection: "ltr", alignSelf: "flex-start" } : { writingDirection: isRTL ? "rtl" : "ltr" }}>
-        {value}
-      </AppText>}
+      {long ? (
+        <ReadMore text={value} style={{ writingDirection: isRTL ? "rtl" : "ltr" }} />
+      ) : (
+        <AppText variant="bodySm" style={ltr ? { writingDirection: "ltr", alignSelf: "flex-start" } : { writingDirection: isRTL ? "rtl" : "ltr" }}>
+          {value}
+        </AppText>
+      )}
     </View>
   );
 }

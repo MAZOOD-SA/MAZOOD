@@ -72,7 +72,12 @@ export default function SellerPurchase() {
     return post("quote", parsed.data);
   }
 
-  if (!p) return <Screen title={t("purchaseTitle")} back>{failure ? <Notice text={failure} /> : null}</Screen>;
+  if (!p)
+    return (
+      <Screen title={t("purchaseTitle")} back>
+        {failure ? <Notice text={failure} /> : null}
+      </Screen>
+    );
   const canReply = factoryRole !== "member" && p.actions.includes("quote");
   const unitPrice = parseRiyals(price);
 
@@ -97,7 +102,13 @@ export default function SellerPurchase() {
       {declining ? (
         <View style={{ gap: spacing["2"] }}>
           <Field label={t("declineReason")} value={note} onChangeText={setNote} multiline maxLength={500} />
-          <Button label={t("declinePurchase")} variant="secondary" tone="danger" disabled={busy} onPress={() => post("decline", note.trim() ? { note: note.trim() } : {})} />
+          <Button
+            label={t("declinePurchase")}
+            variant="secondary"
+            tone="danger"
+            disabled={busy}
+            onPress={() => post("decline", note.trim() ? { note: note.trim() } : {})}
+          />
         </View>
       ) : (
         <Button label={t("declinePurchase")} variant="ghost" tone="danger" onPress={() => setDeclining(true)} />

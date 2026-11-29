@@ -17,7 +17,9 @@ beforeAll(async () => {
   const r = await ctx.app.inject({ method: "POST", url: "/v1/requests", headers: auth(factory.token), payload: validRequest });
   requestId = r.json().request.id;
 });
-afterAll(async () => { await ctx.close(); });
+afterAll(async () => {
+  await ctx.close();
+});
 
 describe("الطلبات المتاحة للمزوّد", () => {
   it("المزوّد الموثّق في القسم يشوف الطلب: القسم والنوع والتفاصيل والمنطقة والموعد وعدد العروض", async () => {

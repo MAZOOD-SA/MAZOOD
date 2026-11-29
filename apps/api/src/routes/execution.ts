@@ -5,7 +5,15 @@
 // الصور: تنفتح برابط مؤقت موقّع باسم المستخدم، والخادم يتأكد لحظة الفتح إن له حق يشوفها.
 import { unreadCount } from "../deal-room.ts";
 import { events, requestOfOrder } from "../events.ts";
-import { ORDER_PHOTO_STAGES, ORDER_PHOTOS_PER_STAGE, parseCancellationPolicy, priceChangeBody, rateOrderBody, UPLOAD_MAX_BYTES, uuidSchema } from "@mazood/shared";
+import {
+  ORDER_PHOTO_STAGES,
+  ORDER_PHOTOS_PER_STAGE,
+  parseCancellationPolicy,
+  priceChangeBody,
+  rateOrderBody,
+  UPLOAD_MAX_BYTES,
+  uuidSchema,
+} from "@mazood/shared";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { ApiError } from "../errors.ts";
@@ -177,7 +185,9 @@ export function executionRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
 export async function providerJobView(ctx: Ctx, userId: string, orderId: string) {
   const { db } = ctx;
   const providerId = await providerIdFor(db, userId);
-  const [j] = await db.query<Record<string, unknown> & { status: string; price_halalas: string; factory_name: string | null; factory_kind: string; cancellationPolicy: unknown }>(
+  const [j] = await db.query<
+    Record<string, unknown> & { status: string; price_halalas: string; factory_name: string | null; factory_kind: string; cancellationPolicy: unknown }
+  >(
     `SELECT o.id AS "orderId", o.request_id AS "requestId", r.status, r.category, r.type_id AS "typeId", r.details, r.area,
             r.location, r.needed_when AS "when", o.price_halalas, o.accepted_at AS "acceptedAt", o.started_at AS "startedAt",
             o.delivered_at AS "deliveredAt", o.confirmed_at AS "confirmedAt", o.cancellation_policy AS "cancellationPolicy",

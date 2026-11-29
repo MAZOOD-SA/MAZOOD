@@ -12,8 +12,12 @@ const call = (method: "GET" | "POST" | "PUT", url: string, token: string, payloa
 const eventsOf = async (userId: string) =>
   (await ctx.db.query<{ event: string }>("SELECT event FROM notifications WHERE user_id=$1", [userId])).map((r) => r.event).sort();
 
-beforeAll(async () => { ctx = await createTestCtx(); });
-afterAll(async () => { await ctx.close(); });
+beforeAll(async () => {
+  ctx = await createTestCtx();
+});
+afterAll(async () => {
+  await ctx.close();
+});
 
 describe("الأحداث تكتب تنبيه للشخص الصح بس", () => {
   it("طلب ← عرض ← قبول ← بدأ ← تم ← تأكيد: كل طرف يوصله اللي يخصه", async () => {
@@ -69,7 +73,18 @@ describe("الإرسال", () => {
     expect(rows.find((r) => r.event === "more_offers")!.sms_status).toBe("none");
 
     const sent: string[] = [];
-    await deliverPending(ctx.db, { sms: { async send(phone, text) { sent.push(`${phone}|${text}`); } }, push: null }, ctx.clock.now);
+    await deliverPending(
+      ctx.db,
+      {
+        sms: {
+          async send(phone, text) {
+            sent.push(`${phone}|${text}`);
+          },
+        },
+        push: null,
+      },
+      ctx.clock.now,
+    );
     expect(sent.some((x) => x.startsWith("+966519000020|") && x.includes("سطحة"))).toBe(true);
     expect(sent.some((x) => x.startsWith("+966519000021|"))).toBe(false);
   });
@@ -77,9 +92,21 @@ describe("الإرسال", () => {
   it("الفشل يعيد المحاولة بعد دقيقة ثم ٥ ثم ٣٠ ثم ساعتين، وبعدها «فشل»", async () => {
     const f = await ctx.factory("0519000030");
     await notify(ctx.db, [f.userId], "offer_accepted", { title: "x" }, ctx.clock.now);
-    const failing = { sms: { async send() { throw new Error("down"); } }, push: null };
+    const failing = {
+      sms: {
+        async send() {
+          throw new Error("down");
+        },
+      },
+      push: null,
+    };
     const state = async () =>
-      (await ctx.db.query<{ sms_status: string; attempts: number; next_attempt_at: Date | null }>("SELECT sms_status, attempts, next_attempt_at FROM notifications WHERE user_id=$1", [f.userId]))[0];
+      (
+        await ctx.db.query<{ sms_status: string; attempts: number; next_attempt_at: Date | null }>(
+          "SELECT sms_status, attempts, next_attempt_at FROM notifications WHERE user_id=$1",
+          [f.userId],
+        )
+      )[0];
     let t = ctx.clock.now;
     for (const wait of [1, 5, 30, 120]) {
       await deliverPending(ctx.db, failing, t);
@@ -99,7 +126,12 @@ describe("الإرسال", () => {
     expect((await call("POST", "/v1/push-tokens", f.token, { token: "x", platform: "android" })).statusCode).toBe(400);
     await notify(ctx.db, [f.userId], "job_started", { title: "y" }, ctx.clock.now);
     const pushed: string[][] = [];
-    const push: PushSender = { async send(tokens) { pushed.push(tokens); return { invalidTokens: tokens }; } };
+    const push: PushSender = {
+      async send(tokens) {
+        pushed.push(tokens);
+        return { invalidTokens: tokens };
+      },
+    };
     await deliverPending(ctx.db, { sms: { async send() {} }, push }, ctx.clock.now);
     expect(pushed).toEqual([[token]]);
     const [row] = await ctx.db.query<{ revoked_at: Date | null }>("SELECT revoked_at FROM push_tokens WHERE token=$1", [token]);
@@ -110,7 +142,9 @@ describe("الإرسال", () => {
     const f = await ctx.factory("0519000050");
     await call("PUT", "/v1/notifications/prefs", f.token, { sms: true, push: true, muted: ["first_offer"] });
     await notify(ctx.db, [f.userId], "first_offer", { title: "z" }, ctx.clock.now);
-    const [row] = await ctx.db.query<{ sms_status: string; push_status: string }>("SELECT sms_status, push_status FROM notifications WHERE user_id=$1", [f.userId]);
+    const [row] = await ctx.db.query<{ sms_status: string; push_status: string }>("SELECT sms_status, push_status FROM notifications WHERE user_id=$1", [
+      f.userId,
+    ]);
     expect(row).toEqual({ sms_status: "none", push_status: "none" });
   });
 });

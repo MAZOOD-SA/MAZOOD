@@ -229,9 +229,9 @@ describe("تعديل السعر (العرض المقبول هو السعر ال�
     const c1 = (await call("POST", `/v1/provider/jobs/${orderId}/price-change`, p.token, { newPriceHalalas: 150_000, reason: "زيادة ساعات العمل" })).json().job
       .execution.priceChanges[0].id;
     // طلب ثاني وهو ينتظر: ممنوع.
-    expect((await call("POST", `/v1/provider/jobs/${orderId}/price-change`, p.token, { newPriceHalalas: 130_000, reason: "تعديل ثاني" })).json().error.code).toBe(
-      "price_change_pending",
-    );
+    expect(
+      (await call("POST", `/v1/provider/jobs/${orderId}/price-change`, p.token, { newPriceHalalas: 130_000, reason: "تعديل ثاني" })).json().error.code,
+    ).toBe("price_change_pending");
     await call("POST", `/v1/requests/${id}/price-changes/${c1}/reject`, factory.token);
     const [order] = await ctx.db.query<{ price_halalas: string }>("SELECT price_halalas FROM orders WHERE id=$1", [orderId]);
     expect(Number(order.price_halalas)).toBe(100_000);
@@ -245,17 +245,20 @@ describe("تعديل السعر (العرض المقبول هو السعر ال�
 
   it("قبل البدء ما فيه تعديل سعر، والسبب ما يقبل أرقام تواصل، ونفس السعر ينرفض", async () => {
     const { orderId } = await acceptedJob();
-    expect((await call("POST", `/v1/provider/jobs/${orderId}/price-change`, p.token, { newPriceHalalas: 120_000, reason: "سبب واضح هنا" })).json().error.code).toBe(
-      "price_change_not_allowed",
-    );
+    expect(
+      (await call("POST", `/v1/provider/jobs/${orderId}/price-change`, p.token, { newPriceHalalas: 120_000, reason: "سبب واضح هنا" })).json().error.code,
+    ).toBe("price_change_not_allowed");
     await call("POST", `/v1/provider/jobs/${orderId}/start`, p.token);
-    expect((await call("POST", `/v1/provider/jobs/${orderId}/price-change`, p.token, { newPriceHalalas: 120_000, reason: "كلمني على 0551234567" })).json().error.code).toBe(
-      "contact_info_not_allowed",
+    expect(
+      (await call("POST", `/v1/provider/jobs/${orderId}/price-change`, p.token, { newPriceHalalas: 120_000, reason: "كلمني على 0551234567" })).json().error
+        .code,
+    ).toBe("contact_info_not_allowed");
+    expect(
+      (await call("POST", `/v1/provider/jobs/${orderId}/price-change`, p.token, { newPriceHalalas: 100_000, reason: "نفس السعر بالضبط" })).json().error.code,
+    ).toBe("price_unchanged");
+    expect((await call("POST", `/v1/provider/jobs/${orderId}/price-change`, p.token, { newPriceHalalas: 120_000.5, reason: "كسور هللة" })).statusCode).toBe(
+      400,
     );
-    expect((await call("POST", `/v1/provider/jobs/${orderId}/price-change`, p.token, { newPriceHalalas: 100_000, reason: "نفس السعر بالضبط" })).json().error.code).toBe(
-      "price_unchanged",
-    );
-    expect((await call("POST", `/v1/provider/jobs/${orderId}/price-change`, p.token, { newPriceHalalas: 120_000.5, reason: "كسور هللة" })).statusCode).toBe(400);
   });
 
   it("في مصنع فيه أكثر من مستخدم: المدير بس يقرر", async () => {

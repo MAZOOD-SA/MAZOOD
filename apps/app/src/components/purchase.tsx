@@ -18,7 +18,8 @@ export function PurchaseDetails({ p }: { p: PurchaseRequest }) {
           <View style={{ flex: 1, gap: 2 }}>
             <AppText weight={700}>{p.product.name}</AppText>
             <AppText variant="caption" color="inkMuted">
-              {num(p.quantity)} {unit(p.product.unit)} · {t(p.when === "this_month" ? "whenThisMonth" : p.when === "today" ? "whenToday" : p.when === "tomorrow" ? "whenTomorrow" : "whenThisWeek")}
+              {num(p.quantity)} {unit(p.product.unit)} ·{" "}
+              {t(p.when === "this_month" ? "whenThisMonth" : p.when === "today" ? "whenToday" : p.when === "tomorrow" ? "whenTomorrow" : "whenThisWeek")}
             </AppText>
           </View>
         </Row>
@@ -66,4 +67,3 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
     </Row>
   );
 }
-

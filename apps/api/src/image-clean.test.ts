@@ -67,7 +67,10 @@ describe("تنظيف البيانات الوصفية من JPEG", () => {
   });
 
   it("يشيل XMP وأي مقطع APP2 إلى APP15", () => {
-    const out = stripImageMetadata(jpeg(seg(0xe1, Buffer.from("http://ns.adobe.com/xap/1.0/\0<gps/>", "latin1")), seg(0xed, Buffer.from("IPTC city")), DQT), "image/jpeg")!;
+    const out = stripImageMetadata(
+      jpeg(seg(0xe1, Buffer.from("http://ns.adobe.com/xap/1.0/\0<gps/>", "latin1")), seg(0xed, Buffer.from("IPTC city")), DQT),
+      "image/jpeg",
+    )!;
     expect(out.toString("latin1")).not.toContain("adobe");
     expect(out.toString("latin1")).not.toContain("IPTC");
   });
@@ -90,7 +93,15 @@ describe("تنظيف البيانات الوصفية من PNG", () => {
   const IEND = chunk("IEND", Buffer.alloc(0));
 
   it("يشيل النصوص وeXIf ووقت التعديل، ويخلي مقاطع الصورة", () => {
-    const input = Buffer.concat([SIG, IHDR, chunk("tEXt", Buffer.from("Location\0Sudair")), chunk("eXIf", Buffer.from("MM GPS")), chunk("tIME", Buffer.alloc(7)), IDAT, IEND]);
+    const input = Buffer.concat([
+      SIG,
+      IHDR,
+      chunk("tEXt", Buffer.from("Location\0Sudair")),
+      chunk("eXIf", Buffer.from("MM GPS")),
+      chunk("tIME", Buffer.alloc(7)),
+      IDAT,
+      IEND,
+    ]);
     const out = stripImageMetadata(input, "image/png")!;
     expect(out).toEqual(Buffer.concat([SIG, IHDR, IDAT, IEND]));
   });

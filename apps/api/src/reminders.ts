@@ -23,7 +23,14 @@ export async function remindersDue(db: Db, now: Date) {
       [new Date(now.getTime() - h * 3600_000), String(h)],
     );
     for (const o of due) {
-      await notify(db, await customerUsers(db, o.factory_id), "confirm_reminder", { title: titleOf(o.details), link: { screen: "request", id: o.request_id } }, now, `confirm:${o.id}:${h}`);
+      await notify(
+        db,
+        await customerUsers(db, o.factory_id),
+        "confirm_reminder",
+        { title: titleOf(o.details), link: { screen: "request", id: o.request_id } },
+        now,
+        `confirm:${o.id}:${h}`,
+      );
       count++;
     }
   }
@@ -39,7 +46,14 @@ export async function remindersDue(db: Db, now: Date) {
   );
   for (const d of docs) {
     const days = Math.round((Date.parse(d.expires_on) - Date.parse(today)) / 86400_000);
-    await notify(db, [await providerUser(db, d.provider_id)], "document_expiring", { title: d.doc_type, n: days, link: { screen: "provider_account" } }, now, `doc:${d.id}`);
+    await notify(
+      db,
+      [await providerUser(db, d.provider_id)],
+      "document_expiring",
+      { title: d.doc_type, n: days, link: { screen: "provider_account" } },
+      now,
+      `doc:${d.id}`,
+    );
     count++;
   }
 

@@ -29,7 +29,9 @@ async function requestInfo(db: Db, requestId: string) {
 
 /** آخر طلب منفّذ (order) على الطلب: المزوّد المقبول. */
 async function lastOrder(db: Db, requestId: string) {
-  const [o] = await db.query<{ id: string; provider_id: string }>("SELECT id, provider_id FROM orders WHERE request_id=$1 ORDER BY accepted_at DESC LIMIT 1", [requestId]);
+  const [o] = await db.query<{ id: string; provider_id: string }>("SELECT id, provider_id FROM orders WHERE request_id=$1 ORDER BY accepted_at DESC LIMIT 1", [
+    requestId,
+  ]);
   return o;
 }
 
@@ -63,7 +65,13 @@ export const events = {
   nominated: (db: Db, requestId: string, now: Date) =>
     safe("nominated", async () => {
       const r = await requestInfo(db, requestId);
-      await notify(db, await customerUsers(db, r.factory_id, true), "approval_needed", { title: titleOf(r.details), link: { screen: "request", id: r.id } }, now);
+      await notify(
+        db,
+        await customerUsers(db, r.factory_id, true),
+        "approval_needed",
+        { title: titleOf(r.details), link: { screen: "request", id: r.id } },
+        now,
+      );
     }),
 
   /** انقبل عرض: المزوّد المقبول، والباقين اللي ما انقبلوا. */
@@ -82,7 +90,12 @@ export const events = {
     }),
 
   /** حدث من المزوّد يوصل للعميل (بدأ، وتم، وطلب تعديل سعر، واعتذار). */
-  toCustomer: (db: Db, requestId: string, event: "job_started" | "job_delivered" | "price_change_requested" | "provider_withdrew" | "rate_provider", now: Date) =>
+  toCustomer: (
+    db: Db,
+    requestId: string,
+    event: "job_started" | "job_delivered" | "price_change_requested" | "provider_withdrew" | "rate_provider",
+    now: Date,
+  ) =>
     safe(event, async () => {
       const r = await requestInfo(db, requestId);
       // تعديل السعر قرار المدير، والباقي لكل موظفين العميل.
@@ -117,7 +130,13 @@ export const events = {
         "SELECT pr.seller_id, p.name FROM purchase_requests pr JOIN products p ON p.id = pr.product_id WHERE pr.id=$1",
         [purchaseId],
       );
-      await notify(db, await customerUsers(db, p.seller_id, true), "purchase_request", { title: p.name, link: { screen: "seller_purchase", id: purchaseId } }, now);
+      await notify(
+        db,
+        await customerUsers(db, p.seller_id, true),
+        "purchase_request",
+        { title: p.name, link: { screen: "seller_purchase", id: purchaseId } },
+        now,
+      );
     }),
 
   purchaseQuoted: (db: Db, purchaseId: string, now: Date) =>

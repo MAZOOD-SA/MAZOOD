@@ -1,1 +1,3 @@
-export default function IconStub() { return null; }
+export default function IconStub() {
+  return null;
+}

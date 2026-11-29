@@ -10,7 +10,9 @@ beforeAll(async () => {
   a = await ctx.factory("0511111111");
   b = await ctx.factory("0522222222");
 });
-afterAll(async () => { await ctx.close(); });
+afterAll(async () => {
+  await ctx.close();
+});
 
 const create = (token: string, payload: unknown = validRequest) =>
   ctx.app.inject({ method: "POST", url: "/v1/requests", headers: auth(token), payload: payload as object });
@@ -115,13 +117,17 @@ describe("إلغاء الطلب", () => {
 describe("حساب المصنع", () => {
   it("يحفظ بيانات الشركة ويتحقق من السجل والرقم الضريبي", async () => {
     const bad = await ctx.app.inject({
-      method: "PUT", url: "/v1/factory", headers: auth(a.token),
+      method: "PUT",
+      url: "/v1/factory",
+      headers: auth(a.token),
       payload: { name: "مصنع", commercialRegister: "123", vatNumber: "123" },
     });
     expect(bad.statusCode).toBe(400);
     // أرقام تجريبية شكلًا فقط، مو بيانات شركة حقيقية.
     const ok = await ctx.app.inject({
-      method: "PUT", url: "/v1/factory", headers: auth(a.token),
+      method: "PUT",
+      url: "/v1/factory",
+      headers: auth(a.token),
       payload: { name: "مصنع تجريبي", commercialRegister: "1010000000", vatNumber: "300000000000003" },
     });
     expect(ok.statusCode).toBe(200);

@@ -32,7 +32,12 @@ export default function VerificationScreen() {
   const open = (id: string) => router.push({ pathname: "/admin/provider/[id]", params: { id } });
 
   const tabs: { value: Tab; label: string }[] = [
-    ...(canReview ? [{ value: "queue" as const, label: t("queueTitle") }, { value: "expiring" as const, label: t("expiringTitle") }] : []),
+    ...(canReview
+      ? [
+          { value: "queue" as const, label: t("queueTitle") },
+          { value: "expiring" as const, label: t("expiringTitle") },
+        ]
+      : []),
     ...(allowed("providers.view") ? [{ value: "all" as const, label: t("allProviders") }] : []),
     ...(canSellers ? [{ value: "sellers" as const, label: t("sellersTab") }] : []),
   ];
@@ -40,7 +45,6 @@ export default function VerificationScreen() {
 
   return (
     <Screen title={t("navVerification")} back>
-
       {tabs.length === 0 ? <Notice text={t("noAdminSections")} /> : <Chips value={tab} onChange={setTab} options={tabs} />}
       {err && <Notice text={t(err)} />}
 
@@ -116,7 +120,9 @@ export default function VerificationScreen() {
                 <Badge label={tl(PROVIDER_STATUS[x.status].label)} tone={x.status === "pending" ? "new" : PROVIDER_STATUS[x.status].tone} />
               </Row>
               <AppText variant="caption" color="inkMuted">
-                {[x.submittedAt ? `${t("waitingSince")} ${relative(x.submittedAt)}` : null, t("admSellerProducts", { n: num(x.productCount) })].filter(Boolean).join(" · ")}
+                {[x.submittedAt ? `${t("waitingSince")} ${relative(x.submittedAt)}` : null, t("admSellerProducts", { n: num(x.productCount) })]
+                  .filter(Boolean)
+                  .join(" · ")}
               </AppText>
             </Card>
           ))}

@@ -63,7 +63,9 @@ beforeAll(async () => {
   finance = await ctx.staff("0551000002", "finance");
   support = await ctx.staff("0551000003", "support");
 });
-afterAll(async () => { await ctx.close(); });
+afterAll(async () => {
+  await ctx.close();
+});
 
 describe("البائع والظهور في السوق", () => {
   it("المنتج ما يظهر قبل التوثيق والاشتراك، ويظهر بعدهم للزوار بدون دخول", async () => {
@@ -85,12 +87,18 @@ describe("البائع والظهور في السوق", () => {
     const { s, productId } = await listedSeller("0516000003");
     // الاشتراك انتهى أمس (بدل ما نقدّم الساعة ٤٠ يوم وتنتهي جلسات الدخول).
     await ctx.db.query("UPDATE subscriptions SET starts_at=$2, ends_at=$3 WHERE subject_id=$1", [
-      s.factoryId, new Date(ctx.clock.now.getTime() - 31 * DAY), new Date(ctx.clock.now.getTime() - DAY),
+      s.factoryId,
+      new Date(ctx.clock.now.getTime() - 31 * DAY),
+      new Date(ctx.clock.now.getTime() - DAY),
     ]);
     expect(await publicIds()).not.toContain(productId);
     expect((await call("GET", "/v1/market/seller", s.token)).json().seller).toMatchObject({ listed: false, subscription: null });
     const pay = await call("POST", `/v1/admin/market/sellers/${s.factoryId}/payments`, finance.token, {
-      planId: "seller_basic", months: 1, amountHalalas: 40000, paidOn: "2026-11-22", reference: "TRX-TEST-2",
+      planId: "seller_basic",
+      months: 1,
+      amountHalalas: 40000,
+      paidOn: "2026-11-22",
+      reference: "TRX-TEST-2",
     });
     // الدفعة بعد الانتهاء تبدأ من الحين، مو من النهاية القديمة.
     expect(pay.json().startsAt).toBe(ctx.clock.now.toISOString());
@@ -144,7 +152,12 @@ describe("البائع والظهور في السوق", () => {
     const { s, productId } = await listedSeller("0516000011");
     const send = (bytes: Buffer, type = "image/png") => {
       const m = multipart({}, { bytes, name: "p.png", type });
-      return ctx.app.inject({ method: "POST", url: `/v1/market/seller/products/${productId}/images`, headers: { ...auth(s.token), ...m.headers }, payload: m.payload });
+      return ctx.app.inject({
+        method: "POST",
+        url: `/v1/market/seller/products/${productId}/images`,
+        headers: { ...auth(s.token), ...m.headers },
+        payload: m.payload,
+      });
     };
     expect((await send(PDF, "application/pdf")).statusCode).toBe(415);
     const first = await send(PNG);
@@ -252,7 +265,12 @@ describe("طلب السعر والرد", () => {
 
   it("الرد اللي عدّت صلاحيته يصير «انتهى»، والقبول عليه ممنوع", async () => {
     const id = (await request()).json().purchaseRequest.id;
-    await call("POST", `/v1/market/seller/purchase-requests/${id}/quote`, seller.token, { unitPriceHalalas: 3000, leadTimeDays: 2, deliveryIncluded: false, validDays: 1 });
+    await call("POST", `/v1/market/seller/purchase-requests/${id}/quote`, seller.token, {
+      unitPriceHalalas: 3000,
+      leadTimeDays: 2,
+      deliveryIncluded: false,
+      validDays: 1,
+    });
     ctx.clock.advance(2 * DAY);
     try {
       const v = (await call("GET", `/v1/market/purchase-requests/${id}`, buyer.token)).json().purchaseRequest;
@@ -271,7 +289,13 @@ describe("طلب السعر والرد", () => {
     const ind = await ctx.signIn("0517000003");
     await call("PUT", "/v1/factory", ind.token, { kind: "individual", name: "مشتري فرد", idType: "iqama", idNumber: "2011111111" });
     expect((await request(ind.token)).json().error.code).toBe("market_buyer_not_allowed");
-    await setSetting(ctx.db, SYS, "market", { buyerKinds: ["business", "individual"], trialDays: 0, commissionBps: 0, publicMinProducts: 0, expiryWarningDays: 7 });
+    await setSetting(ctx.db, SYS, "market", {
+      buyerKinds: ["business", "individual"],
+      trialDays: 0,
+      commissionBps: 0,
+      publicMinProducts: 0,
+      expiryWarningDays: 7,
+    });
     try {
       expect((await request(ind.token)).statusCode).toBe(201);
     } finally {
@@ -285,7 +309,16 @@ describe("طلب السعر والرد", () => {
     expect((await call("GET", `/v1/market/purchase-requests/${id}`, other.token)).statusCode).toBe(404);
     expect((await call("POST", `/v1/market/purchase-requests/${id}/cancel`, other.token)).statusCode).toBe(404);
     const { s: otherSeller } = await listedSeller("0517000005");
-    expect((await call("POST", `/v1/market/seller/purchase-requests/${id}/quote`, otherSeller.token, { unitPriceHalalas: 1, leadTimeDays: 1, deliveryIncluded: true, validDays: 1 })).statusCode).toBe(404);
+    expect(
+      (
+        await call("POST", `/v1/market/seller/purchase-requests/${id}/quote`, otherSeller.token, {
+          unitPriceHalalas: 1,
+          leadTimeDays: 1,
+          deliveryIncluded: true,
+          validDays: 1,
+        })
+      ).statusCode,
+    ).toBe(404);
   });
 
   it("البائع يعتذر، والمشتري يشوف «اطلب من جديد»", async () => {
@@ -314,8 +347,7 @@ describe("المزوّد يشتري من السوق", () => {
     ({ s: seller, productId } = await listedSeller("0519000001"));
     await market(["business", "provider"]);
   });
-  const request = (token: string) =>
-    call("POST", `/v1/market/products/${productId}/purchase-requests`, token, { quantity: 60, when: "this_week" });
+  const request = (token: string) => call("POST", `/v1/market/products/${productId}/purchase-requests`, token, { quantity: 60, when: "this_week" });
 
   it("الإعداد الافتراضي فيه المزوّد", async () => {
     const { DEFAULT_MARKET_SETTINGS } = await import("@mazood/shared");
@@ -339,7 +371,12 @@ describe("المزوّد يشتري من السوق", () => {
     const before = (await call("GET", `/v1/market/seller/purchase-requests/${id}`, seller.token)).json().purchaseRequest;
     expect(before.buyer).toEqual({ kind: "provider", name: null });
 
-    await call("POST", `/v1/market/seller/purchase-requests/${id}/quote`, seller.token, { unitPriceHalalas: 3400, leadTimeDays: 2, deliveryIncluded: true, validDays: 3 });
+    await call("POST", `/v1/market/seller/purchase-requests/${id}/quote`, seller.token, {
+      unitPriceHalalas: 3400,
+      leadTimeDays: 2,
+      deliveryIncluded: true,
+      validDays: 3,
+    });
     const acc = await call("POST", `/v1/market/purchase-requests/${id}/accept`, p.token);
     expect(acc.statusCode).toBe(200);
     expect(acc.json().purchaseRequest.contact).toMatchObject({ phone: expect.any(String) });
@@ -397,10 +434,12 @@ describe("المزوّد يشتري من السوق", () => {
       "SELECT product_id, seller_id, buyer_user_id, city_id FROM purchase_requests LIMIT 1",
     );
     await expect(
-      ctx.db.query(
-        "INSERT INTO purchase_requests (product_id, seller_id, buyer_user_id, quantity, city_id, needed_when) VALUES ($1,$2,$3,60,$4,'today')",
-        [pr.product_id, pr.seller_id, pr.buyer_user_id, pr.city_id],
-      ),
+      ctx.db.query("INSERT INTO purchase_requests (product_id, seller_id, buyer_user_id, quantity, city_id, needed_when) VALUES ($1,$2,$3,60,$4,'today')", [
+        pr.product_id,
+        pr.seller_id,
+        pr.buyer_user_id,
+        pr.city_id,
+      ]),
     ).rejects.toThrow();
   });
 });
@@ -445,15 +484,27 @@ describe("لوحة الإدارة للسوق", () => {
     const { s } = await listedSeller("0518000004");
     const before = (await call("GET", "/v1/market/seller", s.token)).json().seller.subscription.endsAt;
     const r = await call("POST", `/v1/admin/market/sellers/${s.factoryId}/payments`, finance.token, {
-      planId: "seller_basic", months: 2, amountHalalas: 80000, paidOn: "2026-11-23", reference: "TRX-TEST-3",
+      planId: "seller_basic",
+      months: 2,
+      amountHalalas: 80000,
+      paidOn: "2026-11-23",
+      reference: "TRX-TEST-3",
     });
     expect(r.json()).toMatchObject({ startsAt: before, expectedHalalas: 80000 });
     expect((await call("GET", "/v1/market/seller", s.token)).json().seller.subscription.endsAt).toBe(r.json().endsAt);
     await expect(ctx.db.query("UPDATE subscription_payments SET amount_halalas=1")).rejects.toThrow(/append-only/);
     await expect(ctx.db.query("DELETE FROM subscription_payments")).rejects.toThrow(/append-only/);
-    expect((await call("POST", `/v1/admin/market/sellers/${s.factoryId}/payments`, support.token, {
-      planId: "seller_basic", months: 1, amountHalalas: 1, paidOn: "2026-11-23", reference: "x1",
-    })).statusCode).toBe(403);
+    expect(
+      (
+        await call("POST", `/v1/admin/market/sellers/${s.factoryId}/payments`, support.token, {
+          planId: "seller_basic",
+          months: 1,
+          amountHalalas: 1,
+          paidOn: "2026-11-23",
+          reference: "x1",
+        })
+      ).statusCode,
+    ).toBe(403);
   });
 
   it("سعر الباقة يتغيّر من اللوحة للمدير العام بس، وينكتب في السجل", async () => {

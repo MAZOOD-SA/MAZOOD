@@ -164,7 +164,9 @@ function SubscriptionsTab() {
                 {s.name ?? "—"}
               </AppText>
               <Badge
-                label={s.active && s.endsAt ? t("subscriptionActiveUntil", { date: date(s.endsAt) }) : s.endsAt ? t("subscriptionEnded") : t("subscriptionNone")}
+                label={
+                  s.active && s.endsAt ? t("subscriptionActiveUntil", { date: date(s.endsAt) }) : s.endsAt ? t("subscriptionEnded") : t("subscriptionNone")
+                }
                 tone={s.active ? "ok" : s.endsAt ? "bad" : "muted"}
               />
             </Row>
@@ -185,7 +187,9 @@ function SubscriptionsTab() {
         cancelLabel={t("cancelAction")}
         busy={busy}
         error={failure}
-        confirmDisabled={!plan || !Number.isInteger(monthsN) || monthsN < 1 || !Number.isFinite(amountH) || !/^\d{4}-\d{2}-\d{2}$/.test(paidOn) || reference.trim().length < 2}
+        confirmDisabled={
+          !plan || !Number.isInteger(monthsN) || monthsN < 1 || !Number.isFinite(amountH) || !/^\d{4}-\d{2}-\d{2}$/.test(paidOn) || reference.trim().length < 2
+        }
         onCancel={() => setTarget(null)}
         onConfirm={async () => {
           const ok = await run(
@@ -252,7 +256,10 @@ function PlansTab({ canEdit }: { canEdit: boolean }) {
                     variant="secondary"
                     disabled={busy || !Number.isFinite(price) || (max !== null && (!Number.isInteger(max) || max < 1))}
                     onPress={() =>
-                      run(() => authed(`/v1/admin/market/plans/${p.id}`, { method: "PUT", body: { monthlyPriceHalalas: price, maxProducts: max } }), t("planSaved"))
+                      run(
+                        () => authed(`/v1/admin/market/plans/${p.id}`, { method: "PUT", body: { monthlyPriceHalalas: price, maxProducts: max } }),
+                        t("planSaved"),
+                      )
                     }
                   />
                 </>

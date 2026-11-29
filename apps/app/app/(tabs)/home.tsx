@@ -91,11 +91,7 @@ export default function Home() {
           </Card>
         )}
         <SectionTitle title={t("categories")} />
-        <CategoryGrid
-          categories={CATEGORIES}
-          columns={split ? 4 : 2}
-          onPick={(c) => router.push({ pathname: "/request/new", params: { category: c.id } })}
-        />
+        <CategoryGrid categories={CATEGORIES} columns={split ? 4 : 2} onPick={(c) => router.push({ pathname: "/request/new", params: { category: c.id } })} />
 
         {/* مدخل السوق من الرئيسية (خطة السوق، القسم ٥): صف واضح إنه ينضغط (أيقونة وسهم)، مو صندوق فاضي. */}
         <ListFrame>
@@ -121,7 +117,9 @@ export default function Home() {
           <SectionTitle
             title={t("yourRequests")}
             action={
-              state.requests.length > recent.length ? <Button label={t("viewAll")} variant="ghost" onPress={() => router.push("/requests")} style={{ paddingVertical: 4, paddingHorizontal: 8 }} /> : undefined
+              state.requests.length > recent.length ? (
+                <Button label={t("viewAll")} variant="ghost" onPress={() => router.push("/requests")} style={{ paddingVertical: 4, paddingHorizontal: 8 }} />
+              ) : undefined
             }
           />
         </View>

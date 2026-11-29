@@ -8,5 +8,7 @@ import { MarketBrowse } from "@/screens/MarketBrowse";
 
 export default function ProviderMarketTab() {
   const { t } = useI18n();
-  return <MarketBrowse top={<Button label={t("myPurchases")} icon={IconClipboardList} variant="secondary" onPress={() => router.push("/provider/purchases")} />} />;
+  return (
+    <MarketBrowse top={<Button label={t("myPurchases")} icon={IconClipboardList} variant="secondary" onPress={() => router.push("/provider/purchases")} />} />
+  );
 }

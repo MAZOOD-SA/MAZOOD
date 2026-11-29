@@ -26,14 +26,26 @@ export default function ProviderTabs() {
         headerShown: false,
         tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.inkMuted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line, height: 66 + insets.bottom, paddingTop: 4, paddingBottom: 4 + insets.bottom },
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.line,
+          height: 66 + insets.bottom,
+          paddingTop: 4,
+          paddingBottom: 4 + insets.bottom,
+        },
         tabBarLabelStyle: { fontFamily: fontFamilyByWeight[600], fontSize: 11, lineHeight: 16 },
         sceneStyle: { backgroundColor: colors.surface },
       }}
     >
-      <Tabs.Screen name="requests" options={{ title: t("tabAvailable"), tabBarIcon: ({ color }) => <IconListDetails size={22} color={color} strokeWidth={1.75} /> }} />
+      <Tabs.Screen
+        name="requests"
+        options={{ title: t("tabAvailable"), tabBarIcon: ({ color }) => <IconListDetails size={22} color={color} strokeWidth={1.75} /> }}
+      />
       <Tabs.Screen name="work" options={{ title: t("tabWork"), tabBarIcon: ({ color }) => <IconBriefcase size={22} color={color} strokeWidth={1.75} /> }} />
-      <Tabs.Screen name="market" options={{ title: t("tabMarket"), tabBarIcon: ({ color }) => <IconShoppingBag size={22} color={color} strokeWidth={1.75} /> }} />
+      <Tabs.Screen
+        name="market"
+        options={{ title: t("tabMarket"), tabBarIcon: ({ color }) => <IconShoppingBag size={22} color={color} strokeWidth={1.75} /> }}
+      />
       <Tabs.Screen name="account" options={{ title: t("tabAccount"), tabBarIcon: ({ color }) => <IconUser size={22} color={color} strokeWidth={1.75} /> }} />
     </Tabs>
   );

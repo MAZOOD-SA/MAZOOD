@@ -64,7 +64,10 @@ export const productBody = z
 export type ProductBody = z.infer<typeof productBody>;
 
 /** سعر الوحدة لكمية معيّنة من السعر المعلن وشرائحه. null للمنتج بدون سعر معلن. */
-export function unitPriceFor(p: { pricing: "fixed" | "quote"; unitPriceHalalas: number | null; priceTiers: { minQty: number; unitPriceHalalas: number }[] }, quantity: number): number | null {
+export function unitPriceFor(
+  p: { pricing: "fixed" | "quote"; unitPriceHalalas: number | null; priceTiers: { minQty: number; unitPriceHalalas: number }[] },
+  quantity: number,
+): number | null {
   if (p.pricing !== "fixed" || !p.unitPriceHalalas) return null;
   let price = p.unitPriceHalalas;
   for (const t of p.priceTiers) if (quantity >= t.minQty) price = t.unitPriceHalalas;

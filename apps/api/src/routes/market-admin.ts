@@ -82,7 +82,11 @@ export function marketAdminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const q = req.query as { exp?: string; by?: string; sig?: string };
     const exp = Number(q.exp);
     const ok =
-      !!q.by && !!q.sig && /^[a-f0-9]{64}$/.test(q.sig) && Number.isInteger(exp) && exp >= Math.floor(now().getTime() / 1000) &&
+      !!q.by &&
+      !!q.sig &&
+      /^[a-f0-9]{64}$/.test(q.sig) &&
+      Number.isInteger(exp) &&
+      exp >= Math.floor(now().getTime() / 1000) &&
       safeEqualHex(q.sig, signSellerDoc(ctx.config.authSecret, id, exp, q.by));
     if (!ok) throw new ApiError(403, "link_invalid_or_expired");
     // الموظف لازم يكون فعّال وعنده الصلاحية لحظة الفتح.
@@ -111,15 +115,25 @@ export function marketAdminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       const [s] = await t.query<{ status: string }>("SELECT status FROM sellers WHERE factory_id=$1 FOR UPDATE", [id]);
       if (!s) throw new ApiError(404, "not_found");
       if (s.status !== "pending") throw new ApiError(409, "not_pending");
-      const [doc] = await t.query<{ id: string }>("SELECT id FROM seller_documents WHERE factory_id=$1 AND status='pending' ORDER BY created_at DESC LIMIT 1", [id]);
+      const [doc] = await t.query<{ id: string }>("SELECT id FROM seller_documents WHERE factory_id=$1 AND status='pending' ORDER BY created_at DESC LIMIT 1", [
+        id,
+      ]);
       if (!doc) throw new ApiError(409, "documents_missing");
       if (body.decision === "verify") {
         // السجل الجديد يحل محل القديم المقبول.
         await t.query("UPDATE seller_documents SET status='replaced' WHERE factory_id=$1 AND status='approved'", [id]);
         await t.query("UPDATE seller_documents SET status='approved', reviewed_by=$2, reviewed_at=$3 WHERE id=$1", [doc.id, u.id, now()]);
-        await t.query("UPDATE sellers SET status='verified', status_reason=NULL, verified_at=COALESCE(verified_at,$2), decided_by=$3, updated_at=now() WHERE factory_id=$1", [id, now(), u.id]);
+        await t.query(
+          "UPDATE sellers SET status='verified', status_reason=NULL, verified_at=COALESCE(verified_at,$2), decided_by=$3, updated_at=now() WHERE factory_id=$1",
+          [id, now(), u.id],
+        );
       } else {
-        await t.query("UPDATE seller_documents SET status='rejected', reject_reason=$2, reviewed_by=$3, reviewed_at=$4 WHERE id=$1", [doc.id, body.reason, u.id, now()]);
+        await t.query("UPDATE seller_documents SET status='rejected', reject_reason=$2, reviewed_by=$3, reviewed_at=$4 WHERE id=$1", [
+          doc.id,
+          body.reason,
+          u.id,
+          now(),
+        ]);
         // لو كان موثّق ويجدد سجله، يبقى موثّق بسجله القديم (لين ينتهي)، والرفض يخص السجل الجديد بس.
         const [approved] = await t.query("SELECT 1 FROM seller_documents WHERE factory_id=$1 AND status='approved'", [id]);
         await t.query("UPDATE sellers SET status=$2, status_reason=$3, decided_by=$4, updated_at=now() WHERE factory_id=$1", [
@@ -177,7 +191,10 @@ export function marketAdminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const u = await g.requireStaff(req, "market.moderate");
     const id = idParam(req);
     const { reason } = parse(productModerationBody, req.body);
-    const rows = await db.query("UPDATE products SET status='removed', removed_reason=$2, updated_at=now() WHERE id=$1 AND status <> 'removed' RETURNING id", [id, reason]);
+    const rows = await db.query("UPDATE products SET status='removed', removed_reason=$2, updated_at=now() WHERE id=$1 AND status <> 'removed' RETURNING id", [
+      id,
+      reason,
+    ]);
     if (!rows.length) throw new ApiError(409, "invalid_transition");
     await audit(db, actorOf(u), "product.removed", { type: "product", id }, { reason });
     return { ok: true };
@@ -188,7 +205,9 @@ export function marketAdminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const id = idParam(req);
     const { reason } = parse(productModerationBody, req.body);
     // يرجع مخفي، والمصنع يظهره بنفسه بعد ما يتأكد إنه عدّله.
-    const rows = await db.query("UPDATE products SET status='hidden', removed_reason=NULL, updated_at=now() WHERE id=$1 AND status='removed' RETURNING id", [id]);
+    const rows = await db.query("UPDATE products SET status='hidden', removed_reason=NULL, updated_at=now() WHERE id=$1 AND status='removed' RETURNING id", [
+      id,
+    ]);
     if (!rows.length) throw new ApiError(409, "invalid_transition");
     await audit(db, actorOf(u), "product.restored", { type: "product", id }, { reason });
     return { ok: true };
@@ -224,7 +243,9 @@ export function marketAdminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const body = parse(subscriptionPaymentBody, req.body);
     const [seller] = await db.query("SELECT 1 FROM sellers WHERE factory_id=$1", [id]);
     if (!seller) throw new ApiError(404, "not_found");
-    const [plan] = await db.query<{ monthly_price_halalas: string }>("SELECT monthly_price_halalas FROM subscription_plans WHERE id=$1 AND audience='seller'", [body.planId]);
+    const [plan] = await db.query<{ monthly_price_halalas: string }>("SELECT monthly_price_halalas FROM subscription_plans WHERE id=$1 AND audience='seller'", [
+      body.planId,
+    ]);
     if (!plan) throw new ApiError(400, "plan_invalid");
     const result = await db.tx(async (t) => {
       const last = await lastSubscriptionEnd(t, "factory", id);
@@ -234,11 +255,20 @@ export function marketAdminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
         `INSERT INTO subscriptions (subject_type, subject_id, plan_id, kind, starts_at, ends_at, created_by) VALUES ('factory',$1,$2,'paid',$3,$4,$5) RETURNING id`,
         [id, body.planId, start, end, u.id],
       );
-      await t.query(
-        "INSERT INTO subscription_payments (subscription_id, amount_halalas, paid_on, reference, recorded_by) VALUES ($1,$2,$3,$4,$5)",
-        [sub.id, body.amountHalalas, body.paidOn, body.reference, u.id],
+      await t.query("INSERT INTO subscription_payments (subscription_id, amount_halalas, paid_on, reference, recorded_by) VALUES ($1,$2,$3,$4,$5)", [
+        sub.id,
+        body.amountHalalas,
+        body.paidOn,
+        body.reference,
+        u.id,
+      ]);
+      await audit(
+        t,
+        actorOf(u),
+        "subscription.payment_recorded",
+        { type: "factory", id },
+        { amountHalalas: body.amountHalalas, months: body.months, planId: body.planId },
       );
-      await audit(t, actorOf(u), "subscription.payment_recorded", { type: "factory", id }, { amountHalalas: body.amountHalalas, months: body.months, planId: body.planId });
       return { startsAt: start, endsAt: end };
     });
     // المبلغ المتوقع حسب الباقة، عشان موظف المالية يشوف لو فيه فرق (خصم أو خطأ).
@@ -263,11 +293,21 @@ export function marketAdminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const body = parse(planUpdateBody, req.body);
     const [before] = await db.query<{ monthly_price_halalas: string; max_products: number | null }>("SELECT * FROM subscription_plans WHERE id=$1", [planId]);
     if (!before) throw new ApiError(404, "not_found");
-    await db.query("UPDATE subscription_plans SET monthly_price_halalas=$2, max_products=$3, updated_at=now() WHERE id=$1", [planId, body.monthlyPriceHalalas, body.maxProducts]);
-    await audit(db, actorOf(u), "plan.updated", { type: "plan", id: planId }, {
-      from: { monthlyPriceHalalas: Number(before.monthly_price_halalas), maxProducts: before.max_products },
-      to: body,
-    });
+    await db.query("UPDATE subscription_plans SET monthly_price_halalas=$2, max_products=$3, updated_at=now() WHERE id=$1", [
+      planId,
+      body.monthlyPriceHalalas,
+      body.maxProducts,
+    ]);
+    await audit(
+      db,
+      actorOf(u),
+      "plan.updated",
+      { type: "plan", id: planId },
+      {
+        from: { monthlyPriceHalalas: Number(before.monthly_price_halalas), maxProducts: before.max_products },
+        to: body,
+      },
+    );
     return { ok: true };
   });
 

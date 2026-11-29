@@ -24,7 +24,9 @@ beforeAll(async () => {
   member = await ctx.signIn("0524000002");
   p = await ctx.verifiedProvider("0564000001");
 });
-afterAll(async () => { await ctx.close(); });
+afterAll(async () => {
+  await ctx.close();
+});
 
 describe("الإلغاء المجاني قبل البدء", () => {
   it("وهو ينتظر موافقة المدير: ينلغي، والترشيح ينسحب", async () => {

@@ -165,22 +165,36 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     await db.tx(async (t) => {
       if (body.decision === "approve") {
         // النسخة المقبولة القديمة (لو كان هذا تجديد) تنشال.
-        await t.query(
-          `UPDATE provider_documents SET status='replaced' WHERE provider_id=$1 AND doc_type=$2 AND status='approved' AND id<>$3`,
-          [doc.provider_id, doc.doc_type, doc.id],
-        );
+        await t.query(`UPDATE provider_documents SET status='replaced' WHERE provider_id=$1 AND doc_type=$2 AND status='approved' AND id<>$3`, [
+          doc.provider_id,
+          doc.doc_type,
+          doc.id,
+        ]);
       }
       const updated = await t.query(
         `UPDATE provider_documents SET status=$2, checklist=$3, rejection_reason=$4, reviewed_by=$5, reviewed_at=$6
           WHERE id=$1 AND status='pending' RETURNING id`,
-        [doc.id, body.decision === "approve" ? "approved" : "rejected", JSON.stringify(body.checklist), body.decision === "reject" ? body.reason!.trim() : null, u.id, ctx.now()],
+        [
+          doc.id,
+          body.decision === "approve" ? "approved" : "rejected",
+          JSON.stringify(body.checklist),
+          body.decision === "reject" ? body.reason!.trim() : null,
+          u.id,
+          ctx.now(),
+        ],
       );
       if (updated.length === 0) throw new ApiError(409, "document_not_pending");
-      await audit(t, actorOf(u), body.decision === "approve" ? "document.approved" : "document.rejected", { type: "provider_document", id: doc.id }, {
-        providerId: doc.provider_id,
-        docType: doc.doc_type,
-        ...(body.decision === "reject" ? { reason: body.reason!.trim() } : {}),
-      });
+      await audit(
+        t,
+        actorOf(u),
+        body.decision === "approve" ? "document.approved" : "document.rejected",
+        { type: "provider_document", id: doc.id },
+        {
+          providerId: doc.provider_id,
+          docType: doc.doc_type,
+          ...(body.decision === "reject" ? { reason: body.reason!.trim() } : {}),
+        },
+      );
     });
     return { ok: true };
   });

@@ -79,10 +79,16 @@ export function providerRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
           );
       await t.query("DELETE FROM provider_cities WHERE provider_id=$1", [r.id]);
       for (const c of cityIds) await t.query("INSERT INTO provider_cities (provider_id, city_id) VALUES ($1,$2)", [r.id, c]);
-      await audit(t, actorOf(user), existing ? "provider.profile_updated" : "provider.registered", { type: "provider", id: r.id }, {
-        categories: body.categories,
-        cityIds,
-      });
+      await audit(
+        t,
+        actorOf(user),
+        existing ? "provider.profile_updated" : "provider.registered",
+        { type: "provider", id: r.id },
+        {
+          categories: body.categories,
+          cityIds,
+        },
+      );
       return r;
     });
     return { provider: await view(row) };
@@ -116,10 +122,10 @@ export function providerRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     await ctx.storage.put(key, file);
     const id = await db.tx(async (t) => {
       // النسخ القديمة اللي تنتظر أو مرفوضة تنشال. المقبولة تبقى لين تنقبل الجديدة.
-      await t.query(
-        `UPDATE provider_documents SET status='replaced' WHERE provider_id=$1 AND doc_type=$2 AND status IN ('pending','rejected')`,
-        [p.id, docType],
-      );
+      await t.query(`UPDATE provider_documents SET status='replaced' WHERE provider_id=$1 AND doc_type=$2 AND status IN ('pending','rejected')`, [
+        p.id,
+        docType,
+      ]);
       const [row] = await t.query<{ id: string }>(
         `INSERT INTO provider_documents (provider_id, doc_type, storage_key, mime_type, size_bytes, expires_on)
          VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,

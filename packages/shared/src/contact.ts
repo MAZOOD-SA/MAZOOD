@@ -4,8 +4,7 @@
 // نفس الدالة في الواجهة (تنبيه وقت الكتابة) وفي الخادم (الرفض الفعلي).
 
 const ARABIC_DIGITS = /[٠-٩۰-۹]/g;
-const toLatinDigits = (s: string) =>
-  s.replace(ARABIC_DIGITS, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d) >= 0 ? "٠١٢٣٤٥٦٧٨٩".indexOf(d) : "۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+const toLatinDigits = (s: string) => s.replace(ARABIC_DIGITS, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d) >= 0 ? "٠١٢٣٤٥٦٧٨٩".indexOf(d) : "۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
 
 /** ٧ أرقام أو أكثر ورا بعض (حتى لو بينها مسافات أو شرطات أو نقاط): شكل رقم جوال أو هاتف. */
 const PHONE_LIKE = /(?:\+?\d[\s\-.()]*){7,}/;

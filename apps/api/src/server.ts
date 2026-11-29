@@ -18,14 +18,10 @@ await migrate(db, (m) => console.log(m));
 // على القاعدة التجريبية اللي في الذاكرة. ممنوع في الإنتاج (هناك نستخدم pnpm api:add-staff).
 const devOwner = process.env.DEV_OWNER_PHONE ? normalizeSaudiMobile(process.env.DEV_OWNER_PHONE) : null;
 if (devOwner && config.env !== "production") {
-  await db.query(
-    `INSERT INTO users (phone, role, display_name) VALUES ($1,'staff','المالك (تجربة)') ON CONFLICT (phone) DO NOTHING`,
-    [devOwner],
-  );
-  await db.query(
-    `INSERT INTO staff (user_id, role) SELECT id, 'owner' FROM users WHERE phone=$1 AND role='staff' ON CONFLICT (user_id) DO NOTHING`,
-    [devOwner],
-  );
+  await db.query(`INSERT INTO users (phone, role, display_name) VALUES ($1,'staff','المالك (تجربة)') ON CONFLICT (phone) DO NOTHING`, [devOwner]);
+  await db.query(`INSERT INTO staff (user_id, role) SELECT id, 'owner' FROM users WHERE phone=$1 AND role='staff' ON CONFLICT (user_id) DO NOTHING`, [
+    devOwner,
+  ]);
   console.log(`[تطوير] ${devOwner} مضاف كمالك`);
 }
 

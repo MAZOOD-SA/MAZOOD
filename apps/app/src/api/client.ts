@@ -48,10 +48,7 @@ export function fileUrl(path: string): string {
   return /^(https?:|blob:|data:)/.test(path) ? path : `${API_URL ?? ""}${path}`;
 }
 
-export async function api<T = unknown>(
-  path: string,
-  opts: { method?: "GET" | "POST" | "PUT"; body?: unknown; token?: string | null } = {},
-): Promise<T> {
+export async function api<T = unknown>(path: string, opts: { method?: "GET" | "POST" | "PUT"; body?: unknown; token?: string | null } = {}): Promise<T> {
   if (!API_URL) return demoApi<T>(opts.method ?? "GET", path, opts.body, opts.token ?? null);
   let res: Response;
   try {

@@ -18,7 +18,9 @@ beforeAll(async () => {
   a = await ctx.verifiedProvider("0561000001");
   b = await ctx.verifiedProvider("0561000002");
 });
-afterAll(async () => { await ctx.close(); });
+afterAll(async () => {
+  await ctx.close();
+});
 
 describe("إرسال العرض", () => {
   it("المزوّد الموثّق يرسل عرض، وصلاحيته الافتراضية ٤٨ ساعة", async () => {
@@ -137,7 +139,9 @@ describe("تعديل العرض وسحبه", () => {
     const r = await call("PUT", `/v1/provider/offers/${o.id}`, a.token, { ...offer, priceHalalas: 230_000 });
     expect(r.statusCode).toBe(200);
     expect(r.json().offer).toMatchObject({ priceHalalas: 230_000, revision: 2 });
-    const rev = await ctx.db.query<{ price_halalas: string; revision: number }>("SELECT price_halalas, revision FROM offer_revisions WHERE offer_id=$1", [o.id]);
+    const rev = await ctx.db.query<{ price_halalas: string; revision: number }>("SELECT price_halalas, revision FROM offer_revisions WHERE offer_id=$1", [
+      o.id,
+    ]);
     expect(rev.map((x) => [Number(x.price_halalas), x.revision])).toEqual([[245_000, 1]]);
   });
 

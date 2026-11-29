@@ -1,14 +1,6 @@
 // الأقسام السبعة. أيقونة كل قسم ثابتة حسب جدول الأيقونات في brand/BRAND.md.
 // لاحقًا (المرحلة 6) تنتقل الأقسام لقاعدة البيانات وتتعدل من لوحة الإدارة.
-import {
-  IconBug,
-  IconFileCertificate,
-  IconShieldCheck,
-  IconShovel,
-  IconSpray,
-  IconTool,
-  IconTruck,
-} from "@/components/icons";
+import { IconBug, IconFileCertificate, IconShieldCheck, IconShovel, IconSpray, IconTool, IconTruck } from "@/components/icons";
 import type { ComponentType } from "react";
 import type { ColorValue } from "react-native";
 import type { Localized } from "@/i18n/I18nProvider";
@@ -39,11 +31,36 @@ export const CATEGORIES: Category[] = [
     hint: { ar: "سطحات، تريلات، معدات ثقيلة", en: "Flatbeds, trailers, heavy equipment" },
     icon: IconTruck,
     types: [
-      { id: "heavy", name: { ar: "معدات ثقيلة", en: "Heavy equipment" }, hint: { ar: "رافعة، شيول، بوكلين", en: "Crane, loader, excavator" }, keywords: ["ونش", "كرين", "رافعه", "شيول", "بوكلين", "حفار", "crane", "loader", "excavator", "forklift", "رافعة شوكية"] },
-      { id: "flatbed", name: { ar: "سطحة", en: "Flatbed" }, hint: { ar: "نقل معدات وبضاعة على سطح مكشوف", en: "Equipment and goods on an open deck" }, keywords: ["سطحه", "سطحات", "دينا", "truck"] },
-      { id: "reefer", name: { ar: "تريلا مبردة", en: "Refrigerated trailer" }, hint: { ar: "بضاعة تحتاج تبريد", en: "Chilled goods" }, keywords: ["تريله", "ثلاجه", "تبريد", "reefer"] },
-      { id: "freezer", name: { ar: "تريلا مجمدة", en: "Freezer trailer" }, hint: { ar: "بضاعة مجمدة", en: "Frozen goods" }, keywords: ["تريله", "فريزر", "تجميد", "frozen"] },
-      { id: "open", name: { ar: "تريلا مكشوفة", en: "Open trailer" }, hint: { ar: "حمولات كبيرة بدون غطاء", en: "Large uncovered loads" }, keywords: ["تريله", "trailer"] },
+      {
+        id: "heavy",
+        name: { ar: "معدات ثقيلة", en: "Heavy equipment" },
+        hint: { ar: "رافعة، شيول، بوكلين", en: "Crane, loader, excavator" },
+        keywords: ["ونش", "كرين", "رافعه", "شيول", "بوكلين", "حفار", "crane", "loader", "excavator", "forklift", "رافعة شوكية"],
+      },
+      {
+        id: "flatbed",
+        name: { ar: "سطحة", en: "Flatbed" },
+        hint: { ar: "نقل معدات وبضاعة على سطح مكشوف", en: "Equipment and goods on an open deck" },
+        keywords: ["سطحه", "سطحات", "دينا", "truck"],
+      },
+      {
+        id: "reefer",
+        name: { ar: "تريلا مبردة", en: "Refrigerated trailer" },
+        hint: { ar: "بضاعة تحتاج تبريد", en: "Chilled goods" },
+        keywords: ["تريله", "ثلاجه", "تبريد", "reefer"],
+      },
+      {
+        id: "freezer",
+        name: { ar: "تريلا مجمدة", en: "Freezer trailer" },
+        hint: { ar: "بضاعة مجمدة", en: "Frozen goods" },
+        keywords: ["تريله", "فريزر", "تجميد", "frozen"],
+      },
+      {
+        id: "open",
+        name: { ar: "تريلا مكشوفة", en: "Open trailer" },
+        hint: { ar: "حمولات كبيرة بدون غطاء", en: "Large uncovered loads" },
+        keywords: ["تريله", "trailer"],
+      },
     ],
   },
   {
@@ -104,7 +121,12 @@ export const CATEGORIES: Category[] = [
     types: [
       { id: "insects", name: { ar: "رش حشرات", en: "Insect spraying" }, keywords: ["رش", "حشرات", "صراصير", "نمل", "بق"] },
       { id: "rodents", name: { ar: "مكافحة قوارض", en: "Rodent control" }, keywords: ["فيران", "فار", "جرذان", "قوارض"] },
-      { id: "periodic_contract", name: { ar: "عقد رش دوري", en: "Periodic spraying contract" }, hint: { ar: "زيارات رش على مدار السنة", en: "Scheduled visits through the year" }, keywords: ["عقد", "دوري", "شهري"] },
+      {
+        id: "periodic_contract",
+        name: { ar: "عقد رش دوري", en: "Periodic spraying contract" },
+        hint: { ar: "زيارات رش على مدار السنة", en: "Scheduled visits through the year" },
+        keywords: ["عقد", "دوري", "شهري"],
+      },
     ],
   },
 ];

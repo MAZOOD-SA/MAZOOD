@@ -48,8 +48,7 @@ export default function SellerScreen() {
   const pending = s?.status === "pending" && s.document?.status === "pending";
   const allChecked = CHECKS.every((c) => checked.has(c));
 
-  const post = (path: string, body: object, ok: string) =>
-    run(() => authed(`/v1/admin/market/sellers/${id}/${path}`, { method: "POST", body }), ok);
+  const post = (path: string, body: object, ok: string) => run(() => authed(`/v1/admin/market/sellers/${id}/${path}`, { method: "POST", body }), ok);
 
   return (
     <Screen
@@ -58,7 +57,13 @@ export default function SellerScreen() {
       footer={
         pending && allowed("sellers.review") ? (
           <Row style={{ flexWrap: "wrap" }}>
-            <Button label={t("verifySeller")} icon={IconCheck} variant="primary" disabled={!allChecked || busy} onPress={() => post("decision", { decision: "verify" }, t("sellerVerified"))} />
+            <Button
+              label={t("verifySeller")}
+              icon={IconCheck}
+              variant="primary"
+              disabled={!allChecked || busy}
+              onPress={() => post("decision", { decision: "verify" }, t("sellerVerified"))}
+            />
             <Button label={t("rejectSeller")} icon={IconX} variant="secondary" tone="danger" disabled={busy} onPress={() => setDialog("reject")} />
           </Row>
         ) : undefined
@@ -71,7 +76,11 @@ export default function SellerScreen() {
             <Badge label={tl(PROVIDER_STATUS[s.status].label)} tone={s.status === "pending" ? "new" : PROVIDER_STATUS[s.status].tone} />
             <Badge label={s.listed ? t("sellerListed") : t("sellerNotListed")} tone={s.listed ? "ok" : "muted"} />
           </Row>
-          {s.statusReason && <AppText variant="bodySm" color="inkMuted">{s.statusReason}</AppText>}
+          {s.statusReason && (
+            <AppText variant="bodySm" color="inkMuted">
+              {s.statusReason}
+            </AppText>
+          )}
 
           <Card style={{ gap: spacing["2"] }}>
             <Fact label={t("sellerRegister")} value={s.commercialRegister ? digits(s.commercialRegister) : "—"} ltr />

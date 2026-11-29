@@ -3,8 +3,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { auth, createTestCtx, type TestCtx } from "./test-helpers.ts";
 
 let ctx: TestCtx;
-beforeAll(async () => { ctx = await createTestCtx(); });
-afterAll(async () => { await ctx.close(); });
+beforeAll(async () => {
+  ctx = await createTestCtx();
+});
+afterAll(async () => {
+  await ctx.close();
+});
 
 const post = (url: string, payload: unknown, headers = {}) => ctx.app.inject({ method: "POST", url, payload: payload as object, headers });
 

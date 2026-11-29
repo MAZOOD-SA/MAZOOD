@@ -25,10 +25,15 @@ export async function orderEvent(
   db: Db,
   e: { requestId: string; orderId?: string | null; at: Date; actor: { id: string | null; role: string }; event: string; details?: Record<string, unknown> },
 ) {
-  await db.query(
-    "INSERT INTO order_events (request_id, order_id, at, actor_id, actor_role, event, details) VALUES ($1,$2,$3,$4,$5,$6,$7)",
-    [e.requestId, e.orderId ?? null, e.at, e.actor.id, e.actor.role, e.event, JSON.stringify(e.details ?? {})],
-  );
+  await db.query("INSERT INTO order_events (request_id, order_id, at, actor_id, actor_role, event, details) VALUES ($1,$2,$3,$4,$5,$6,$7)", [
+    e.requestId,
+    e.orderId ?? null,
+    e.at,
+    e.actor.id,
+    e.actor.role,
+    e.event,
+    JSON.stringify(e.details ?? {}),
+  ]);
 }
 
 /** المزوّد لسا يقدر يشتغل؟ (موثّق ومستنداته سارية، مو موقوف) */
@@ -131,12 +136,7 @@ export async function nominateOffer(db: Db, user: SessionUser, factoryId: string
     const to = nextStatus(effectiveStatus(r, now), "nominate", "factory");
     await lockLiveOffer(t, requestId, offerId, now);
     await t.query("UPDATE requests SET status=$2, updated_at=$3 WHERE id=$1", [requestId, to, now]);
-    await t.query("INSERT INTO approvals_internal (request_id, offer_id, nominated_by, nominated_at) VALUES ($1,$2,$3,$4)", [
-      requestId,
-      offerId,
-      user.id,
-      now,
-    ]);
+    await t.query("INSERT INTO approvals_internal (request_id, offer_id, nominated_by, nominated_at) VALUES ($1,$2,$3,$4)", [requestId, offerId, user.id, now]);
     await orderEvent(t, { requestId, at: now, actor: { id: user.id, role: "factory" }, event: "nominated", details: { offerId } });
     await audit(t, actorOf(user), "request.nominated", { type: "request", id: requestId }, { offerId });
   });

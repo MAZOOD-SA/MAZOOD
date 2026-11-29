@@ -198,7 +198,11 @@ describe("رسوم الإلغاء: السياسة اللي وقت القبول �
         "SELECT kind, fee_halalas, fee_to_provider FROM cancellations WHERE request_id=$1",
         [id],
       );
-      expect({ kind: c.kind, fee: Number(c.fee_halalas), toProvider: Number(c.fee_to_provider) }).toEqual({ kind: "before_start", fee: 10_000, toProvider: 7_500 });
+      expect({ kind: c.kind, fee: Number(c.fee_halalas), toProvider: Number(c.fee_to_provider) }).toEqual({
+        kind: "before_start",
+        fee: 10_000,
+        toProvider: 7_500,
+      });
     } finally {
       await setSetting(ctx.db, SYS, "cancellation", DEFAULT_CANCELLATION_POLICY);
     }
@@ -352,7 +356,9 @@ describe("البلاغ", () => {
 
     await call("POST", `/v1/provider/jobs/${orderId}/dispute`, p.token, { reason: "other", details: "خلاف على الكمية" });
     const d2 = (await call("GET", "/v1/admin/disputes?status=open", support.token)).json().disputes.find((x: { requestId: string }) => x.requestId === id);
-    expect((await call("POST", `/v1/admin/disputes/${d2.id}/resolve`, support.token, { decision: "complete", note: "الشغل مطابق حسب الصور" })).statusCode).toBe(200);
+    expect((await call("POST", `/v1/admin/disputes/${d2.id}/resolve`, support.token, { decision: "complete", note: "الشغل مطابق حسب الصور" })).statusCode).toBe(
+      200,
+    );
     const v = await view(id);
     expect(v.request.status).toBe("completed");
     expect(v.dispute).toMatchObject({ status: "closed", resolution: "complete" });

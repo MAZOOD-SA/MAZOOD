@@ -85,7 +85,12 @@ export default function PermissionsScreen() {
               ) : (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing["2"] }}>
                   {editableRoles.map((r) => (
-                    <Chips key={r} value={roles.includes(r) ? r : null} onChange={() => toggle(p, r)} options={[{ value: r, label: tl(STAFF_ROLE_LABELS[r]) }]} />
+                    <Chips
+                      key={r}
+                      value={roles.includes(r) ? r : null}
+                      onChange={() => toggle(p, r)}
+                      options={[{ value: r, label: tl(STAFF_ROLE_LABELS[r]) }]}
+                    />
                   ))}
                 </View>
               )}

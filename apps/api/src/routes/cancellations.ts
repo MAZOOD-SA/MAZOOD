@@ -47,10 +47,10 @@ export function cancellationRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
 
   /** الطلب المنفّذ الشغّال لطلب المصنع (للملاحظات). طلب مصنع ثاني: «غير موجود». */
   async function factoryOpenOrder(factoryId: string, requestId: string): Promise<string> {
-    const [o] = await db.query<{ id: string }>(
-      "SELECT o.id FROM orders o WHERE o.request_id=$1 AND o.factory_id=$2 AND o.state='open'",
-      [requestId, factoryId],
-    );
+    const [o] = await db.query<{ id: string }>("SELECT o.id FROM orders o WHERE o.request_id=$1 AND o.factory_id=$2 AND o.state='open'", [
+      requestId,
+      factoryId,
+    ]);
     if (!o) throw new ApiError(404, "not_found");
     return o.id;
   }
@@ -205,12 +205,14 @@ export function cancellationRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       [id],
     );
     const cancellation = d.cancellation_id
-      ? (await db.query("SELECT kind, status, reason, requested_at AS \"requestedAt\", respond_by AS \"respondBy\", response_note AS \"responseNote\", fee_halalas::bigint AS \"feeHalalas\" FROM cancellations WHERE id=$1", [d.cancellation_id]))[0]
+      ? (
+          await db.query(
+            'SELECT kind, status, reason, requested_at AS "requestedAt", respond_by AS "respondBy", response_note AS "responseNote", fee_halalas::bigint AS "feeHalalas" FROM cancellations WHERE id=$1',
+            [d.cancellation_id],
+          )
+        )[0]
       : null;
-    const timeline = await db.query(
-      `SELECT at, actor_role AS "by", event FROM order_events WHERE request_id=$1 ORDER BY at, id`,
-      [d.request_id],
-    );
+    const timeline = await db.query(`SELECT at, actor_role AS "by", event FROM order_events WHERE request_id=$1 ORDER BY at, id`, [d.request_id]);
     return {
       dispute: {
         id: d.id,

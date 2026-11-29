@@ -10,15 +10,7 @@ import { CategoryIcon } from "@/components/CategoryIcon";
 import { Grid, useContentFrame } from "@/components/layout";
 import { LogoMark } from "@/components/Logo";
 import { AppText, Button, Card, VerifiedBadge } from "@/components/ui";
-import {
-  IconBuildingFactory2,
-  IconClipboardList,
-  IconFileInvoice,
-  IconPhoto,
-  IconRosetteDiscountCheck,
-  IconShieldCheck,
-  IconTruck,
-} from "@/components/icons";
+import { IconBuildingFactory2, IconClipboardList, IconFileInvoice, IconPhoto, IconRosetteDiscountCheck, IconShieldCheck, IconTruck } from "@/components/icons";
 import { CATEGORIES, type IconComponent } from "@/data/categories";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { StringKey } from "@/i18n/strings";
@@ -42,12 +34,7 @@ export default function Welcome() {
           <AppText variant="h2">{t("appName")}</AppText>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing["2"] }}>
-          <Button
-            label={t("langToggle")}
-            variant="ghost"
-            accessibilityLabel={t("langToggleLabel")}
-            onPress={() => setLocale(locale === "ar" ? "en" : "ar")}
-          />
+          <Button label={t("langToggle")} variant="ghost" accessibilityLabel={t("langToggleLabel")} onPress={() => setLocale(locale === "ar" ? "en" : "ar")} />
           <Button label={t("landingSignIn")} variant="secondary" onPress={toLogin} />
         </View>
       </View>

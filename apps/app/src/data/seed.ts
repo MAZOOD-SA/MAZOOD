@@ -76,7 +76,10 @@ export function seedOffers(): Offer[] {
       providerId: "p1",
       priceHalalas: riyals(2100),
       summary: { ar: "سطحة 20 طن · التحميل بكرة الساعة 7 الصبح · مدة التنفيذ يوم واحد", en: "20-ton flatbed · loading tomorrow 7 AM · one day" },
-      note: { ar: "السعر يشمل الرافعة عند التحميل. التأمين على الحمولة متوفر بطلب.", en: "Price includes a crane for loading. Cargo insurance available on request." },
+      note: {
+        ar: "السعر يشمل الرافعة عند التحميل. التأمين على الحمولة متوفر بطلب.",
+        en: "Price includes a crane for loading. Cargo insurance available on request.",
+      },
       createdAt: minutesAgo(9),
       status: "pending",
     },
@@ -130,7 +133,12 @@ export function seedInvoices(): Invoice[] {
       number: "MZ-2026-000127",
       requestId: "r1000",
       issuedAt: minutesAgo(60 * 20),
-      lines: [{ description: { ar: "صيانة 8 مكيفات سبليت · ورشة الإتقان للتكييف", en: "Service of 8 split AC units · Al Itqan AC Workshop" }, amountHalalas: riyals(1600) }],
+      lines: [
+        {
+          description: { ar: "صيانة 8 مكيفات سبليت · ورشة الإتقان للتكييف", en: "Service of 8 split AC units · Al Itqan AC Workshop" },
+          amountHalalas: riyals(1600),
+        },
+      ],
       status: "paid",
     },
   ];
@@ -138,9 +146,21 @@ export function seedInvoices(): Invoice[] {
 
 export function seedNotifications(): AppNotification[] {
   return [
-    { id: "n3", text: { ar: "وصلك 3 عروض على طلب السطحة", en: "You have 3 quotes on the flatbed request" }, createdAt: minutesAgo(2), read: false, requestId: "r1001" },
+    {
+      id: "n3",
+      text: { ar: "وصلك 3 عروض على طلب السطحة", en: "You have 3 quotes on the flatbed request" },
+      createdAt: minutesAgo(2),
+      read: false,
+      requestId: "r1001",
+    },
     { id: "n2", text: { ar: "الفاتورة MZ-2026-000127 جاهزة", en: "Invoice MZ-2026-000127 is ready" }, createdAt: minutesAgo(60 * 20), read: true },
-    { id: "n1", text: { ar: "مؤسسة الرمال الذهبية بدأت تنفيذ طلب رمل الدفان", en: "Golden Sands started your fill sand request" }, createdAt: minutesAgo(60 * 24 * 2), read: true, requestId: "r0999" },
+    {
+      id: "n1",
+      text: { ar: "مؤسسة الرمال الذهبية بدأت تنفيذ طلب رمل الدفان", en: "Golden Sands started your fill sand request" },
+      createdAt: minutesAgo(60 * 24 * 2),
+      read: true,
+      requestId: "r0999",
+    },
   ];
 }
 

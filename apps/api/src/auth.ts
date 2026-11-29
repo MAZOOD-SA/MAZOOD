@@ -27,17 +27,11 @@ export type SessionUser = {
   staffRole: StaffRole | null;
 };
 
-export async function requestOtp(
-  db: Db,
-  sms: SmsSender,
-  secret: string,
-  phone: string,
-  now: Date = new Date(),
-): Promise<{ retryAfterSeconds: number }> {
-  const recent = await db.query<{ created_at: Date }>(
-    "SELECT created_at FROM otp_codes WHERE phone = $1 AND created_at > $2 ORDER BY created_at DESC",
-    [phone, new Date(now.getTime() - OTP_WINDOW_MS)],
-  );
+export async function requestOtp(db: Db, sms: SmsSender, secret: string, phone: string, now: Date = new Date()): Promise<{ retryAfterSeconds: number }> {
+  const recent = await db.query<{ created_at: Date }>("SELECT created_at FROM otp_codes WHERE phone = $1 AND created_at > $2 ORDER BY created_at DESC", [
+    phone,
+    new Date(now.getTime() - OTP_WINDOW_MS),
+  ]);
   if (recent.length >= OTP_MAX_PER_WINDOW) {
     const oldest = new Date(recent[recent.length - 1].created_at).getTime();
     throw new ApiError(429, "otp_rate_limited", undefined, {
@@ -88,10 +82,7 @@ export async function verifyOtp(
     if (!otp) return { ok: false as const };
 
     // نزيد المحاولات قبل المقارنة: حتى لو الطلبات توازت ما تقدر تتجاوز الحد.
-    const [{ attempts }] = await t.query<{ attempts: number }>(
-      "UPDATE otp_codes SET attempts = attempts + 1 WHERE id = $1 RETURNING attempts",
-      [otp.id],
-    );
+    const [{ attempts }] = await t.query<{ attempts: number }>("UPDATE otp_codes SET attempts = attempts + 1 WHERE id = $1 RETURNING attempts", [otp.id]);
     if (attempts > OTP_MAX_ATTEMPTS) {
       await t.query("UPDATE otp_codes SET consumed_at = $2 WHERE id = $1", [otp.id, now]);
       return { ok: false as const };
@@ -170,7 +161,15 @@ export async function sessionUserByToken(db: Db, token: string, now: Date = new 
   if (!r) return null;
   // موظف موقوف: جلسته ما تشتغل حتى لو ما انتهت.
   if (r.role === "staff" && !r.staff_role) return null;
-  return { id: r.id, phone: r.phone, role: r.role, factoryId: r.factory_id, factoryRole: r.factory_role, providerId: r.provider_id, staffRole: r.role === "staff" ? r.staff_role : null };
+  return {
+    id: r.id,
+    phone: r.phone,
+    role: r.role,
+    factoryId: r.factory_id,
+    factoryRole: r.factory_role,
+    providerId: r.provider_id,
+    staffRole: r.role === "staff" ? r.staff_role : null,
+  };
 }
 
 export async function revokeSession(db: Db, token: string, user: SessionUser): Promise<void> {

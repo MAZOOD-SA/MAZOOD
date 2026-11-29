@@ -109,7 +109,9 @@ describe("ولا مرة طريق مسدود", () => {
 describe("أزرار المصنع الفعلية (factoryActions)", () => {
   const FLAG_COMBOS = [false, true].flatMap((hasLiveOffers) =>
     [false, true].flatMap((reopenedAfterWithdrawal) =>
-      [false, true].flatMap((cancellationPending) => [false, true].map((alreadyRated) => ({ hasLiveOffers, reopenedAfterWithdrawal, cancellationPending, alreadyRated }))),
+      [false, true].flatMap((cancellationPending) =>
+        [false, true].map((alreadyRated) => ({ hasLiveOffers, reopenedAfterWithdrawal, cancellationPending, alreadyRated })),
+      ),
     ),
   );
 

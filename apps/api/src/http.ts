@@ -130,10 +130,12 @@ export async function idempotent<T>(ctx: Ctx, req: FastifyRequest, route: string
   }
   try {
     const result = await fn();
-    await ctx.db.query(
-      "INSERT INTO idempotency_keys (user_id, key, route, status, response) VALUES ($1,$2,$3,200,$4) ON CONFLICT DO NOTHING",
-      [req.user.id, key, route, JSON.stringify(result)],
-    );
+    await ctx.db.query("INSERT INTO idempotency_keys (user_id, key, route, status, response) VALUES ($1,$2,$3,200,$4) ON CONFLICT DO NOTHING", [
+      req.user.id,
+      key,
+      route,
+      JSON.stringify(result),
+    ]);
     return result;
   } catch (e) {
     // طلبين بنفس المفتاح بنفس اللحظة: الثاني يفشل (الحالة تغيّرت)، فنرجّع له رد الأول.

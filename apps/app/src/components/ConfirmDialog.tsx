@@ -37,11 +37,7 @@ export function ConfirmDialog({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       {/* الخلفية المعتمة: الكحلي بشفافية، من التوكنز */}
-      <Pressable
-        accessibilityLabel={cancelLabel}
-        onPress={onCancel}
-        style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: spacing["6"] }}
-      >
+      <Pressable accessibilityLabel={cancelLabel} onPress={onCancel} style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: spacing["6"] }}>
         <View style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0, backgroundColor: colors.navy, opacity: 0.5 }} />
         <Pressable
           onPress={() => {}}

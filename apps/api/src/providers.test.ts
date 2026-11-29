@@ -17,7 +17,9 @@ beforeAll(async () => {
   verifier = await ctx.staff("0590000003", "verification");
   support = await ctx.staff("0590000004", "support");
 });
-afterAll(async () => { await ctx.close(); });
+afterAll(async () => {
+  await ctx.close();
+});
 
 type Inj = { method: "GET" | "POST" | "PUT"; url: string; token?: string; payload?: unknown; headers?: Record<string, string> };
 const call = (o: Inj) =>
@@ -43,7 +45,7 @@ async function me(token: string) {
 }
 
 const fullChecklist = async (docId: string) => {
-  const d = await call({ method: "GET", url: `/v1/admin/providers/${(await providerOfDoc(docId))}`, token: verifier.token });
+  const d = await call({ method: "GET", url: `/v1/admin/providers/${await providerOfDoc(docId)}`, token: verifier.token });
   const docType = d.json().provider.documents.find((s: { pending?: { id: string } }) => s.pending?.id === docId).docType;
   return (d.json().checklists[docType] as { id: string }[]).map((i) => i.id);
 };
@@ -109,7 +111,9 @@ describe("تسجيل المزوّد", () => {
 
 describe("رفع المستندات", () => {
   let p: { token: string; providerId: string };
-  beforeAll(async () => { p = await newProvider("0530000001"); });
+  beforeAll(async () => {
+    p = await newProvider("0530000001");
+  });
 
   it("يقبل PDF وصورة، وما يرجّع مكان الملف في التخزين", async () => {
     const r = await upload(p.token, "id_document");
@@ -159,7 +163,10 @@ describe("صلاحيات لوحة الإدارة", () => {
     const docId = (await upload(p.token, "id_document")).json().documentId;
     expect((await call({ method: "GET", url: "/v1/admin/queue", token: support.token })).statusCode).toBe(403);
     expect((await call({ method: "GET", url: `/v1/admin/documents/${docId}/link`, token: support.token })).statusCode).toBe(403);
-    expect((await call({ method: "POST", url: `/v1/admin/documents/${docId}/review`, token: support.token, payload: { decision: "approve", checklist: [] } })).statusCode).toBe(403);
+    expect(
+      (await call({ method: "POST", url: `/v1/admin/documents/${docId}/review`, token: support.token, payload: { decision: "approve", checklist: [] } }))
+        .statusCode,
+    ).toBe(403);
     const view = await call({ method: "GET", url: `/v1/admin/providers/${p.providerId}`, token: support.token });
     expect(view.statusCode).toBe(200);
     expect(view.json().provider.idNumber).toBe("******0001");
@@ -183,12 +190,22 @@ describe("التوثيق", () => {
   it("القبول يتطلب التأشير على كل بنود قائمة التحقق، والرفض يتطلب سبب", async () => {
     const p = await newProvider("0550000001");
     const docId = (await upload(p.token, "id_document")).json().documentId;
-    const partial = await call({ method: "POST", url: `/v1/admin/documents/${docId}/review`, token: verifier.token, payload: { decision: "approve", checklist: ["legible"] } });
+    const partial = await call({
+      method: "POST",
+      url: `/v1/admin/documents/${docId}/review`,
+      token: verifier.token,
+      payload: { decision: "approve", checklist: ["legible"] },
+    });
     expect(partial.statusCode).toBe(400);
     expect(partial.json().error.code).toBe("checklist_incomplete");
     const noReason = await call({ method: "POST", url: `/v1/admin/documents/${docId}/review`, token: verifier.token, payload: { decision: "reject" } });
     expect(noReason.statusCode).toBe(400);
-    const rej = await call({ method: "POST", url: `/v1/admin/documents/${docId}/review`, token: verifier.token, payload: { decision: "reject", reason: "الصورة غير واضحة" } });
+    const rej = await call({
+      method: "POST",
+      url: `/v1/admin/documents/${docId}/review`,
+      token: verifier.token,
+      payload: { decision: "reject", reason: "الصورة غير واضحة" },
+    });
     expect(rej.statusCode).toBe(200);
     const slot = (await me(p.token)).documents.find((d: { docType: string }) => d.docType === "id_document");
     expect(slot.rejected.rejectionReason).toBe("الصورة غير واضحة");
@@ -218,7 +235,12 @@ describe("التوثيق", () => {
     await upload(p.token, "id_document");
     await upload(p.token, "cr_certificate");
     await call({ method: "POST", url: "/v1/provider/submit", token: p.token });
-    const r = await call({ method: "POST", url: `/v1/admin/providers/${p.providerId}/decision`, token: verifier.token, payload: { decision: "reject", reason: "السجل التجاري لنشاط مختلف" } });
+    const r = await call({
+      method: "POST",
+      url: `/v1/admin/providers/${p.providerId}/decision`,
+      token: verifier.token,
+      payload: { decision: "reject", reason: "السجل التجاري لنشاط مختلف" },
+    });
     expect(r.statusCode).toBe(200);
     const view = await me(p.token);
     expect(view.status).toBe("rejected");

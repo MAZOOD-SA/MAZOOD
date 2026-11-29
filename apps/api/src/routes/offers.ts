@@ -32,8 +32,9 @@ const OPEN_REQUEST_COLUMNS = `r.id, r.category, r.type_id AS "typeId", r.details
 export const liveOffer = (nowParam: string) => `o.status = 'active' AND o.valid_until > ${nowParam}`;
 
 export async function openRequestsFor(db: Db, p: ActiveProvider, now: Date, maxOffers: number, opts: { id?: string; category?: string }) {
-  return db.query(
-    `SELECT ${OPEN_REQUEST_COLUMNS},
+  return db
+    .query(
+      `SELECT ${OPEN_REQUEST_COLUMNS},
             (SELECT count(*)::int FROM offers o WHERE o.request_id = r.id AND ${liveOffer("$1")}) AS "offerCount",
             (SELECT o.id FROM offers o WHERE o.request_id = r.id AND o.provider_id = $2 AND o.status = 'active' LIMIT 1) AS "myOfferId"
        FROM requests r
@@ -45,13 +46,14 @@ export async function openRequestsFor(db: Db, p: ActiveProvider, now: Date, maxO
         AND ($6::text IS NULL OR r.category = $6::text)
       ORDER BY r.created_at DESC
       LIMIT 200`,
-    [now, p.id, p.categories, p.cityIds, opts.id ?? null, opts.category ?? null],
-  ).then((rows) =>
-    rows
-      // بعد ما يكتمل العدد (الافتراضي ١٠) الطلب يختفي، إلا عن المزوّد اللي عنده عرض عليه.
-      .filter((r) => (r.offerCount as number) < maxOffers || r.myOfferId)
-      .map(({ myOfferId, ...r }) => ({ ...r, myOffer: myOfferId ? { id: myOfferId } : null })),
-  );
+      [now, p.id, p.categories, p.cityIds, opts.id ?? null, opts.category ?? null],
+    )
+    .then((rows) =>
+      rows
+        // بعد ما يكتمل العدد (الافتراضي ١٠) الطلب يختفي، إلا عن المزوّد اللي عنده عرض عليه.
+        .filter((r) => (r.offerCount as number) < maxOffers || r.myOfferId)
+        .map(({ myOfferId, ...r }) => ({ ...r, myOffer: myOfferId ? { id: myOfferId } : null })),
+    );
 }
 
 type OfferRow = {
@@ -169,10 +171,11 @@ export function offerRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       const withdrew = await t.query("SELECT 1 FROM orders WHERE request_id=$1 AND provider_id=$2 AND state='withdrawn'", [id, p.id]);
       if (withdrew.length) throw new ApiError(404, "not_found");
       // عرضه القديم اللي انتهت صلاحيته ما يمنعه يرسل جديد.
-      await t.query(
-        "UPDATE offers SET status='expired', updated_at=$3 WHERE request_id=$1 AND provider_id=$2 AND status='active' AND valid_until <= $3",
-        [id, p.id, now],
-      );
+      await t.query("UPDATE offers SET status='expired', updated_at=$3 WHERE request_id=$1 AND provider_id=$2 AND status='active' AND valid_until <= $3", [
+        id,
+        p.id,
+        now,
+      ]);
       const mine = await t.query("SELECT 1 FROM offers WHERE request_id=$1 AND provider_id=$2 AND status='active'", [id, p.id]);
       if (mine.length) throw new ApiError(409, "offer_exists");
       const [{ n }] = await t.query<{ n: number }>(`SELECT count(*)::int AS n FROM offers o WHERE o.request_id=$1 AND ${liveOffer("$2")}`, [id, now]);
@@ -180,7 +183,16 @@ export function offerRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       const [o] = await t.query<OfferRow>(
         `INSERT INTO offers (request_id, provider_id, price_halalas, duration_hours, note, valid_until, created_at, updated_at, inclusions)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8) RETURNING *`,
-        [id, p.id, body.priceHalalas, body.durationHours, body.note || null, new Date(now.getTime() + hours * 3600_000), now, body.inclusions ? JSON.stringify(body.inclusions) : null],
+        [
+          id,
+          p.id,
+          body.priceHalalas,
+          body.durationHours,
+          body.note || null,
+          new Date(now.getTime() + hours * 3600_000),
+          now,
+          body.inclusions ? JSON.stringify(body.inclusions) : null,
+        ],
       );
       // في السجل: بدون السعر (سري بين المزوّد والمصنع)، يكفي إنه أرسل عرض.
       await audit(t, actorOf(user), "offer.submitted", { type: "offer", id: o.id }, { requestId: id });
@@ -214,7 +226,15 @@ export function offerRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       const [u] = await t.query<OfferRow>(
         `UPDATE offers SET price_halalas=$2, duration_hours=$3, note=$4, valid_until=$5, revision=revision+1, updated_at=$6, inclusions=$7
           WHERE id=$1 RETURNING *`,
-        [o.id, body.priceHalalas, body.durationHours, body.note || null, new Date(now.getTime() + hours * 3600_000), now, inclusions ? JSON.stringify(inclusions) : null],
+        [
+          o.id,
+          body.priceHalalas,
+          body.durationHours,
+          body.note || null,
+          new Date(now.getTime() + hours * 3600_000),
+          now,
+          inclusions ? JSON.stringify(inclusions) : null,
+        ],
       );
       await audit(t, actorOf(user), "offer.revised", { type: "offer", id: o.id }, { requestId: o.request_id, revision: u.revision });
       return u;

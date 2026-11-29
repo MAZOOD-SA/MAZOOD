@@ -187,7 +187,15 @@ const STATUS_TONE: Record<RequestStatus, BadgeTone> = {
 };
 
 /** شارة حالة الطلب. «بانتظار العروض» تصير «٣ عروض» أول ما توصل عروض. */
-export function RequestStatusBadge({ status, offerCount = 0, viewer = "factory" }: { status: RequestStatus; offerCount?: number; viewer?: "factory" | "provider" }) {
+export function RequestStatusBadge({
+  status,
+  offerCount = 0,
+  viewer = "factory",
+}: {
+  status: RequestStatus;
+  offerCount?: number;
+  viewer?: "factory" | "provider";
+}) {
   const { t, num } = useI18n();
   if (status === "awaiting_offers" && offerCount > 0) {
     const form = arabicCountForm(offerCount);
@@ -211,7 +219,15 @@ const STATUS_DOT: Record<RequestStatus, DotTone> = {
 };
 
 /** الحالة بنقطة وكلمة لصفوف القوائم. «بانتظار العروض» تصير «٣ عروض» أول ما توصل عروض، بنقطة info. */
-export function RequestStatusDot({ status, offerCount = 0, viewer = "factory" }: { status: RequestStatus; offerCount?: number; viewer?: "factory" | "provider" }) {
+export function RequestStatusDot({
+  status,
+  offerCount = 0,
+  viewer = "factory",
+}: {
+  status: RequestStatus;
+  offerCount?: number;
+  viewer?: "factory" | "provider";
+}) {
   const { t, num } = useI18n();
   if (status === "awaiting_offers" && offerCount > 0) {
     const form = arabicCountForm(offerCount);
@@ -240,11 +256,7 @@ export function RequestCard({ request, onPress }: { request: ServiceRequest; onP
             {tl(request.title)}
           </AppText>
           <AppText variant="caption" color={fresh || unread ? "ink" : "inkMuted"} weight={fresh || unread ? 600 : undefined} numberOfLines={1}>
-            {fresh
-              ? t("newOffersCount", { n: num(fresh) })
-              : unread
-                ? t("chatUnread", { n: num(unread) })
-                : `${tl(cat.name)} · ${relative(request.createdAt)}`}
+            {fresh ? t("newOffersCount", { n: num(fresh) }) : unread ? t("chatUnread", { n: num(unread) }) : `${tl(cat.name)} · ${relative(request.createdAt)}`}
           </AppText>
         </View>
         {/* في القوائم الحالة نقطة وكلمة (فكرة ايكيا، المهمة ٦). صفحة الطلب تبقى بالشارة. */}
@@ -280,7 +292,13 @@ export function EmptyRequests() {
       <AppText variant="bodySm" color="inkMuted" align="center" style={{ maxWidth: 360 }}>
         {t("emptyRequestsBody")}
       </AppText>
-      <Button label={t("requestOffer")} icon={IconPlus} variant="secondary" style={{ marginTop: spacing["2"], alignSelf: "center" }} onPress={() => router.push("/request/new")} />
+      <Button
+        label={t("requestOffer")}
+        icon={IconPlus}
+        variant="secondary"
+        style={{ marginTop: spacing["2"], alignSelf: "center" }}
+        onPress={() => router.push("/request/new")}
+      />
     </Card>
   );
 }
@@ -325,16 +343,18 @@ export function NeedSearch() {
           placeholderTextColor={colors.inkMuted}
           returnKeyType="search"
           onSubmitEditing={() => hits[0] && go(hits[0].categoryId, hits[0].typeId)}
-          style={{
-            flex: 1,
-            minWidth: 0,
-            paddingVertical: spacing["3"],
-            fontFamily: fontFamilyByWeight[400],
-            fontSize: typography.body.fontSize,
-            color: colors.ink,
-            textAlign: isRTL ? "right" : "left",
-            outlineStyle: "none",
-          } as object}
+          style={
+            {
+              flex: 1,
+              minWidth: 0,
+              paddingVertical: spacing["3"],
+              fontFamily: fontFamilyByWeight[400],
+              fontSize: typography.body.fontSize,
+              color: colors.ink,
+              textAlign: isRTL ? "right" : "left",
+              outlineStyle: "none",
+            } as object
+          }
         />
       </View>
       {typed && hits.length > 0 && (

@@ -62,14 +62,17 @@ export default function DisputeScreen() {
   const [decision, setDecision] = useState<Decision>("resume");
   const d = data?.dispute;
   const phone = (p: string | null) => (p ? digits(`0${p.slice(4)}`) : "—");
-  const by = (role: string) => (role === "factory" ? t("openedByCustomer") : role === "provider" ? t("openedByProvider") : role === "system" ? t("openedBySystem") : t("staffAccount"));
+  const by = (role: string) =>
+    role === "factory" ? t("openedByCustomer") : role === "provider" ? t("openedByProvider") : role === "system" ? t("openedBySystem") : t("staffAccount");
 
   return (
     <Screen
       title={d ? t("disputeNumber", { n: num(d.number) }) : t("navDisputes")}
       back
       footer={
-        d?.status === "open" ? <Button label={t("resolveDispute")} icon={IconGavel} variant="primary" size="lg" full disabled={busy} onPress={() => setResolving(true)} /> : undefined
+        d?.status === "open" ? (
+          <Button label={t("resolveDispute")} icon={IconGavel} variant="primary" size="lg" full disabled={busy} onPress={() => setResolving(true)} />
+        ) : undefined
       }
     >
       <ActionNotices error={error ? t(error) : null} failure={resolving ? null : failure} done={done} />

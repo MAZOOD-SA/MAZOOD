@@ -103,19 +103,19 @@ export async function cancelBeforeStart(db: Db, user: SessionUser, factoryId: st
       throw new ApiError(409, "request_not_cancellable");
     }
     await setRequestStatus(t, requestId, to, now);
-    await t.query(
-      "UPDATE offers SET status='rejected', rejected_reason='request_closed', updated_at=$2 WHERE request_id=$1 AND status='active'",
-      [requestId, now],
-    );
+    await t.query("UPDATE offers SET status='rejected', rejected_reason='request_closed', updated_at=$2 WHERE request_id=$1 AND status='active'", [
+      requestId,
+      now,
+    ]);
     await t.query("UPDATE approvals_internal SET decision='withdrawn', decided_by=$2, decided_at=$3 WHERE request_id=$1 AND decision IS NULL", [
       requestId,
       user.id,
       now,
     ]);
-    const [order] = await t.query<{ id: string }>(
-      "UPDATE orders SET state='closed', cancelled_at=$2 WHERE request_id=$1 AND state='open' RETURNING id",
-      [requestId, now],
-    );
+    const [order] = await t.query<{ id: string }>("UPDATE orders SET state='closed', cancelled_at=$2 WHERE request_id=$1 AND state='open' RETURNING id", [
+      requestId,
+      now,
+    ]);
     let fee: CancellationFee | null = null;
     if (order) {
       fee = await feeFor(t, order.id, "factory", "after_accept", now);
@@ -172,7 +172,14 @@ export async function withdrawCancellationRequest(db: Db, user: SessionUser, fac
       [o.id, now],
     );
     if (!c) throw new ApiError(404, "not_found");
-    await orderEvent(t, { requestId, orderId: o.id, at: now, actor: { id: user.id, role: "factory" }, event: "cancellation_withdrawn", details: { cancellationId: c.id } });
+    await orderEvent(t, {
+      requestId,
+      orderId: o.id,
+      at: now,
+      actor: { id: user.id, role: "factory" },
+      event: "cancellation_withdrawn",
+      details: { cancellationId: c.id },
+    });
     await audit(t, actorOf(user), "order.cancellation_withdrawn", { type: "order", id: o.id }, { cancellationId: c.id });
   });
 }
@@ -188,14 +195,38 @@ export async function respondToCancellation(db: Db, user: SessionUser, orderId: 
     if (!c) throw new ApiError(404, "not_found");
     if (decision === "agree") {
       const to = nextStatus(o.request_status, "cancel_agreed", "provider");
-      await t.query("UPDATE cancellations SET status='agreed', responded_by=$2, responded_at=$3, response_note=$4 WHERE id=$1", [c.id, user.id, now, note ?? null]);
+      await t.query("UPDATE cancellations SET status='agreed', responded_by=$2, responded_at=$3, response_note=$4 WHERE id=$1", [
+        c.id,
+        user.id,
+        now,
+        note ?? null,
+      ]);
       await setRequestStatus(t, o.request_id, to, now);
       await t.query("UPDATE orders SET state='closed', cancelled_at=$2 WHERE id=$1", [o.id, now]);
-      await orderEvent(t, { requestId: o.request_id, orderId: o.id, at: now, actor: { id: user.id, role: "provider" }, event: "cancellation_agreed", details: { cancellationId: c.id } });
+      await orderEvent(t, {
+        requestId: o.request_id,
+        orderId: o.id,
+        at: now,
+        actor: { id: user.id, role: "provider" },
+        event: "cancellation_agreed",
+        details: { cancellationId: c.id },
+      });
       await audit(t, actorOf(user), "order.cancellation_agreed", { type: "order", id: o.id }, { cancellationId: c.id });
     } else {
-      await t.query("UPDATE cancellations SET status='declined', responded_by=$2, responded_at=$3, response_note=$4 WHERE id=$1", [c.id, user.id, now, note ?? null]);
-      await orderEvent(t, { requestId: o.request_id, orderId: o.id, at: now, actor: { id: user.id, role: "provider" }, event: "cancellation_declined", details: { cancellationId: c.id } });
+      await t.query("UPDATE cancellations SET status='declined', responded_by=$2, responded_at=$3, response_note=$4 WHERE id=$1", [
+        c.id,
+        user.id,
+        now,
+        note ?? null,
+      ]);
+      await orderEvent(t, {
+        requestId: o.request_id,
+        orderId: o.id,
+        at: now,
+        actor: { id: user.id, role: "provider" },
+        event: "cancellation_declined",
+        details: { cancellationId: c.id },
+      });
       await audit(t, actorOf(user), "order.cancellation_declined", { type: "order", id: o.id }, { cancellationId: c.id });
       await openDisputeLocked(t, o, { role: "provider", userId: user.id }, "cancellation_declined", note ?? null, now, c.id);
     }
@@ -228,7 +259,16 @@ export async function providerWithdraw(db: Db, user: SessionUser, orderId: strin
     );
     const minExpiry = new Date(now.getTime() + requestOpenDays * 86400_000);
     await t.query("UPDATE requests SET status=$2, expires_at=GREATEST(expires_at, $3), updated_at=$4 WHERE id=$1", [o.request_id, to, minExpiry, now]);
-    const id = await insertCancellation(t, { requestId: o.request_id, orderId: o.id, kind: "provider_withdrawal", status: "done", reason, by: user.id, at: now, fee });
+    const id = await insertCancellation(t, {
+      requestId: o.request_id,
+      orderId: o.id,
+      kind: "provider_withdrawal",
+      status: "done",
+      reason,
+      by: user.id,
+      at: now,
+      fee,
+    });
     await orderEvent(t, {
       requestId: o.request_id,
       orderId: o.id,
@@ -410,7 +450,14 @@ export async function resolveDispute(db: Db, user: SessionUser, disputeId: strin
       note,
       now,
     ]);
-    await orderEvent(t, { requestId: d.request_id, orderId: d.order_id, at: now, actor: { id: user.id, role: "staff" }, event: "dispute_resolved", details: { disputeId: d.id, decision } });
+    await orderEvent(t, {
+      requestId: d.request_id,
+      orderId: d.order_id,
+      at: now,
+      actor: { id: user.id, role: "staff" },
+      event: "dispute_resolved",
+      details: { disputeId: d.id, decision },
+    });
     await audit(t, actorOf(user), "dispute.resolved", { type: "dispute", id: d.id }, { requestId: d.request_id, decision });
   });
 }

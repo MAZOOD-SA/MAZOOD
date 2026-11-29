@@ -37,7 +37,8 @@ export default function NewRequest() {
   // «اطلب مرة ثانية»: الطلب الجديد يجي معبّى بنفس تفاصيل الطلب القديم (docs/product.md، القسم ٢).
   const params = useLocalSearchParams<{ category?: string; typeId?: string; details?: string; area?: string; location?: string; when?: string }>();
   const initial = CATEGORIES.some((c) => c.id === params.category) ? (params.category as CategoryId) : null;
-  const initialType = initial && categoryById(initial).types.some((x) => x.id === params.typeId) ? params.typeId! : initial ? categoryById(initial).types[0].id : null;
+  const initialType =
+    initial && categoryById(initial).types.some((x) => x.id === params.typeId) ? params.typeId! : initial ? categoryById(initial).types[0].id : null;
 
   const [category, setCategory] = useState<CategoryId | null>(initial);
   const [typeId, setTypeId] = useState<string | null>(initialType);
@@ -193,7 +194,11 @@ export default function NewRequest() {
         <>
           <SectionTitle title={t("chooseType")} />
           {/* مربعات بإطار ووصف قصير (فكرة ايكيا، المهمة ٤)، بدون فرق سعر: السعر من المزوّد. */}
-          <OptionTiles value={typeId} onChange={setTypeId} options={cat.types.map((x) => ({ value: x.id, label: tl(x.name), hint: x.hint ? tl(x.hint) : undefined }))} />
+          <OptionTiles
+            value={typeId}
+            onChange={setTypeId}
+            options={cat.types.map((x) => ({ value: x.id, label: tl(x.name), hint: x.hint ? tl(x.hint) : undefined }))}
+          />
         </>
       )}
 
@@ -266,7 +271,6 @@ export default function NewRequest() {
           {submitError}
         </AppText>
       )}
-
     </Screen>
   );
 }

@@ -74,7 +74,10 @@ export default function ProductForm() {
       minOrderQty: Number(toLatin(minQty)),
       pricing,
       unitPriceHalalas: pricing === "fixed" ? parseRiyals(price) : null,
-      priceTiers: pricing === "fixed" ? tiers.filter((x) => x.qty || x.price).map((x) => ({ minQty: Number(toLatin(x.qty)), unitPriceHalalas: parseRiyals(x.price) ?? 0 })) : [],
+      priceTiers:
+        pricing === "fixed"
+          ? tiers.filter((x) => x.qty || x.price).map((x) => ({ minQty: Number(toLatin(x.qty)), unitPriceHalalas: parseRiyals(x.price) ?? 0 }))
+          : [],
     };
     const parsed = productBody.safeParse(input);
     if (!parsed.success) {
@@ -82,7 +85,15 @@ export default function ProductForm() {
       for (const issue of parsed.error.issues) {
         const f = String(issue.path[0]);
         next[f] = t(
-          f === "name" ? "productNameRequired" : f === "description" ? "productDescriptionRequired" : f === "minOrderQty" ? "productMinRequired" : f === "priceTiers" ? "tiersInvalid" : "productPriceRequired",
+          f === "name"
+            ? "productNameRequired"
+            : f === "description"
+              ? "productDescriptionRequired"
+              : f === "minOrderQty"
+                ? "productMinRequired"
+                : f === "priceTiers"
+                  ? "tiersInvalid"
+                  : "productPriceRequired",
         );
       }
       return setErrors(next);
@@ -130,7 +141,9 @@ export default function ProductForm() {
 
   async function toggleHidden() {
     if (!product) return;
-    const r = await authed<{ product: MarketProduct }>(`/v1/market/seller/products/${product.id}/${product.status === "hidden" ? "show" : "hide"}`, { method: "POST" }).catch((e) => {
+    const r = await authed<{ product: MarketProduct }>(`/v1/market/seller/products/${product.id}/${product.status === "hidden" ? "show" : "hide"}`, {
+      method: "POST",
+    }).catch((e) => {
       setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
       return null;
     });
@@ -164,20 +177,44 @@ export default function ProductForm() {
       />
       {pricing === "fixed" && (
         <>
-          <Field label={t("productPriceLabel")} value={price} onChangeText={setPrice} keyboardType="decimal-pad" maxLength={12} error={errors.unitPriceHalalas} ltr />
+          <Field
+            label={t("productPriceLabel")}
+            value={price}
+            onChangeText={setPrice}
+            keyboardType="decimal-pad"
+            maxLength={12}
+            error={errors.unitPriceHalalas}
+            ltr
+          />
           <SectionTitle title={t("productTierLabel")} />
           {tiers.map((tier, i) => (
             <Row key={i} gap="2" style={{ alignItems: "flex-end" }}>
               <View style={{ flex: 1 }}>
-                <Field label={t("tierQtyLabel")} value={tier.qty} onChangeText={(v) => setTiers(tiers.map((x, j) => (j === i ? { ...x, qty: v } : x)))} keyboardType="number-pad" ltr />
+                <Field
+                  label={t("tierQtyLabel")}
+                  value={tier.qty}
+                  onChangeText={(v) => setTiers(tiers.map((x, j) => (j === i ? { ...x, qty: v } : x)))}
+                  keyboardType="number-pad"
+                  ltr
+                />
               </View>
               <View style={{ flex: 1 }}>
-                <Field label={t("tierPriceLabel")} value={tier.price} onChangeText={(v) => setTiers(tiers.map((x, j) => (j === i ? { ...x, price: v } : x)))} keyboardType="decimal-pad" ltr />
+                <Field
+                  label={t("tierPriceLabel")}
+                  value={tier.price}
+                  onChangeText={(v) => setTiers(tiers.map((x, j) => (j === i ? { ...x, price: v } : x)))}
+                  keyboardType="decimal-pad"
+                  ltr
+                />
               </View>
               <Button label={t("removeImage")} icon={IconTrash} variant="ghost" onPress={() => setTiers(tiers.filter((_, j) => j !== i))} />
             </Row>
           ))}
-          {errors.priceTiers && <AppText variant="caption" color="danger">{errors.priceTiers}</AppText>}
+          {errors.priceTiers && (
+            <AppText variant="caption" color="danger">
+              {errors.priceTiers}
+            </AppText>
+          )}
           {tiers.length < 5 && <Button label={t("priceTiers")} icon={IconPlus} variant="ghost" onPress={() => setTiers([...tiers, { qty: "", price: "" }])} />}
         </>
       )}

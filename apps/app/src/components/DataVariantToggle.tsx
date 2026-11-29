@@ -30,10 +30,7 @@ export function DataVariantToggle() {
     location.href = `/login?data=${v}`;
   };
   return (
-    <View
-      style={{ position: "absolute", bottom: 88, left: 0, right: 0, alignItems: "center", zIndex: 50 }}
-      pointerEvents="box-none"
-    >
+    <View style={{ position: "absolute", bottom: 88, left: 0, right: 0, alignItems: "center", zIndex: 50 }} pointerEvents="box-none">
       <View style={{ flexDirection: "row", padding: 3, gap: 2, borderRadius: 999, backgroundColor: colors.line }}>
         {OPTIONS.map((o) => (
           <Pressable

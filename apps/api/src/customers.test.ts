@@ -13,8 +13,12 @@ const put = (token: string, payload: object) => ctx.app.inject({ method: "PUT", 
 const me = (token: string) => ctx.app.inject({ method: "GET", url: "/v1/me", headers: auth(token) });
 const createRequest = (token: string) => ctx.app.inject({ method: "POST", url: "/v1/requests", headers: auth(token), payload: validRequest });
 
-beforeAll(async () => { ctx = await createTestCtx(); });
-afterAll(async () => { await ctx.close(); });
+beforeAll(async () => {
+  ctx = await createTestCtx();
+});
+afterAll(async () => {
+  await ctx.close();
+});
 
 describe("نوع العميل", () => {
   it("العميل الجديد ما اختار نوعه، وما يرفع طلب قبل ما يكمّل بياناته", async () => {

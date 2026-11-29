@@ -7,13 +7,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { AppText } from "./ui";
 
 /** حقل إدخال بتسمية ورسالة خطأ. */
-export function Field({
-  label,
-  error,
-  ltr,
-  multiline,
-  ...rest
-}: ComponentProps<typeof TextInput> & { label: string; error?: string | null; ltr?: boolean }) {
+export function Field({ label, error, ltr, multiline, ...rest }: ComponentProps<typeof TextInput> & { label: string; error?: string | null; ltr?: boolean }) {
   const { colors } = useTheme();
   const { isRTL } = useI18n();
   return (

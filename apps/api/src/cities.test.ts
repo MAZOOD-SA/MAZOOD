@@ -29,8 +29,12 @@ describe("نقل البيانات القديمة للمدن", () => {
 
 describe("المدن والقسم السابع", () => {
   let ctx: TestCtx;
-  beforeAll(async () => { ctx = await createTestCtx(); });
-  afterAll(async () => { await ctx.close(); });
+  beforeAll(async () => {
+    ctx = await createTestCtx();
+  });
+  afterAll(async () => {
+    await ctx.close();
+  });
 
   it("قائمة المدن الفعّالة فيها سدير", async () => {
     const r = await ctx.app.inject({ method: "GET", url: "/v1/cities" });

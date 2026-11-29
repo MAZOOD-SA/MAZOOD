@@ -72,9 +72,7 @@ export class OrderFlowError extends Error {
 }
 
 function find(from: RequestStatus, action: FlowAction, actor: FlowActor): Transition | undefined {
-  return (TRANSITIONS as readonly Transition[]).find(
-    (t) => t.action === action && t.from.includes(from) && t.actors.includes(actor),
-  );
+  return (TRANSITIONS as readonly Transition[]).find((t) => t.action === action && t.from.includes(from) && t.actors.includes(actor));
 }
 
 export function canTransition(from: RequestStatus, action: FlowAction, actor: FlowActor): boolean {
@@ -90,7 +88,9 @@ export function nextStatus(from: RequestStatus, action: FlowAction, actor: FlowA
 
 /** كل الإجراءات اللي يقدر يسويها هذا الطرف في هذي الحالة. */
 export function allowedActions(from: RequestStatus, actor: FlowActor): FlowAction[] {
-  return [...new Set((TRANSITIONS as readonly Transition[]).filter((t) => t.from.includes(from) && t.actors.includes(actor)).map((t) => t.action as FlowAction))];
+  return [
+    ...new Set((TRANSITIONS as readonly Transition[]).filter((t) => t.from.includes(from) && t.actors.includes(actor)).map((t) => t.action as FlowAction)),
+  ];
 }
 
 /**
@@ -99,15 +99,7 @@ export function allowedActions(from: RequestStatus, actor: FlowActor): FlowActio
  * وchoose_other (اختيار عرض ثاني)، وreorder (اطلب مرة ثانية)، وrate (التقييم)، وadd_note (ملاحظة على البلاغ).
  * الاختبار يتأكد إن كل حالة فيها زر واحد على الأقل.
  */
-export type FactoryUiAction =
-  | FlowAction
-  | "edit"
-  | "request_cancel"
-  | "withdraw_cancel_request"
-  | "choose_other"
-  | "reorder"
-  | "rate"
-  | "add_note";
+export type FactoryUiAction = FlowAction | "edit" | "request_cancel" | "withdraw_cancel_request" | "choose_other" | "reorder" | "rate" | "add_note";
 
 export const FACTORY_ACTIONS: Record<RequestStatus, { primary: FactoryUiAction | null; others: FactoryUiAction[] }> = {
   // «اقبل العرض» يظهر بس لما يكون فيه عروض (أو «رشّح للمدير» لموظف المصنع).

@@ -156,7 +156,13 @@ export function PhotoPicker({
       <Row gap="3" style={{ flexWrap: "wrap", paddingTop: spacing["2"] }}>
         {items.map((it, i) =>
           it.uri ? (
-            <Thumb key={it.key} uri={it.uri} onOpen={() => setOpen(it.uri)} onRemove={() => onRemove(it.key)} removeLabel={t("photoRemove", { n: num(i + 1) })} />
+            <Thumb
+              key={it.key}
+              uri={it.uri}
+              onOpen={() => setOpen(it.uri)}
+              onRemove={() => onRemove(it.key)}
+              removeLabel={t("photoRemove", { n: num(i + 1) })}
+            />
           ) : null,
         )}
         {canAdd && (

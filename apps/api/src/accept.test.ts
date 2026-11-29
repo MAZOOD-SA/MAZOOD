@@ -26,7 +26,9 @@ beforeAll(async () => {
   a = await ctx.verifiedProvider("0562100001");
   b = await ctx.verifiedProvider("0562100002");
 });
-afterAll(async () => { await ctx.close(); });
+afterAll(async () => {
+  await ctx.close();
+});
 
 describe("مقارنة العروض", () => {
   it("المصنع يشوف العروض: المزوّد وشارة موثّق والسعر غير شامل الضريبة والمدة والصلاحية", async () => {

@@ -60,14 +60,22 @@ export default function ProviderAccount() {
       </Card>
 
       {provider.expiring.map((e) => (
-        <Notice key={e.docType} text={`${tl(DOC_LABELS[e.docType])}: ${e.expired ? t("docExpiredWarn") : t("docExpiringWarn")} (${date(dayIso(e.expiresOn))})`} />
+        <Notice
+          key={e.docType}
+          text={`${tl(DOC_LABELS[e.docType])}: ${e.expired ? t("docExpiredWarn") : t("docExpiringWarn")} (${date(dayIso(e.expiresOn))})`}
+        />
       ))}
 
       <SectionTitle title={t("docsTitle")} />
       {provider.documents.map((slot) => (
         <DocSlotCard key={slot.docType} slot={slot}>
           <View>
-            <Button label={t("renewDoc")} icon={IconUpload} variant="ghost" onPress={() => router.push({ pathname: "/provider/upload", params: { docType: slot.docType } })} />
+            <Button
+              label={t("renewDoc")}
+              icon={IconUpload}
+              variant="ghost"
+              onPress={() => router.push({ pathname: "/provider/upload", params: { docType: slot.docType } })}
+            />
           </View>
         </DocSlotCard>
       ))}

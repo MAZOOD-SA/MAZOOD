@@ -45,7 +45,15 @@ export function PriceText({ product, size = "body" }: { product: Pick<MarketProd
 export function ProductImage({ url, size, maxHeight }: { url: string | null | undefined; size: number | "full"; maxHeight?: number }) {
   const { colors } = useTheme();
   const box = size === "full" ? { width: "100%" as const, aspectRatio: 4 / 3, maxHeight } : { width: size, height: size };
-  if (url) return <Image source={{ uri: fileUrl(url) }} style={[box, { borderRadius: radius.md, backgroundColor: colors.surfaceAlt }]} resizeMode="cover" accessibilityIgnoresInvertColors />;
+  if (url)
+    return (
+      <Image
+        source={{ uri: fileUrl(url) }}
+        style={[box, { borderRadius: radius.md, backgroundColor: colors.surfaceAlt }]}
+        resizeMode="cover"
+        accessibilityIgnoresInvertColors
+      />
+    );
   return (
     <View style={[box, { borderRadius: radius.md, backgroundColor: colors.surfaceAlt, alignItems: "center", justifyContent: "center" }]}>
       <IconPackage size={size === "full" ? 48 : Math.max(20, size / 2.5)} color={colors.inkMuted} strokeWidth={1.5} />

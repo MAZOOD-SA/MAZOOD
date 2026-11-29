@@ -101,13 +101,19 @@ export default function SettingsScreen() {
   const numberSetting = (k: "offerValidityHours" | "requestOpenDays" | "maxOffersPerRequest" | "autoConfirmHours", label: StringKey) => (
     <View key={k} style={{ gap: spacing["1"] }}>
       <Field label={t(label)} value={f(k)} onChangeText={setF(k)} keyboardType="number-pad" maxLength={4} ltr />
-      <Button label={t("saveSetting")} variant="secondary" disabled={busy || !Number.isInteger(int(f(k))) || int(f(k)) === s?.[k]} onPress={() => save(k, int(f(k)))} />
+      <Button
+        label={t("saveSetting")}
+        variant="secondary"
+        disabled={busy || !Number.isInteger(int(f(k))) || int(f(k)) === s?.[k]}
+        onPress={() => save(k, int(f(k)))}
+      />
     </View>
   );
 
   // رسوم الإلغاء: الحقول بالريال والنسبة، والخادم يتحقق من الحدود (النسبة ما تتعدّى ١٠٠٪).
   const cancelFields = ["cBeforeFixed", "cBeforePct", "cAfterFixed", "cAfterPct", "cToProvider", "cProvFixed", "cProvPct", "cToCustomer"];
-  const cancelValid = cancelFields.every((k) => Number.isInteger(hundredths(f(k)))) && Number.isInteger(int(f("cGrace"))) && Number.isInteger(int(f("cResponse")));
+  const cancelValid =
+    cancelFields.every((k) => Number.isInteger(hundredths(f(k)))) && Number.isInteger(int(f("cGrace"))) && Number.isInteger(int(f("cResponse")));
   const canEditFees = !!data?.canEditCommission;
   const moneyField = (k: string, label: StringKey, pct?: boolean) => (
     <Field key={k} label={t(label)} value={f(k)} onChangeText={setF(k)} keyboardType="decimal-pad" maxLength={pct ? 6 : 10} editable={canEditFees} ltr />
@@ -124,7 +130,10 @@ export default function SettingsScreen() {
         afterStart: { ...c.factory.afterStart, fixedHalalas: hundredths(f("cAfterFixed")), percentBps: hundredths(f("cAfterPct")) },
       },
       providerShareBps: hundredths(f("cToProvider")),
-      provider: { afterAccept: { ...c.provider.afterAccept, fixedHalalas: hundredths(f("cProvFixed")), percentBps: hundredths(f("cProvPct")) }, toFactoryBps: hundredths(f("cToCustomer")) },
+      provider: {
+        afterAccept: { ...c.provider.afterAccept, fixedHalalas: hundredths(f("cProvFixed")), percentBps: hundredths(f("cProvPct")) },
+        toFactoryBps: hundredths(f("cToCustomer")),
+      },
     });
   };
 
@@ -187,8 +196,22 @@ export default function SettingsScreen() {
               ]}
             />
             <Field label={t("setTrialDays")} value={f("trialDays")} onChangeText={setF("trialDays")} keyboardType="number-pad" maxLength={3} ltr />
-            <Field label={t("setPublicMin")} value={f("publicMinProducts")} onChangeText={setF("publicMinProducts")} keyboardType="number-pad" maxLength={5} ltr />
-            <Field label={t("setExpiryWarning")} value={f("expiryWarningDays")} onChangeText={setF("expiryWarningDays")} keyboardType="number-pad" maxLength={2} ltr />
+            <Field
+              label={t("setPublicMin")}
+              value={f("publicMinProducts")}
+              onChangeText={setF("publicMinProducts")}
+              keyboardType="number-pad"
+              maxLength={5}
+              ltr
+            />
+            <Field
+              label={t("setExpiryWarning")}
+              value={f("expiryWarningDays")}
+              onChangeText={setF("expiryWarningDays")}
+              keyboardType="number-pad"
+              maxLength={2}
+              ltr
+            />
             <Field
               label={t("setCommission")}
               value={f("commissionPct")}
@@ -206,7 +229,12 @@ export default function SettingsScreen() {
             <Button
               label={t("saveSetting")}
               variant="secondary"
-              disabled={busy || buyers.length === 0 || ["trialDays", "publicMinProducts", "expiryWarningDays"].some((k) => !Number.isInteger(int(f(k)))) || !Number.isInteger(commissionBps)}
+              disabled={
+                busy ||
+                buyers.length === 0 ||
+                ["trialDays", "publicMinProducts", "expiryWarningDays"].some((k) => !Number.isInteger(int(f(k)))) ||
+                !Number.isInteger(commissionBps)
+              }
               onPress={() =>
                 save("market", {
                   buyerKinds: buyers,
@@ -225,16 +253,38 @@ export default function SettingsScreen() {
             <AppText variant="bodySm" color="inkMuted">
               {t(canEditFees ? "setCancelHint" : "setCancelOwner")}
             </AppText>
-            <Field label={t("setCancelGrace")} value={f("cGrace")} onChangeText={setF("cGrace")} keyboardType="number-pad" maxLength={4} editable={canEditFees} ltr />
-            <AppText variant="label" weight={700}>{t("setCancelCustomerBefore")}</AppText>
+            <Field
+              label={t("setCancelGrace")}
+              value={f("cGrace")}
+              onChangeText={setF("cGrace")}
+              keyboardType="number-pad"
+              maxLength={4}
+              editable={canEditFees}
+              ltr
+            />
+            <AppText variant="label" weight={700}>
+              {t("setCancelCustomerBefore")}
+            </AppText>
             {moneyField("cBeforeFixed", "setCancelFixed")}
             {moneyField("cBeforePct", "setCancelPct", true)}
-            <AppText variant="label" weight={700}>{t("setCancelCustomerAfter")}</AppText>
+            <AppText variant="label" weight={700}>
+              {t("setCancelCustomerAfter")}
+            </AppText>
             {moneyField("cAfterFixed", "setCancelFixed")}
             {moneyField("cAfterPct", "setCancelPct", true)}
             {moneyField("cToProvider", "setCancelToProvider", true)}
-            <Field label={t("setCancelResponse")} value={f("cResponse")} onChangeText={setF("cResponse")} keyboardType="number-pad" maxLength={3} editable={canEditFees} ltr />
-            <AppText variant="label" weight={700}>{t("setCancelProvider")}</AppText>
+            <Field
+              label={t("setCancelResponse")}
+              value={f("cResponse")}
+              onChangeText={setF("cResponse")}
+              keyboardType="number-pad"
+              maxLength={3}
+              editable={canEditFees}
+              ltr
+            />
+            <AppText variant="label" weight={700}>
+              {t("setCancelProvider")}
+            </AppText>
             {moneyField("cProvFixed", "setCancelFixed")}
             {moneyField("cProvPct", "setCancelPct", true)}
             {moneyField("cToCustomer", "setCancelToCustomer", true)}

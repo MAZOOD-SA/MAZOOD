@@ -42,7 +42,8 @@ export default function StatsScreen() {
   const prev = data?.months[data.months.length - 2];
   const dash = t("statNoData");
   const pct = (v: number | null | undefined) => (v == null ? dash : t("percent", { n: num(v) }));
-  const minutes = (m: number | null | undefined) => (m == null ? dash : m < 120 ? t("minutesShort", { n: num(m) }) : t("hoursShort", { n: num(Math.round(m / 60)) }));
+  const minutes = (m: number | null | undefined) =>
+    m == null ? dash : m < 120 ? t("minutesShort", { n: num(m) }) : t("hoursShort", { n: num(Math.round(m / 60)) });
   const vs = (v: string) => t("statVsLast", { v });
   const mCur = market.data?.months[market.data.months.length - 1];
   const mPrev = market.data?.months[market.data.months.length - 2];
@@ -70,7 +71,11 @@ export default function StatsScreen() {
 
           <SectionTitle title={t("statHealth")} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing["2"] }}>
-            <StatTile label={t("statAvgOffers")} value={cur.avgOffersPerRequest == null ? dash : num(cur.avgOffersPerRequest)} sub={vs(prev.avgOffersPerRequest == null ? dash : num(prev.avgOffersPerRequest))} />
+            <StatTile
+              label={t("statAvgOffers")}
+              value={cur.avgOffersPerRequest == null ? dash : num(cur.avgOffersPerRequest)}
+              sub={vs(prev.avgOffersPerRequest == null ? dash : num(prev.avgOffersPerRequest))}
+            />
             <StatTile label={t("statFirstOffer")} value={minutes(cur.avgMinutesToFirstOffer)} sub={vs(minutes(prev.avgMinutesToFirstOffer))} />
             <StatTile label={t("statCompletionRate")} value={pct(cur.completionRatePct)} sub={vs(pct(prev.completionRatePct))} />
             <StatTile label={t("statCancelRate")} value={pct(cur.cancelRatePct)} sub={vs(pct(prev.cancelRatePct))} />

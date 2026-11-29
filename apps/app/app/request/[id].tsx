@@ -161,7 +161,14 @@ export default function RequestDetails() {
   const reorder = () =>
     router.push({
       pathname: "/request/new",
-      params: { category: request.category, typeId: request.typeId, details: request.details, area: request.area ?? "", location: request.location, when: request.when },
+      params: {
+        category: request.category,
+        typeId: request.typeId,
+        details: request.details,
+        area: request.area ?? "",
+        location: request.location,
+        when: request.when,
+      },
     });
 
   // ── الزر الكهرماني ──
@@ -169,7 +176,8 @@ export default function RequestDetails() {
   switch (actions.primary) {
     case "accept":
     case "choose_other":
-      if (status === "pending_approval" && nominated && !isMember) primary = { label: t("approveAndAccept"), onPress: () => open({ kind: "accept", offer: nominated }) };
+      if (status === "pending_approval" && nominated && !isMember)
+        primary = { label: t("approveAndAccept"), onPress: () => open({ kind: "accept", offer: nominated }) };
       else if (choosing && chosen)
         primary = isMember
           ? { label: t("nominateOffer", { provider: chosen.provider.tradeName }), onPress: () => open({ kind: "nominate", offer: chosen }) }
@@ -290,7 +298,11 @@ export default function RequestDetails() {
             </View>
           </Row>
           <InclusionList inclusions={view.offers.find((o) => o.status === "accepted")?.inclusions} />
-          {status === "accepted" && <AppText variant="caption" color="inkMuted">{t("freeCancelUntilStart")}</AppText>}
+          {status === "accepted" && (
+            <AppText variant="caption" color="inkMuted">
+              {t("freeCancelUntilStart")}
+            </AppText>
+          )}
         </Card>
       )}
 
@@ -311,14 +323,29 @@ export default function RequestDetails() {
             </AppText>
           ) : (
             <Row style={{ flexWrap: "wrap" }}>
-              <Button label={t("approvePrice")} variant="primary" loading={busy} onPress={() => run(`/v1/requests/${id}/price-changes/${pendingChange.id}/approve`)} />
-              <Button label={t("rejectPrice")} variant="ghost" tone="danger" onPress={() => run(`/v1/requests/${id}/price-changes/${pendingChange.id}/reject`)} />
+              <Button
+                label={t("approvePrice")}
+                variant="primary"
+                loading={busy}
+                onPress={() => run(`/v1/requests/${id}/price-changes/${pendingChange.id}/approve`)}
+              />
+              <Button
+                label={t("rejectPrice")}
+                variant="ghost"
+                tone="danger"
+                onPress={() => run(`/v1/requests/${id}/price-changes/${pendingChange.id}/reject`)}
+              />
             </Row>
           )}
         </Card>
       )}
 
-      {cancellationPending && <Notice icon={IconHourglass} text={t("cancellationPendingNotice", { until: cancellationPending.respondBy ? until(cancellationPending.respondBy) : "" })} />}
+      {cancellationPending && (
+        <Notice
+          icon={IconHourglass}
+          text={t("cancellationPendingNotice", { until: cancellationPending.respondBy ? until(cancellationPending.respondBy) : "" })}
+        />
+      )}
 
       {execution && execution.photos.length > 0 && (
         <Card style={{ gap: spacing["3"] }}>
@@ -397,12 +424,7 @@ export default function RequestDetails() {
         <SideCard title={t("photosTitle")}>
           {!!photosFailed && status === "awaiting_offers" && <Notice icon={IconAlertTriangle} text={t("photosFailed", { n: num(Number(photosFailed)) })} />}
           {status === "awaiting_offers" ? (
-            <PhotoPicker
-              items={(view.photos ?? []).map((p) => ({ key: p.id, uri: photoUri(p) }))}
-              onAdd={addPhoto}
-              onRemove={removePhoto}
-              busy={photoBusy}
-            />
+            <PhotoPicker items={(view.photos ?? []).map((p) => ({ key: p.id, uri: photoUri(p) }))} onAdd={addPhoto} onRemove={removePhoto} busy={photoBusy} />
           ) : (
             <RequestPhotos photos={view.photos} />
           )}
@@ -432,7 +454,11 @@ export default function RequestDetails() {
       {/* ── النوافذ ── */}
       <ConfirmDialog
         visible={dialog?.kind === "accept" || dialog?.kind === "nominate"}
-        title={dialog?.kind === "nominate" ? t("nominateTitle") : t("acceptConfirmTitle", { provider: dialog && "offer" in dialog ? dialog.offer.provider.tradeName : "" })}
+        title={
+          dialog?.kind === "nominate"
+            ? t("nominateTitle")
+            : t("acceptConfirmTitle", { provider: dialog && "offer" in dialog ? dialog.offer.provider.tradeName : "" })
+        }
         body={dialog?.kind === "nominate" ? t("nominateBody") : t("acceptConfirmBody")}
         confirmLabel={dialog?.kind === "nominate" ? t("nominate") : t("acceptOffer")}
         cancelLabel={t("back")}
@@ -569,13 +595,29 @@ function StatusText({ view, offers, animate, reachHint }: { view: FactoryRequest
           </Row>
         );
       }
-      return <AppText variant="bodySm" color="inkMuted">{t("repliedOfReach", { k: num(offers), n: num(Math.max(reach, offers)) })}</AppText>;
+      return (
+        <AppText variant="bodySm" color="inkMuted">
+          {t("repliedOfReach", { k: num(offers), n: num(Math.max(reach, offers)) })}
+        </AppText>
+      );
     case "pending_approval":
-      return <AppText variant="bodySm" color="inkMuted">{t("statusPendingApprovalHint")}</AppText>;
+      return (
+        <AppText variant="bodySm" color="inkMuted">
+          {t("statusPendingApprovalHint")}
+        </AppText>
+      );
     case "accepted":
-      return <AppText variant="bodySm" color="inkMuted">{t("acceptedHint")}</AppText>;
+      return (
+        <AppText variant="bodySm" color="inkMuted">
+          {t("acceptedHint")}
+        </AppText>
+      );
     case "in_progress":
-      return <AppText variant="bodySm" color="inkMuted">{t("startedAt", { when: order?.startedAt ? relative(order.startedAt) : "" })}</AppText>;
+      return (
+        <AppText variant="bodySm" color="inkMuted">
+          {t("startedAt", { when: order?.startedAt ? relative(order.startedAt) : "" })}
+        </AppText>
+      );
     case "delivered":
       return (
         <AppText variant="bodySm" color="inkMuted">
@@ -583,13 +625,29 @@ function StatusText({ view, offers, animate, reachHint }: { view: FactoryRequest
         </AppText>
       );
     case "completed":
-      return <AppText variant="bodySm" color="inkMuted">{t("completedHint")}</AppText>;
+      return (
+        <AppText variant="bodySm" color="inkMuted">
+          {t("completedHint")}
+        </AppText>
+      );
     case "expired":
-      return <AppText variant="bodySm" color="inkMuted">{t("expiredHint")}</AppText>;
+      return (
+        <AppText variant="bodySm" color="inkMuted">
+          {t("expiredHint")}
+        </AppText>
+      );
     case "cancelled":
-      return <AppText variant="bodySm" color="inkMuted">{t("cancelledHint")}</AppText>;
+      return (
+        <AppText variant="bodySm" color="inkMuted">
+          {t("cancelledHint")}
+        </AppText>
+      );
     case "disputed":
-      return <AppText variant="bodySm" color="inkMuted">{t("disputedHint", { n: num(view.dispute?.number ?? 0) })}</AppText>;
+      return (
+        <AppText variant="bodySm" color="inkMuted">
+          {t("disputedHint", { n: num(view.dispute?.number ?? 0) })}
+        </AppText>
+      );
   }
 }
 
@@ -633,10 +691,7 @@ function OfferCompareCard({
   return (
     <Card
       onPress={onSelect}
-      style={[
-        { gap: spacing["3"], borderWidth: selected ? 2 : 1, borderColor: selected ? colors.ink : colors.line, height: "100%" },
-        borderTransition,
-      ]}
+      style={[{ gap: spacing["3"], borderWidth: selected ? 2 : 1, borderColor: selected ? colors.ink : colors.line, height: "100%" }, borderTransition]}
     >
       <Row style={{ alignItems: "flex-start" }}>
         {/* الشارات حقائق رقمية (أرخص، أسرع، أعلى تقييم) بلون هادئ: الكهرماني للزر بس (قاعدة الهوية ٣). */}
@@ -650,7 +705,15 @@ function OfferCompareCard({
           <View
             accessibilityRole="radio"
             accessibilityState={{ selected }}
-            style={{ width: 22, height: 22, borderRadius: radius.full, borderWidth: 2, borderColor: selected ? colors.ink : colors.lineStrong, alignItems: "center", justifyContent: "center" }}
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: radius.full,
+              borderWidth: 2,
+              borderColor: selected ? colors.ink : colors.lineStrong,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
           >
             {selected && <View style={{ width: 10, height: 10, borderRadius: radius.full, backgroundColor: colors.ink }} />}
           </View>

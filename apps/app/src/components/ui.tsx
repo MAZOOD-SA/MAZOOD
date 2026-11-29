@@ -38,7 +38,14 @@ export function AppText({ variant = "body", color = "ink", weight, align, style,
       {...rest}
       style={[
         // tabular-nums: كل رقم بنفس العرض، فالأسعار والأعداد تصطف تحت بعض وما ترقص لما تتغيّر.
-        { fontFamily: fontFamilyByWeight[w], fontSize: t.fontSize, lineHeight: t.lineHeight, color: colors[color], textAlign: align, fontVariant: ["tabular-nums"] },
+        {
+          fontFamily: fontFamilyByWeight[w],
+          fontSize: t.fontSize,
+          lineHeight: t.lineHeight,
+          color: colors[color],
+          textAlign: align,
+          fontVariant: ["tabular-nums"],
+        },
         style,
       ]}
     />
@@ -114,11 +121,7 @@ export function Button({ label, variant = "primary", icon: Icon, full, size = "m
         style,
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={l.fg} size="small" />
-      ) : (
-        Icon && <Icon size={18} color={l.fg} strokeWidth={2} />
-      )}
+      {loading ? <ActivityIndicator color={l.fg} size="small" /> : Icon && <Icon size={18} color={l.fg} strokeWidth={2} />}
       <Text style={{ fontFamily: fontFamilyByWeight[600], fontSize: typography.label.fontSize, lineHeight: typography.label.lineHeight, color: l.fg }}>
         {label}
       </Text>
@@ -217,7 +220,17 @@ export function Row({ children, gap = "2", style }: { children: ReactNode; gap?:
 export function Notice({ text, icon: Icon }: { text: string; icon?: IconComponent }) {
   const { colors } = useTheme();
   return (
-    <View style={{ flexDirection: "row", gap: spacing["2"], backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: spacing["3"] }}>
+    <View
+      style={{
+        flexDirection: "row",
+        gap: spacing["2"],
+        backgroundColor: colors.surfaceAlt,
+        borderWidth: 1,
+        borderColor: colors.line,
+        borderRadius: radius.md,
+        padding: spacing["3"],
+      }}
+    >
       {Icon && <Icon size={18} color={colors.ink} strokeWidth={2} />}
       <AppText variant="bodySm" color="ink" style={{ flex: 1 }}>
         {text}
@@ -251,16 +264,19 @@ export function Chips<T extends string>({
             accessibilityState={{ selected }}
             aria-checked={selected}
             onPress={() => onChange(o.value)}
-            style={(state) => [{
-              minHeight: layout.touchMin,
-              justifyContent: "center",
-              borderWidth: 1,
-              borderColor: selected ? colors.ink : colors.lineStrong,
-              backgroundColor: selected ? colors.surfaceAlt : colors.surface,
-              borderRadius: radius.md,
-              paddingVertical: spacing["2"],
-              paddingHorizontal: spacing["3"],
-            }, focusRing(state, colors)]}
+            style={(state) => [
+              {
+                minHeight: layout.touchMin,
+                justifyContent: "center",
+                borderWidth: 1,
+                borderColor: selected ? colors.ink : colors.lineStrong,
+                backgroundColor: selected ? colors.surfaceAlt : colors.surface,
+                borderRadius: radius.md,
+                paddingVertical: spacing["2"],
+                paddingHorizontal: spacing["3"],
+              },
+              focusRing(state, colors),
+            ]}
           >
             <AppText variant="label" weight={selected ? 600 : 400}>
               {o.label}
@@ -427,8 +443,12 @@ export type DotTone = "ok" | "info" | "wait" | "bad";
  */
 export function StatusDot({ label, tone }: { label: string; tone: DotTone }) {
   const { colors } = useTheme();
-  const dot = { ok: colors.success, // ink مو primary: primary في الوضع الداكن كهرماني، والمالك شال الأصفر من الحالات.
-    info: colors.ink, wait: colors.inkMuted, bad: colors.danger }[tone];
+  const dot = {
+    ok: colors.success, // ink مو primary: primary في الوضع الداكن كهرماني، والمالك شال الأصفر من الحالات.
+    info: colors.ink,
+    wait: colors.inkMuted,
+    bad: colors.danger,
+  }[tone];
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing["1"] + 2 }}>
       <View style={{ width: 8, height: 8, borderRadius: radius.full, backgroundColor: dot }} />

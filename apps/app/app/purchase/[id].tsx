@@ -79,7 +79,12 @@ export default function BuyerPurchase() {
     setBusy(false);
   }
 
-  if (!p) return <Screen title={t("purchaseTitle")} back>{failure ? <Notice text={failure} /> : null}</Screen>;
+  if (!p)
+    return (
+      <Screen title={t("purchaseTitle")} back>
+        {failure ? <Notice text={failure} /> : null}
+      </Screen>
+    );
 
   const primary = p.actions.find((a) => PRIMARY.includes(a as BuyerPurchaseAction)) as BuyerPurchaseAction | undefined;
   const others = p.actions.filter((a) => a !== primary) as BuyerPurchaseAction[];
@@ -88,8 +93,18 @@ export default function BuyerPurchase() {
     <View style={{ gap: spacing["2"] }}>
       {asking && (
         <Card style={{ gap: spacing["2"] }}>
-          {asking === "request_revision" && <AppText variant="caption" color="inkMuted">{t("revisionOnce")}</AppText>}
-          <Field label={t(asking === "request_revision" ? "revisionNoteLabel" : "declineReason")} value={note} onChangeText={setNote} multiline maxLength={500} />
+          {asking === "request_revision" && (
+            <AppText variant="caption" color="inkMuted">
+              {t("revisionOnce")}
+            </AppText>
+          )}
+          <Field
+            label={t(asking === "request_revision" ? "revisionNoteLabel" : "declineReason")}
+            value={note}
+            onChangeText={setNote}
+            multiline
+            maxLength={500}
+          />
         </Card>
       )}
       {primary === "rate" && <Stars value={stars} onChange={setStars} size={32} />}
@@ -116,9 +131,7 @@ export default function BuyerPurchase() {
           />
         ))}
       </Row>
-      {p.contact && (
-        <Button label={t("callSeller")} icon={IconPhone} variant="secondary" onPress={() => Linking.openURL(`tel:${p.contact!.phone}`)} />
-      )}
+      {p.contact && <Button label={t("callSeller")} icon={IconPhone} variant="secondary" onPress={() => Linking.openURL(`tel:${p.contact!.phone}`)} />}
     </View>
   );
 
@@ -131,7 +144,14 @@ export default function BuyerPurchase() {
       {created === "1" && p.status === "pending" && <Notice icon={IconCircleCheck} text={t("purchaseSent")} />}
       {p.rated && <Notice text={t("thanksRating")} />}
       {failure && <Notice text={failure} />}
-      <TwoColumn main={<View style={{ gap: spacing["3"] }}><PurchaseDetails p={p} /></View>} side={actions} />
+      <TwoColumn
+        main={
+          <View style={{ gap: spacing["3"] }}>
+            <PurchaseDetails p={p} />
+          </View>
+        }
+        side={actions}
+      />
       <Divider />
     </Screen>
   );

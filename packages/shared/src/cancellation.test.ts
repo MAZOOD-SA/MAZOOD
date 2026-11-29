@@ -1,14 +1,7 @@
 // رسوم الإلغاء (المرحلة ٤، الخطوة ٨): الحساب بالهللة بدون كسور، والتوزيع، ومهلة السماح، والشكل القديم.
 // كل المبالغ صفر في الإعداد الافتراضي لين يقرر المالك، فالاختبارات هنا تجرّب قيم افتراضية للتأكد إن الهيكل صحيح.
 import { describe, expect, it } from "vitest";
-import {
-  applyFeeRule,
-  cancellationFee,
-  DEFAULT_CANCELLATION_POLICY,
-  parseCancellationPolicy,
-  ZERO_FEE,
-  type CancellationPolicy,
-} from "./cancellation.ts";
+import { applyFeeRule, cancellationFee, DEFAULT_CANCELLATION_POLICY, parseCancellationPolicy, ZERO_FEE, type CancellationPolicy } from "./cancellation.ts";
 
 const acceptedAt = new Date("2026-11-22T10:00:00Z");
 const min = (n: number) => new Date(acceptedAt.getTime() + n * 60_000);
@@ -61,7 +54,14 @@ describe("رسوم الإلغاء حسب المرحلة ومين ألغى", () =
       const f = cancellationFee({ policy: DEFAULT_CANCELLATION_POLICY, payer: "factory", stage, priceHalalas: 500_000, acceptedAt, now: min(600) });
       expect(f.feeHalalas).toBe(0);
     }
-    const p = cancellationFee({ policy: DEFAULT_CANCELLATION_POLICY, payer: "provider", stage: "after_accept", priceHalalas: 500_000, acceptedAt, now: min(5) });
+    const p = cancellationFee({
+      policy: DEFAULT_CANCELLATION_POLICY,
+      payer: "provider",
+      stage: "after_accept",
+      priceHalalas: 500_000,
+      acceptedAt,
+      now: min(5),
+    });
     expect(p.feeHalalas).toBe(0);
   });
 

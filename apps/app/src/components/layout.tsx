@@ -97,7 +97,14 @@ export function ScreenHeader({ title, back, width = "content", action }: { title
             accessibilityLabel={t("back")}
             onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
             hitSlop={8}
-            style={{ padding: spacing["1"], borderRadius: radius.sm, minWidth: layout.touchMin, minHeight: layout.touchMin, justifyContent: "center", alignItems: "center" }}
+            style={{
+              padding: spacing["1"],
+              borderRadius: radius.sm,
+              minWidth: layout.touchMin,
+              minHeight: layout.touchMin,
+              justifyContent: "center",
+              alignItems: "center",
+            }}
           >
             <BackIcon size={24} color={colors.ink} strokeWidth={2} />
           </Pressable>
@@ -145,9 +152,7 @@ export function PartTitle({ n, title }: { n: number; title: string }) {
   const { num } = useI18n();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing["2"], marginTop: spacing["2"] }}>
-      <View
-        style={{ width: 28, height: 28, borderRadius: radius.full, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center" }}
-      >
+      <View style={{ width: 28, height: 28, borderRadius: radius.full, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center" }}>
         <AppText variant="label" weight={700} color="onAccentSoft">
           {num(n)}
         </AppText>
@@ -166,7 +171,10 @@ export function OfflineBanner() {
   const reachable = useServerReachable();
   if (!LIVE || reachable) return null;
   return (
-    <View accessibilityRole="alert" style={{ backgroundColor: colors.surfaceAlt, borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: spacing["2"], alignItems: "center" }}>
+    <View
+      accessibilityRole="alert"
+      style={{ backgroundColor: colors.surfaceAlt, borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: spacing["2"], alignItems: "center" }}
+    >
       <AppText variant="caption" weight={600}>
         {t("offlineBanner")}
       </AppText>

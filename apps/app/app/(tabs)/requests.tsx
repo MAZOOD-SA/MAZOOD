@@ -30,7 +30,10 @@ export default function Requests() {
   const [kind, setKind] = useState<"services" | "purchases">("services");
   const [purchases, setPurchases] = useState<PurchaseRequest[]>([]);
   const loadPurchases = useCallback(
-    () => authed<{ purchaseRequests: PurchaseRequest[] }>("/v1/market/purchase-requests").then((r) => setPurchases(r.purchaseRequests)).catch(() => {}),
+    () =>
+      authed<{ purchaseRequests: PurchaseRequest[] }>("/v1/market/purchase-requests")
+        .then((r) => setPurchases(r.purchaseRequests))
+        .catch(() => {}),
     [authed],
   );
   useAutoRefresh(() => Promise.all([refreshRequests(), loadPurchases()]));
@@ -43,7 +46,9 @@ export default function Requests() {
       width="page"
       onRefresh={refreshRequests}
       // في التابلت والكمبيوتر «طلب جديد» موجود في القائمة الجانبية.
-      headerAction={sidebar ? undefined : <Button label={t("newRequestShort")} icon={IconPlus} variant="secondary" onPress={() => router.push("/request/new")} />}
+      headerAction={
+        sidebar ? undefined : <Button label={t("newRequestShort")} icon={IconPlus} variant="secondary" onPress={() => router.push("/request/new")} />
+      }
     >
       <Chips<"services" | "purchases">
         value={kind}
@@ -66,34 +71,34 @@ export default function Requests() {
           </Grid>
         )
       ) : (
-      <>
-      {/* التصفية بس لما فيه طلبات، وإلا تطلع بطاقة الخطوة الأولى لحالها. */}
-      {state.requests.length > 0 && (
-      <Chips<Filter>
-        value={filter}
-        onChange={setFilter}
-        options={[
-          { value: "all", label: t("filterAll") },
-          { value: "open", label: t("filterOpen") },
-          { value: "active", label: t("filterActive") },
-          { value: "done", label: t("filterDone") },
-        ]}
-      />
-      )}
-      {state.requests.length === 0 ? (
-        <EmptyRequests />
-      ) : list.length === 0 ? (
-        <AppText variant="bodySm" color="inkMuted">
-          {t("noRequestsInFilter")}
-        </AppText>
-      ) : (
-        <ListFrame>
-          {list.map((r) => (
-            <RequestCard key={r.id} request={r} onPress={() => router.push(`/request/${r.id}`)} />
-          ))}
-        </ListFrame>
-      )}
-      </>
+        <>
+          {/* التصفية بس لما فيه طلبات، وإلا تطلع بطاقة الخطوة الأولى لحالها. */}
+          {state.requests.length > 0 && (
+            <Chips<Filter>
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: "all", label: t("filterAll") },
+                { value: "open", label: t("filterOpen") },
+                { value: "active", label: t("filterActive") },
+                { value: "done", label: t("filterDone") },
+              ]}
+            />
+          )}
+          {state.requests.length === 0 ? (
+            <EmptyRequests />
+          ) : list.length === 0 ? (
+            <AppText variant="bodySm" color="inkMuted">
+              {t("noRequestsInFilter")}
+            </AppText>
+          ) : (
+            <ListFrame>
+              {list.map((r) => (
+                <RequestCard key={r.id} request={r} onPress={() => router.push(`/request/${r.id}`)} />
+              ))}
+            </ListFrame>
+          )}
+        </>
       )}
     </Screen>
   );

@@ -12,7 +12,16 @@ import { useLoad } from "@/data/useAdmin";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { StaffRole } from "@mazood/shared";
 
-type Entry = { id: string; at: string; actorRole: string | null; actorName: string | null; action: string; entity: string | null; entityId: string | null; details: Record<string, unknown> };
+type Entry = {
+  id: string;
+  at: string;
+  actorRole: string | null;
+  actorName: string | null;
+  action: string;
+  entity: string | null;
+  entityId: string | null;
+  details: Record<string, unknown>;
+};
 
 export default function AuditScreen() {
   const { t, tl, date, relative } = useI18n();
@@ -23,7 +32,14 @@ export default function AuditScreen() {
   const entries = [...(data?.entries ?? []), ...more];
 
   const actor = (e: Entry) => {
-    const role = e.actorRole && e.actorRole in STAFF_ROLE_LABELS ? tl(STAFF_ROLE_LABELS[e.actorRole as StaffRole]) : e.actorRole === "factory" ? t("factory") : e.actorRole === "provider" ? t("providerWord") : (e.actorRole ?? "");
+    const role =
+      e.actorRole && e.actorRole in STAFF_ROLE_LABELS
+        ? tl(STAFF_ROLE_LABELS[e.actorRole as StaffRole])
+        : e.actorRole === "factory"
+          ? t("factory")
+          : e.actorRole === "provider"
+            ? t("providerWord")
+            : (e.actorRole ?? "");
     return [e.actorName, role].filter(Boolean).join(" · ");
   };
 

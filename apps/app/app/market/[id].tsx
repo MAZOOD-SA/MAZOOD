@@ -30,7 +30,12 @@ export default function ProductPage() {
       });
   }, [authed, id, t]);
 
-  if (product === undefined) return <Screen title={t("marketTitle")} back>{null}</Screen>;
+  if (product === undefined)
+    return (
+      <Screen title={t("marketTitle")} back>
+        {null}
+      </Screen>
+    );
   if (product === null) {
     return (
       <Screen title={t("marketTitle")} back contentStyle={{ gap: spacing["3"] }}>
@@ -47,7 +52,13 @@ export default function ProductPage() {
   const cta = !state.signedIn ? (
     <Button label={t("signInToRequest")} variant="accent" size="lg" full onPress={() => router.push("/login")} />
   ) : signedIn && !individual ? (
-    <Button label={t("requestPrice")} variant="accent" size="lg" full onPress={() => router.push({ pathname: "/purchase/new", params: { product: product.id } })} />
+    <Button
+      label={t("requestPrice")}
+      variant="accent"
+      size="lg"
+      full
+      onPress={() => router.push({ pathname: "/purchase/new", params: { product: product.id } })}
+    />
   ) : null;
 
   const main = (

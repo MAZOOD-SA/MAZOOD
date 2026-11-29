@@ -19,7 +19,12 @@ export const offerBody = z
     priceHalalas: z.number().int("halalas_integer").positive().max(100_000_000_000),
     durationHours: z.number().int().min(1).max(2160),
     note: note.optional(),
-    validHours: z.number().int().min(1).max(24 * 30).optional(),
+    validHours: z
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 30)
+      .optional(),
     inclusions: z.record(z.string().max(40), z.enum(["included", "excluded"])).optional(),
   })
   .strict();

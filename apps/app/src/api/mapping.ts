@@ -42,19 +42,32 @@ export function fromServerRequest(r: ServerRequest): ServiceRequest {
 }
 
 /** تنبيه من الخادم (/v1/notifications). النص من @mazood/shared بنفس بيانات الحدث. */
-export type ServerNotification = { id: string; event: NotificationEvent; data: { title?: string; n?: number; link?: NotificationLink }; readAt: string | null; createdAt: string };
+export type ServerNotification = {
+  id: string;
+  event: NotificationEvent;
+  data: { title?: string; n?: number; link?: NotificationLink };
+  readAt: string | null;
+  createdAt: string;
+};
 
 /** الرابط داخل التطبيق لكل شاشة يودّي لها التنبيه. */
 export function notificationHref(link: NotificationLink | undefined): string | undefined {
   if (!link) return undefined;
   switch (link.screen) {
-    case "request": return `/request/${link.id}`;
-    case "provider_request": return `/provider/request/${link.id}`;
-    case "provider_job": return `/provider/job/${link.id}`;
-    case "purchase": return `/purchase/${link.id}`;
-    case "seller_purchase": return `/seller/purchase/${link.id}`;
-    case "store": return "/store";
-    case "provider_account": return "/provider/account";
+    case "request":
+      return `/request/${link.id}`;
+    case "provider_request":
+      return `/provider/request/${link.id}`;
+    case "provider_job":
+      return `/provider/job/${link.id}`;
+    case "purchase":
+      return `/purchase/${link.id}`;
+    case "seller_purchase":
+      return `/seller/purchase/${link.id}`;
+    case "store":
+      return "/store";
+    case "provider_account":
+      return "/provider/account";
   }
 }
 
@@ -86,17 +99,60 @@ export type ServerFactory = {
 
 /** رسالة الخطأ المناسبة لرمز الخطأ القادم من الخادم. */
 export type ErrorKey =
-  | "otpCooldown" | "otpRateLimited" | "otpInvalid" | "networkError" | "serverError" | "notCancellable"
-  | "errFileType" | "errFileTooLarge" | "errDocExpired" | "errDocumentsMissing" | "errProfileLocked"
-  | "errChecklistIncomplete" | "errReasonRequired" | "errForbidden" | "errPhoneUsed" | "errNotApproved" | "errValidation"
-  | "errContactInfo" | "errOfferExists" | "errOffersFull" | "errOfferNotActive" | "errOfferLocked" | "errValidityTooLong"
-  | "errPriceChangePending" | "errCancellationPending" | "errAlreadyRated" | "errInvalidTransition" | "errDeletionPending"
-  | "errDemoUnsupported" | "errPhotosLimit" | "errPhotoNotAllowed" | "errPhoneInUse" | "errProviderNotVerified" | "errNotFound"
-  | "errPriceUnchanged" | "errManagerApproval" | "errProviderUnavailable" | "errChatClosed"
-  | "errProfileIncomplete" | "errIdentityUnverified" | "errKindLocked" | "errIndividualNoMembers"
-  | "errProductsLimit" | "errImagesLimit" | "errBelowMinOrder" | "errOwnProduct" | "errSellerNotEnabled" | "errProductRemoved"
-  | "errMarketBuyerNotAllowed" | "errSellerBusinessOnly"
-  | "errOwnerOnly" | "errPermissionLocked" | "errDeletionActive" | "errInclusions";
+  | "otpCooldown"
+  | "otpRateLimited"
+  | "otpInvalid"
+  | "networkError"
+  | "serverError"
+  | "notCancellable"
+  | "errFileType"
+  | "errFileTooLarge"
+  | "errDocExpired"
+  | "errDocumentsMissing"
+  | "errProfileLocked"
+  | "errChecklistIncomplete"
+  | "errReasonRequired"
+  | "errForbidden"
+  | "errPhoneUsed"
+  | "errNotApproved"
+  | "errValidation"
+  | "errContactInfo"
+  | "errOfferExists"
+  | "errOffersFull"
+  | "errOfferNotActive"
+  | "errOfferLocked"
+  | "errValidityTooLong"
+  | "errPriceChangePending"
+  | "errCancellationPending"
+  | "errAlreadyRated"
+  | "errInvalidTransition"
+  | "errDeletionPending"
+  | "errDemoUnsupported"
+  | "errPhotosLimit"
+  | "errPhotoNotAllowed"
+  | "errPhoneInUse"
+  | "errProviderNotVerified"
+  | "errNotFound"
+  | "errPriceUnchanged"
+  | "errManagerApproval"
+  | "errProviderUnavailable"
+  | "errChatClosed"
+  | "errProfileIncomplete"
+  | "errIdentityUnverified"
+  | "errKindLocked"
+  | "errIndividualNoMembers"
+  | "errProductsLimit"
+  | "errImagesLimit"
+  | "errBelowMinOrder"
+  | "errOwnProduct"
+  | "errSellerNotEnabled"
+  | "errProductRemoved"
+  | "errMarketBuyerNotAllowed"
+  | "errSellerBusinessOnly"
+  | "errOwnerOnly"
+  | "errPermissionLocked"
+  | "errDeletionActive"
+  | "errInclusions";
 
 export function errorKey(code: string): ErrorKey {
   switch (code) {

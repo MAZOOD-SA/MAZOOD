@@ -37,7 +37,10 @@ const PAGE_SIZE = 30;
 const listQuery = z
   .object({
     q: z.string().trim().max(80).optional(),
-    category: z.string().regex(/^[a-z_]{2,40}$/).optional(),
+    category: z
+      .string()
+      .regex(/^[a-z_]{2,40}$/)
+      .optional(),
     seller: z.string().uuid().optional(),
     page: z.coerce.number().int().min(0).max(1000).optional(),
   })
@@ -172,7 +175,9 @@ async function purchaseView(db: Db, p: PurchaseRow, viewer: "buyer" | "seller", 
   const [seller] = await db.query<{ name: string | null }>("SELECT name FROM factories WHERE id=$1", [p.seller_id]);
   // المشتري مزوّد: البائع يشوف «مزوّد» قبل الاتفاق، والاسم التجاري بعده.
   const [buyer] = p.buyer_provider_id
-    ? await db.query<{ name: string | null; kind: string | null }>("SELECT trade_name AS name, 'provider' AS kind FROM providers WHERE id=$1", [p.buyer_provider_id])
+    ? await db.query<{ name: string | null; kind: string | null }>("SELECT trade_name AS name, 'provider' AS kind FROM providers WHERE id=$1", [
+        p.buyer_provider_id,
+      ])
     : await db.query<{ name: string | null; kind: string | null }>("SELECT name, kind FROM factories WHERE id=$1", [p.buyer_factory_id]);
   const [rated] = await db.query("SELECT 1 FROM seller_ratings WHERE purchase_request_id=$1", [p.id]);
   const status = effectivePurchaseStatus(p, quote ?? null, now);
@@ -181,14 +186,14 @@ async function purchaseView(db: Db, p: PurchaseRow, viewer: "buyer" | "seller", 
   if (agreed) {
     const userId = viewer === "buyer" ? p.seller_user_id : p.buyer_user_id;
     const [u] = await db.query<{ phone: string }>("SELECT phone FROM users WHERE id=$1", [userId]);
-    contact = { name: viewer === "buyer" ? seller?.name ?? null : buyer?.name ?? null, phone: u?.phone ?? "" };
+    contact = { name: viewer === "buyer" ? (seller?.name ?? null) : (buyer?.name ?? null), phone: u?.phone ?? "" };
   }
   return {
     id: p.id,
     product: { id: p.product_id, name: prod?.name ?? "", unit: prod?.unit ?? "", imageUrl: prod?.image_id ? imageUrl(prod.image_id) : null },
     seller: { id: p.seller_id, name: seller?.name ?? null },
     // البائع يشوف نوع المشتري ومدينته قبل الاتفاق، والاسم بعده (نفس قاعدة الخدمات).
-    buyer: viewer === "seller" ? { kind: buyer?.kind ?? "business", name: agreed ? buyer?.name ?? null : null } : undefined,
+    buyer: viewer === "seller" ? { kind: buyer?.kind ?? "business", name: agreed ? (buyer?.name ?? null) : null } : undefined,
     quantity: p.quantity,
     cityId: p.city_id,
     when: p.needed_when,
@@ -240,7 +245,10 @@ export function marketRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const { publicMinProducts } = await settings();
     // قبل ما يكتمل العدد: الزائر بدون دخول يشوف «قريبًا»، والعملاء الداخلين يشوفون المتوفر.
     if (publicMinProducts > 0) {
-      const signedIn = await g.authenticate(req).then(() => true, () => false);
+      const signedIn = await g.authenticate(req).then(
+        () => true,
+        () => false,
+      );
       if (!signedIn && (await listedCount()) < publicMinProducts) return { products: [], comingSoon: true, page: 0, hasMore: false };
     }
     const page = q.page ?? 0;
@@ -296,7 +304,10 @@ export function marketRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
         verifiedAt: s.verified_at,
         rating: await sellerRating(db, s.factory_id),
       },
-      products: await productViews(db, rows.map((r) => ({ ...r, seller_name: s.name }))),
+      products: await productViews(
+        db,
+        rows.map((r) => ({ ...r, seller_name: s.name })),
+      ),
     };
   });
 
@@ -343,7 +354,12 @@ export function marketRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     );
     return {
       seller: await stateFor(factoryId),
-      plan: plan && { id: plan.id, name: { ar: plan.name_ar, en: plan.name_en }, monthlyPriceHalalas: Number(plan.monthly_price_halalas), maxProducts: plan.max_products },
+      plan: plan && {
+        id: plan.id,
+        name: { ar: plan.name_ar, en: plan.name_en },
+        monthlyPriceHalalas: Number(plan.monthly_price_halalas),
+        maxProducts: plan.max_products,
+      },
       trialDays: (await settings()).trialDays,
     };
   });
@@ -357,7 +373,9 @@ export function marketRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       const created = await t.query("INSERT INTO sellers (factory_id) VALUES ($1) ON CONFLICT DO NOTHING RETURNING factory_id", [factoryId]);
       if (!created.length) return;
       if (trialDays > 0) {
-        const [plan] = await t.query<{ id: string }>("SELECT id FROM subscription_plans WHERE audience='seller' AND active ORDER BY monthly_price_halalas LIMIT 1");
+        const [plan] = await t.query<{ id: string }>(
+          "SELECT id FROM subscription_plans WHERE audience='seller' AND active ORDER BY monthly_price_halalas LIMIT 1",
+        );
         if (plan) {
           await t.query(
             `INSERT INTO subscriptions (subject_type, subject_id, plan_id, kind, starts_at, ends_at) VALUES ('factory',$1,$2,'trial',$3,$4)
@@ -448,8 +466,17 @@ export function marketRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const [row] = await db.query<ProductRow>(
       `INSERT INTO products (seller_id, category_id, name, description, unit, min_order_qty, pricing, unit_price_halalas, price_tiers)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-      [factoryId, body.categoryId, body.name, body.description, body.unit, body.minOrderQty, body.pricing,
-        body.pricing === "fixed" ? body.unitPriceHalalas : null, JSON.stringify(body.pricing === "fixed" ? body.priceTiers ?? [] : [])],
+      [
+        factoryId,
+        body.categoryId,
+        body.name,
+        body.description,
+        body.unit,
+        body.minOrderQty,
+        body.pricing,
+        body.pricing === "fixed" ? body.unitPriceHalalas : null,
+        JSON.stringify(body.pricing === "fixed" ? (body.priceTiers ?? []) : []),
+      ],
     );
     await audit(db, actorOf(user), "product.created", { type: "product", id: row.id }, { factoryId });
     const [view] = await productViews(db, [row]);
@@ -466,8 +493,17 @@ export function marketRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const [row] = await db.query<ProductRow>(
       `UPDATE products SET category_id=$2, name=$3, description=$4, unit=$5, min_order_qty=$6, pricing=$7, unit_price_halalas=$8,
               price_tiers=$9, updated_at=now() WHERE id=$1 RETURNING *`,
-      [p.id, body.categoryId, body.name, body.description, body.unit, body.minOrderQty, body.pricing,
-        body.pricing === "fixed" ? body.unitPriceHalalas : null, JSON.stringify(body.pricing === "fixed" ? body.priceTiers ?? [] : [])],
+      [
+        p.id,
+        body.categoryId,
+        body.name,
+        body.description,
+        body.unit,
+        body.minOrderQty,
+        body.pricing,
+        body.pricing === "fixed" ? body.unitPriceHalalas : null,
+        JSON.stringify(body.pricing === "fixed" ? (body.priceTiers ?? []) : []),
+      ],
     );
     await audit(db, actorOf(user), "product.updated", { type: "product", id: p.id });
     const [view] = await productViews(db, [row]);
@@ -571,8 +607,16 @@ export function marketRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       const [q] = await t.query<{ id: string }>(
         `INSERT INTO purchase_quotes (purchase_request_id, unit_price_halalas, total_halalas, lead_time_days, delivery_included, valid_until, note, created_by)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
-        [p.id, body.unitPriceHalalas, body.unitPriceHalalas * p.quantity, body.leadTimeDays, body.deliveryIncluded,
-          new Date(now().getTime() + body.validDays * 86400_000), body.note || null, user.id],
+        [
+          p.id,
+          body.unitPriceHalalas,
+          body.unitPriceHalalas * p.quantity,
+          body.leadTimeDays,
+          body.deliveryIncluded,
+          new Date(now().getTime() + body.validDays * 86400_000),
+          body.note || null,
+          user.id,
+        ],
       );
       await audit(t, actorOf(user), "purchase.quoted", { type: "purchase_request", id: p.id }, { quoteId: q.id });
     });
@@ -656,7 +700,10 @@ export function marketRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     await audit(db, actorOf(buyer.user), "purchase.requested", { type: "purchase_request", id: row.id }, { productId: p.id });
     await events.purchaseRequested(db, row.id, now());
     // تقدير السعر من السعر المعلن (لو فيه)، عشان المشتري يشوف رقم مبدئي لين يرد المصنع.
-    const estimate = unitPriceFor({ pricing: p.pricing, unitPriceHalalas: p.unit_price_halalas === null ? null : Number(p.unit_price_halalas), priceTiers: p.price_tiers }, body.quantity);
+    const estimate = unitPriceFor(
+      { pricing: p.pricing, unitPriceHalalas: p.unit_price_halalas === null ? null : Number(p.unit_price_halalas), priceTiers: p.price_tiers },
+      body.quantity,
+    );
     return reply.status(201).send({
       purchaseRequest: await purchaseView(db, row, "buyer", now()),
       estimateHalalas: estimate === null ? null : estimate * body.quantity,
@@ -690,9 +737,10 @@ export function marketRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const body = parse(purchaseNoteBody, req.body ?? {});
     rejectContactInfo({ note: body.note });
     // التواصل بعد القبول: رقم الشخص اللي رد بالسعر من جهة المصنع (مثل الخدمات: رقم اللي قبل العرض).
-    const quotedBy = action === "accept" && view.quote
-      ? (await db.query<{ created_by: string }>("SELECT created_by FROM purchase_quotes WHERE id=$1", [view.quote.id]))[0]?.created_by
-      : null;
+    const quotedBy =
+      action === "accept" && view.quote
+        ? (await db.query<{ created_by: string }>("SELECT created_by FROM purchase_quotes WHERE id=$1", [view.quote.id]))[0]?.created_by
+        : null;
     await db.tx(async (t) => {
       // كل تغيير مشروط بالحالة اللي شفناها، عشان ضغطتين بنفس اللحظة ما يغيّرون مرتين.
       const sql: Record<typeof action, [string, unknown[]]> = {
@@ -701,7 +749,10 @@ export function marketRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
             WHERE id=$1 AND status='quoted' RETURNING id`,
           [p.id, view.quote?.id ?? null, quotedBy, now()],
         ],
-        reject: ["UPDATE purchase_requests SET status='rejected', decision_note=$2, updated_at=now() WHERE id=$1 AND status='quoted' RETURNING id", [p.id, body.note || null]],
+        reject: [
+          "UPDATE purchase_requests SET status='rejected', decision_note=$2, updated_at=now() WHERE id=$1 AND status='quoted' RETURNING id",
+          [p.id, body.note || null],
+        ],
         request_revision: [
           `UPDATE purchase_requests SET status='revision_requested', revision_used=true, revision_note=$2, updated_at=now()
             WHERE id=$1 AND status='quoted' AND NOT revision_used RETURNING id`,
@@ -711,7 +762,10 @@ export function marketRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
           "UPDATE purchase_requests SET status='cancelled', decision_note=$2, updated_at=now() WHERE id=$1 AND status IN ('pending','quoted','revision_requested') RETURNING id",
           [p.id, body.note || null],
         ],
-        confirm_received: ["UPDATE purchase_requests SET status='received', received_at=$2, updated_at=now() WHERE id=$1 AND status='accepted' RETURNING id", [p.id, now()]],
+        confirm_received: [
+          "UPDATE purchase_requests SET status='received', received_at=$2, updated_at=now() WHERE id=$1 AND status='accepted' RETURNING id",
+          [p.id, now()],
+        ],
       };
       const [q, params] = sql[action];
       const moved = await t.query(q, params);

@@ -78,7 +78,11 @@ export default function Work() {
                 const cat = categoryById(o.request.category);
                 const type = cat.types.find((x) => x.id === o.request.typeId);
                 return (
-                  <Card key={o.id} onPress={() => router.push({ pathname: "/provider/request/[id]", params: { id: o.requestId } })} style={{ gap: spacing["2"] }}>
+                  <Card
+                    key={o.id}
+                    onPress={() => router.push({ pathname: "/provider/request/[id]", params: { id: o.requestId } })}
+                    style={{ gap: spacing["2"] }}
+                  >
                     <Row style={{ justifyContent: "space-between" }}>
                       <AppText variant="body" weight={600} style={{ flex: 1 }}>
                         {type ? tl(type.name) : tl(cat.name)}

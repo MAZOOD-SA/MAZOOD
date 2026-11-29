@@ -194,7 +194,14 @@ export async function withdrawPriceChange(db: Db, user: SessionUser, orderId: st
       [o.id, user.id, now],
     );
     if (!pc) throw new ApiError(404, "not_found");
-    await orderEvent(t, { requestId: o.request_id, orderId: o.id, at: now, actor: { id: user.id, role: "provider" }, event: "price_change_withdrawn", details: { priceChangeId: pc.id } });
+    await orderEvent(t, {
+      requestId: o.request_id,
+      orderId: o.id,
+      at: now,
+      actor: { id: user.id, role: "provider" },
+      event: "price_change_withdrawn",
+      details: { priceChangeId: pc.id },
+    });
     await audit(t, actorOf(user), "order.price_change_withdrawn", { type: "order", id: o.id }, { priceChangeId: pc.id });
     return o.request_id;
   });
@@ -226,7 +233,14 @@ export async function decidePriceChange(
     const status = decision === "approve" ? "approved" : "rejected";
     await t.query("UPDATE price_changes SET status=$2, decided_by=$3, decided_at=$4 WHERE id=$1", [pc.id, status, user.id, now]);
     if (decision === "approve") await t.query("UPDATE orders SET price_halalas=$2 WHERE id=$1", [o.id, pc.new_price_halalas]);
-    await orderEvent(t, { requestId, orderId: o.id, at: now, actor: { id: user.id, role: "factory" }, event: `price_change_${status}`, details: { priceChangeId: pc.id } });
+    await orderEvent(t, {
+      requestId,
+      orderId: o.id,
+      at: now,
+      actor: { id: user.id, role: "factory" },
+      event: `price_change_${status}`,
+      details: { priceChangeId: pc.id },
+    });
     await audit(t, actorOf(user), `order.price_change_${status}`, { type: "order", id: o.id }, { priceChangeId: pc.id });
   });
 }
@@ -270,7 +284,14 @@ export async function addOrderPhoto(
        VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
       [o.id, stage, key, file.mime, file.bytes.length, user.id, now],
     );
-    await orderEvent(t, { requestId: o.request_id, orderId: o.id, at: now, actor: { id: user.id, role: "provider" }, event: "photo_added", details: { stage, photoId: ph.id } });
+    await orderEvent(t, {
+      requestId: o.request_id,
+      orderId: o.id,
+      at: now,
+      actor: { id: user.id, role: "provider" },
+      event: "photo_added",
+      details: { stage, photoId: ph.id },
+    });
     await audit(t, actorOf(user), "order.photo_added", { type: "order", id: o.id }, { stage, photoId: ph.id });
     return { photoId: ph.id, requestId: o.request_id };
   });
@@ -293,10 +314,9 @@ export async function executionDetails(db: Db, secret: string, orderId: string, 
     status: string;
     requested_at: Date;
     decided_at: Date | null;
-  }>(
-    "SELECT id, old_price_halalas, new_price_halalas, reason, status, requested_at, decided_at FROM price_changes WHERE order_id=$1 ORDER BY requested_at",
-    [orderId],
-  );
+  }>("SELECT id, old_price_halalas, new_price_halalas, reason, status, requested_at, decided_at FROM price_changes WHERE order_id=$1 ORDER BY requested_at", [
+    orderId,
+  ]);
   const [o] = await db.query<{ request_id: string; auto_confirm_at: Date | null; confirmed_by: string | null }>(
     "SELECT request_id, auto_confirm_at, confirmed_by FROM orders WHERE id=$1",
     [orderId],

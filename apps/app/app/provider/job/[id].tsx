@@ -112,7 +112,8 @@ export default function ProviderJob() {
   // ── الخطوة الجاية (الزر الكهرماني) ──
   let primary: { label: StringKey; onPress: () => void } | null = null;
   if (status === "accepted") primary = { label: "startJob", onPress: () => open("start") };
-  else if (status === "in_progress" && cancellation) primary = { label: "agreeCancellation", onPress: () => run(`/v1/provider/jobs/${id}/cancellation/respond`, { decision: "agree" }) };
+  else if (status === "in_progress" && cancellation)
+    primary = { label: "agreeCancellation", onPress: () => run(`/v1/provider/jobs/${id}/cancellation/respond`, { decision: "agree" }) };
   else if (status === "in_progress" && !pendingChange) primary = { label: "deliverJob", onPress: () => open("deliver") };
 
   const main = (
@@ -176,7 +177,9 @@ export default function ProviderJob() {
                 {t("photosDelivery")} ({num(deliveryPhotos)}/{num(3)})
               </AppText>
               <PhotoStrip photos={ex.photos} stage="delivery" />
-              {status === "in_progress" && deliveryPhotos < 3 && <Button label={t("addPhoto")} icon={IconCamera} variant="secondary" onPress={() => addPhoto("delivery")} />}
+              {status === "in_progress" && deliveryPhotos < 3 && (
+                <Button label={t("addPhoto")} icon={IconCamera} variant="secondary" onPress={() => addPhoto("delivery")} />
+              )}
             </>
           )}
         </Card>
@@ -212,7 +215,9 @@ export default function ProviderJob() {
             }}
           />
         )}
-        {(status === "in_progress" || status === "delivered") && !cancellation && <Button label={t("openDispute")} variant="secondary" onPress={() => open("dispute")} />}
+        {(status === "in_progress" || status === "delivered") && !cancellation && (
+          <Button label={t("openDispute")} variant="secondary" onPress={() => open("dispute")} />
+        )}
         {status === "disputed" && <Button label={t("addNote")} variant="secondary" onPress={() => open("note")} />}
       </Row>
       {/* غرفة الصفقة (القرار ٣٥): التواصل مع العميل هنا بدل رقم الجوال. */}
@@ -247,7 +252,11 @@ export default function ProviderJob() {
       back
       width="page"
       onRefresh={load}
-      footer={primary ? <Button label={t(primary.label)} variant="accent" size="lg" full icon={IconCircleCheck} loading={busy && !dialog} onPress={primary.onPress} /> : undefined}
+      footer={
+        primary ? (
+          <Button label={t(primary.label)} variant="accent" size="lg" full icon={IconCircleCheck} loading={busy && !dialog} onPress={primary.onPress} />
+        ) : undefined
+      }
     >
       <TwoColumn main={main} side={side} />
 
@@ -327,7 +336,14 @@ export default function ProviderJob() {
         onCancel={() => setDialog(null)}
         onConfirm={() => run(`/v1/provider/jobs/${id}/dispute`, { reason, details: text.trim() })}
       >
-        <Chips value={reason} onChange={setReason} options={DISPUTE_REASONS.map((r) => ({ value: r, label: t(`dispute${r === "not_delivered" ? "NotDelivered" : r[0].toUpperCase() + r.slice(1)}` as StringKey) }))} />
+        <Chips
+          value={reason}
+          onChange={setReason}
+          options={DISPUTE_REASONS.map((r) => ({
+            value: r,
+            label: t(`dispute${r === "not_delivered" ? "NotDelivered" : r[0].toUpperCase() + r.slice(1)}` as StringKey),
+          }))}
+        />
         <Field label={t("disputeDetails")} value={text} onChangeText={setText} multiline maxLength={500} />
       </ConfirmDialog>
       <ConfirmDialog
@@ -347,7 +363,6 @@ export default function ProviderJob() {
     </Screen>
   );
 }
-
 
 const JOB_HINTS: Partial<Record<JobView["status"], StringKey>> = {
   accepted: "jobHintAccepted",

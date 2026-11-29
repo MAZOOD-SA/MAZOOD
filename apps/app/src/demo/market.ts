@@ -33,7 +33,16 @@ export type DemoProduct = {
   createdAt: string;
   updatedAt: string;
 };
-type DemoQuote = { id: string; unitPriceHalalas: number; totalHalalas: number; leadTimeDays: number; deliveryIncluded: boolean; validUntil: string; note: string | null; createdAt: string };
+type DemoQuote = {
+  id: string;
+  unitPriceHalalas: number;
+  totalHalalas: number;
+  leadTimeDays: number;
+  deliveryIncluded: boolean;
+  validUntil: string;
+  note: string | null;
+  createdAt: string;
+};
 export type DemoPurchase = {
   id: string;
   productId: string;
@@ -70,30 +79,100 @@ export const CATEGORIES = [
 
 /** بيانات أولية: المصنعين الوهميين (f1 وf2) بائعين موثّقين ومشتركين، ولكل واحد منتجات. */
 export function seedMarket(t: number, iso: (ms: number) => string): MarketState {
-  const p = (id: string, sellerId: string, categoryId: string, name: string, description: string, unit: ProductUnit, minOrderQty: number, price: number | null, tiers: [number, number][] = []): DemoProduct => ({
-    id, sellerId, categoryId, name, description, unit, minOrderQty,
+  const p = (
+    id: string,
+    sellerId: string,
+    categoryId: string,
+    name: string,
+    description: string,
+    unit: ProductUnit,
+    minOrderQty: number,
+    price: number | null,
+    tiers: [number, number][] = [],
+  ): DemoProduct => ({
+    id,
+    sellerId,
+    categoryId,
+    name,
+    description,
+    unit,
+    minOrderQty,
     pricing: price ? "fixed" : "quote",
     unitPriceHalalas: price,
     priceTiers: tiers.map(([minQty, unitPriceHalalas]) => ({ minQty, unitPriceHalalas })),
-    images: [], status: "active", createdAt: iso(t - 10 * DAY), updatedAt: iso(t - 2 * DAY),
+    images: [],
+    status: "active",
+    createdAt: iso(t - 10 * DAY),
+    updatedAt: iso(t - 2 * DAY),
   });
   return {
-    sellers: [{ factoryId: "f1", enabledAt: iso(t - 20 * DAY) }, { factoryId: "f2", enabledAt: iso(t - 30 * DAY) }],
+    sellers: [
+      { factoryId: "f1", enabledAt: iso(t - 20 * DAY) },
+      { factoryId: "f2", enabledAt: iso(t - 30 * DAY) },
+    ],
     products: [
-      p("mp1", "f2", "steel_metals", "حديد تسليح ١٢ ملم", "أسياخ حديد تسليح مطابقة للمواصفات السعودية، طول ١٢ متر.", "ton", 5, 285000, [[20, 278000], [50, 270000]]),
+      p("mp1", "f2", "steel_metals", "حديد تسليح ١٢ ملم", "أسياخ حديد تسليح مطابقة للمواصفات السعودية، طول ١٢ متر.", "ton", 5, 285000, [
+        [20, 278000],
+        [50, 270000],
+      ]),
       p("mp2", "f2", "steel_metals", "صفائح حديد مجلفن", "صفائح مجلفنة سماكة ٠٫٥ إلى ٢ ملم، تقص حسب الطلب.", "piece", 100, null),
       p("mp3", "f2", "building_materials", "شبك حديد للخرسانة", "شبك ملحوم ٢×٦ متر، فتحة ١٥ سم.", "piece", 50, 9500, [[300, 8800]]),
-      p("mp4", "f1", "plastics_packaging", "أكياس نايلون صناعية", "أكياس بولي إيثيلين للتعبئة، مقاسات من ٣٠ إلى ٩٠ سم، طباعة حسب الطلب.", "carton", 20, 6500, [[100, 5900]]),
+      p("mp4", "f1", "plastics_packaging", "أكياس نايلون صناعية", "أكياس بولي إيثيلين للتعبئة، مقاسات من ٣٠ إلى ٩٠ سم، طباعة حسب الطلب.", "carton", 20, 6500, [
+        [100, 5900],
+      ]),
       p("mp5", "f1", "plastics_packaging", "استرتش تغليف طبالي", "رول استرتش شفاف ٥٠ سم، ٢٣ ميكرون، مناسب للتغليف اليدوي والآلي.", "roll", 30, 3800),
       p("mp6", "f1", "plastics_packaging", "عبوات بلاستيك ٢٠ لتر", "جالونات بلاستيك بغطاء محكم، مناسبة للمواد الكيماوية والغذائية.", "piece", 200, null),
     ],
     purchases: [
       // طلب شراء من f2 على منتج f1، ينتظر رد f1 (يظهر في «متجري» للمنشأة التجريبية).
-      { id: "pr1", productId: "mp4", sellerId: "f1", buyerId: "f2", buyerPhone: "+966500000003", quantity: 120, when: "this_week", note: "نبيها مطبوعة بشعارنا.", status: "pending", revisionUsed: false, revisionNote: null, decisionNote: null, quote: null, rated: null, acceptedAt: null, receivedAt: null, createdAt: iso(t - 3 * 3600_000) },
+      {
+        id: "pr1",
+        productId: "mp4",
+        sellerId: "f1",
+        buyerId: "f2",
+        buyerPhone: "+966500000003",
+        quantity: 120,
+        when: "this_week",
+        note: "نبيها مطبوعة بشعارنا.",
+        status: "pending",
+        revisionUsed: false,
+        revisionNote: null,
+        decisionNote: null,
+        quote: null,
+        rated: null,
+        acceptedAt: null,
+        receivedAt: null,
+        createdAt: iso(t - 3 * 3600_000),
+      },
       // طلب شراء من f1 على منتج f2، وصل رده (يظهر في «طلباتي ← الشراء»).
-      { id: "pr2", productId: "mp1", sellerId: "f2", buyerId: "f1", buyerPhone: "+966500000001", quantity: 25, when: "this_month", note: null, status: "quoted", revisionUsed: false, revisionNote: null, decisionNote: null,
-        quote: { id: "q1", unitPriceHalalas: 276000, totalHalalas: 276000 * 25, leadTimeDays: 4, deliveryIncluded: true, validUntil: iso(t + 2 * DAY), note: "السعر يشمل التحميل.", createdAt: iso(t - 5 * 3600_000) },
-        rated: null, acceptedAt: null, receivedAt: null, createdAt: iso(t - 26 * 3600_000) },
+      {
+        id: "pr2",
+        productId: "mp1",
+        sellerId: "f2",
+        buyerId: "f1",
+        buyerPhone: "+966500000001",
+        quantity: 25,
+        when: "this_month",
+        note: null,
+        status: "quoted",
+        revisionUsed: false,
+        revisionNote: null,
+        decisionNote: null,
+        quote: {
+          id: "q1",
+          unitPriceHalalas: 276000,
+          totalHalalas: 276000 * 25,
+          leadTimeDays: 4,
+          deliveryIncluded: true,
+          validUntil: iso(t + 2 * DAY),
+          note: "السعر يشمل التحميل.",
+          createdAt: iso(t - 5 * 3600_000),
+        },
+        rated: null,
+        acceptedAt: null,
+        receivedAt: null,
+        createdAt: iso(t - 26 * 3600_000),
+      },
     ],
   };
 }
@@ -124,7 +203,7 @@ export function registerMarketDemo(h: DemoHost) {
   const buyerOf = (u: User) =>
     u.role === "provider" && u.providerId ? { type: "provider" as const, id: u.providerId } : { type: "factory" as const, id: factoryOf(u) };
   const isBuyer = (p: DemoPurchase, b: ReturnType<typeof buyerOf>) => p.buyerId === b.id && (p.buyerType ?? "factory") === b.type;
-  const parse = <T,>(schema: { safeParse: (v: unknown) => { success: true; data: T } | { success: false } }, body: unknown): T => {
+  const parse = <T>(schema: { safeParse: (v: unknown) => { success: true; data: T } | { success: false } }, body: unknown): T => {
     const r = schema.safeParse(body);
     return r.success ? r.data : fail(400, "validation");
   };
@@ -132,11 +211,21 @@ export function registerMarketDemo(h: DemoHost) {
   const cats = () => CATEGORIES.map(([id, ar, en]) => ({ id, name: { ar, en } }));
   const listed = (p: DemoProduct) => p.status === "active" && h.market().sellers.some((s) => s.factoryId === p.sellerId);
   const view = (p: DemoProduct) => ({
-    id: p.id, name: p.name, description: p.description,
+    id: p.id,
+    name: p.name,
+    description: p.description,
     category: { id: p.categoryId, name: cats().find((c) => c.id === p.categoryId)?.name ?? null },
-    unit: p.unit, minOrderQty: p.minOrderQty, pricing: p.pricing, unitPriceHalalas: p.unitPriceHalalas, priceTiers: p.priceTiers,
-    images: p.images, seller: { id: p.sellerId, name: factory(p.sellerId)?.name ?? null }, featured: false,
-    status: p.status, removedReason: null, updatedAt: p.updatedAt,
+    unit: p.unit,
+    minOrderQty: p.minOrderQty,
+    pricing: p.pricing,
+    unitPriceHalalas: p.unitPriceHalalas,
+    priceTiers: p.priceTiers,
+    images: p.images,
+    seller: { id: p.sellerId, name: factory(p.sellerId)?.name ?? null },
+    featured: false,
+    status: p.status,
+    removedReason: null,
+    updatedAt: p.updatedAt,
   });
   const rating = (sellerId: string) => {
     const r = h.market().purchases.filter((x) => x.sellerId === sellerId && x.rated);
@@ -152,13 +241,32 @@ export function registerMarketDemo(h: DemoHost) {
       id: p.id,
       product: { id: prod.id, name: prod.name, unit: prod.unit, imageUrl: prod.images[0]?.url ?? null },
       seller: { id: p.sellerId, name: factory(p.sellerId)?.name ?? null },
-      buyer: viewer === "seller" ? { kind: buyer?.kind ?? "business", name: agreed ? buyer?.name ?? null : null } : undefined,
-      quantity: p.quantity, cityId: "sudair", when: p.when, note: p.note, status,
-      revisionUsed: p.revisionUsed, revisionNote: p.revisionNote, decisionNote: p.decisionNote, quote: p.quote,
-      contact: agreed ? { name: viewer === "buyer" ? factory(p.sellerId)?.name ?? null : buyer?.name ?? null, phone: viewer === "buyer" ? h.phoneOf(p.sellerId) : p.buyerPhone } : null,
+      buyer: viewer === "seller" ? { kind: buyer?.kind ?? "business", name: agreed ? (buyer?.name ?? null) : null } : undefined,
+      quantity: p.quantity,
+      cityId: "sudair",
+      when: p.when,
+      note: p.note,
+      status,
+      revisionUsed: p.revisionUsed,
+      revisionNote: p.revisionNote,
+      decisionNote: p.decisionNote,
+      quote: p.quote,
+      contact: agreed
+        ? {
+            name: viewer === "buyer" ? (factory(p.sellerId)?.name ?? null) : (buyer?.name ?? null),
+            phone: viewer === "buyer" ? h.phoneOf(p.sellerId) : p.buyerPhone,
+          }
+        : null,
       rated: !!p.rated,
-      actions: viewer === "buyer" ? buyerPurchaseActions(status, { revisionUsed: p.revisionUsed, rated: !!p.rated }) : status === "pending" || status === "revision_requested" ? ["quote", "decline"] : [],
-      acceptedAt: p.acceptedAt, receivedAt: p.receivedAt, createdAt: p.createdAt,
+      actions:
+        viewer === "buyer"
+          ? buyerPurchaseActions(status, { revisionUsed: p.revisionUsed, rated: !!p.rated })
+          : status === "pending" || status === "revision_requested"
+            ? ["quote", "decline"]
+            : [],
+      acceptedAt: p.acceptedAt,
+      receivedAt: p.receivedAt,
+      createdAt: p.createdAt,
     };
   };
   const touch = (p: DemoProduct) => (p.updatedAt = h.iso(h.now()));
@@ -168,8 +276,9 @@ export function registerMarketDemo(h: DemoHost) {
     const q = (query.get("q") ?? "").trim();
     const cat = query.get("category");
     const seller = query.get("seller");
-    const products = h.market().products
-      .filter(listed)
+    const products = h
+      .market()
+      .products.filter(listed)
       .filter((p) => (!cat || p.categoryId === cat) && (!seller || p.sellerId === seller))
       .filter((p) => !q || [p.name, p.description, factory(p.sellerId)?.name ?? ""].some((s) => s.includes(q)))
       .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
@@ -183,8 +292,18 @@ export function registerMarketDemo(h: DemoHost) {
   on("GET", "/v1/market/sellers/:id", ({ params }) => {
     const s = h.market().sellers.find((x) => x.factoryId === params[0]) ?? fail(404, "not_found");
     return {
-      seller: { id: s.factoryId, name: factory(s.factoryId)?.name ?? null, city: { ar: "سدير", en: "Sudair" }, verified: true, verifiedAt: s.enabledAt, rating: rating(s.factoryId) },
-      products: h.market().products.filter((p) => p.sellerId === s.factoryId && listed(p)).map(view),
+      seller: {
+        id: s.factoryId,
+        name: factory(s.factoryId)?.name ?? null,
+        city: { ar: "سدير", en: "Sudair" },
+        verified: true,
+        verifiedAt: s.enabledAt,
+        rating: rating(s.factoryId),
+      },
+      products: h
+        .market()
+        .products.filter((p) => p.sellerId === s.factoryId && listed(p))
+        .map(view),
     };
   });
 
@@ -194,11 +313,15 @@ export function registerMarketDemo(h: DemoHost) {
     if (!s) return null;
     const mine = h.market().products.filter((p) => p.sellerId === fid && p.status !== "removed");
     return {
-      status: "verified", statusReason: null, submittedAt: s.enabledAt, verifiedAt: s.enabledAt,
+      status: "verified",
+      statusReason: null,
+      submittedAt: s.enabledAt,
+      verifiedAt: s.enabledAt,
       document: { id: `doc-${fid}`, status: "approved", expiresOn: "2030-01-01", rejectReason: null },
       documentValid: true,
       subscription: { planId: "seller_basic", kind: "paid", startsAt: s.enabledAt, endsAt: h.iso(Date.parse(s.enabledAt) + 60 * DAY) },
-      listed: true, warnings: { subscriptionEndingSoon: false, documentExpiringSoon: false },
+      listed: true,
+      warnings: { subscriptionEndingSoon: false, documentExpiringSoon: false },
       products: { total: mine.length, active: mine.filter((p) => p.status === "active").length },
     };
   };
@@ -213,7 +336,11 @@ export function registerMarketDemo(h: DemoHost) {
   on("GET", "/v1/market/seller", ({ u }) => {
     const fid = factoryOf(u());
     if (factory(fid)?.kind !== "business") fail(403, "seller_business_only");
-    return { seller: sellerState(fid), plan: { id: "seller_basic", name: { ar: "باقة البائع", en: "Seller plan" }, monthlyPriceHalalas: 40000, maxProducts: 100 }, trialDays: 0 };
+    return {
+      seller: sellerState(fid),
+      plan: { id: "seller_basic", name: { ar: "باقة البائع", en: "Seller plan" }, monthlyPriceHalalas: 40000, maxProducts: 100 },
+      trialDays: 0,
+    };
   });
   // في النسخة التجريبية: تفعيل البيع يوثّق المصنع ويشترك له مباشرة، عشان تجرّب «متجري» كامل.
   on("POST", "/v1/market/seller", ({ u }) => {
@@ -224,11 +351,19 @@ export function registerMarketDemo(h: DemoHost) {
   });
   on("GET", "/v1/market/seller/summary", ({ u }) => {
     const fid = requireSeller(u());
-    return { waiting: h.market().purchases.filter((p) => p.sellerId === fid && (p.status === "pending" || p.status === "revision_requested")).length, nextSubscriptionEnd: null };
+    return {
+      waiting: h.market().purchases.filter((p) => p.sellerId === fid && (p.status === "pending" || p.status === "revision_requested")).length,
+      nextSubscriptionEnd: null,
+    };
   });
   on("GET", "/v1/market/seller/products", ({ u }) => {
     const fid = requireSeller(u());
-    return { products: h.market().products.filter((p) => p.sellerId === fid).map(view) };
+    return {
+      products: h
+        .market()
+        .products.filter((p) => p.sellerId === fid)
+        .map(view),
+    };
   });
   on("POST", "/v1/market/seller/products", ({ u, body }) => {
     const fid = requireSeller(u());
@@ -236,9 +371,20 @@ export function registerMarketDemo(h: DemoHost) {
     noContact(b.name, b.description);
     const t = h.iso(h.now());
     const p: DemoProduct = {
-      id: h.id("mp"), sellerId: fid, categoryId: b.categoryId, name: b.name, description: b.description, unit: b.unit, minOrderQty: b.minOrderQty,
-      pricing: b.pricing, unitPriceHalalas: b.pricing === "fixed" ? b.unitPriceHalalas ?? null : null, priceTiers: b.pricing === "fixed" ? b.priceTiers ?? [] : [],
-      images: [], status: "active", createdAt: t, updatedAt: t,
+      id: h.id("mp"),
+      sellerId: fid,
+      categoryId: b.categoryId,
+      name: b.name,
+      description: b.description,
+      unit: b.unit,
+      minOrderQty: b.minOrderQty,
+      pricing: b.pricing,
+      unitPriceHalalas: b.pricing === "fixed" ? (b.unitPriceHalalas ?? null) : null,
+      priceTiers: b.pricing === "fixed" ? (b.priceTiers ?? []) : [],
+      images: [],
+      status: "active",
+      createdAt: t,
+      updatedAt: t,
     };
     h.market().products.push(p);
     return { product: view(p) };
@@ -247,8 +393,16 @@ export function registerMarketDemo(h: DemoHost) {
     const p = own(requireSeller(u()), params[0]);
     const b = parse(productBody, body);
     noContact(b.name, b.description);
-    Object.assign(p, { categoryId: b.categoryId, name: b.name, description: b.description, unit: b.unit, minOrderQty: b.minOrderQty, pricing: b.pricing,
-      unitPriceHalalas: b.pricing === "fixed" ? b.unitPriceHalalas ?? null : null, priceTiers: b.pricing === "fixed" ? b.priceTiers ?? [] : [] });
+    Object.assign(p, {
+      categoryId: b.categoryId,
+      name: b.name,
+      description: b.description,
+      unit: b.unit,
+      minOrderQty: b.minOrderQty,
+      pricing: b.pricing,
+      unitPriceHalalas: b.pricing === "fixed" ? (b.unitPriceHalalas ?? null) : null,
+      priceTiers: b.pricing === "fixed" ? (b.priceTiers ?? []) : [],
+    });
     touch(p);
     return { product: view(p) };
   });
@@ -266,17 +420,31 @@ export function registerMarketDemo(h: DemoHost) {
   });
   on("GET", "/v1/market/seller/purchase-requests", ({ u }) => {
     const fid = requireSeller(u());
-    const list = h.market().purchases.filter((p) => p.sellerId === fid).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    const list = h
+      .market()
+      .purchases.filter((p) => p.sellerId === fid)
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     return { purchaseRequests: list.map((p) => purchaseView(p, "seller")) };
   });
   const sellerPurchase = (fid: string, id: string) => h.market().purchases.find((p) => p.id === id && p.sellerId === fid) ?? fail(404, "not_found");
-  on("GET", "/v1/market/seller/purchase-requests/:id", ({ u, params }) => ({ purchaseRequest: purchaseView(sellerPurchase(requireSeller(u()), params[0]), "seller") }));
+  on("GET", "/v1/market/seller/purchase-requests/:id", ({ u, params }) => ({
+    purchaseRequest: purchaseView(sellerPurchase(requireSeller(u()), params[0]), "seller"),
+  }));
   on("POST", "/v1/market/seller/purchase-requests/:id/quote", ({ u, body, params }) => {
     const p = sellerPurchase(requireSeller(u()), params[0]);
     if (p.status !== "pending" && p.status !== "revision_requested") fail(409, "invalid_transition");
     const b = parse(purchaseQuoteBody, body);
     noContact(b.note);
-    p.quote = { id: h.id("q"), unitPriceHalalas: b.unitPriceHalalas, totalHalalas: b.unitPriceHalalas * p.quantity, leadTimeDays: b.leadTimeDays, deliveryIncluded: b.deliveryIncluded, validUntil: h.iso(h.now() + b.validDays * DAY), note: b.note || null, createdAt: h.iso(h.now()) };
+    p.quote = {
+      id: h.id("q"),
+      unitPriceHalalas: b.unitPriceHalalas,
+      totalHalalas: b.unitPriceHalalas * p.quantity,
+      leadTimeDays: b.leadTimeDays,
+      deliveryIncluded: b.deliveryIncluded,
+      validUntil: h.iso(h.now() + b.validDays * DAY),
+      note: b.note || null,
+      createdAt: h.iso(h.now()),
+    };
     p.status = "quoted";
     return { purchaseRequest: purchaseView(p, "seller") };
   });
@@ -299,20 +467,42 @@ export function registerMarketDemo(h: DemoHost) {
     const b = parse(purchaseRequestBody, body);
     noContact(b.note);
     if (b.quantity < prod.minOrderQty) fail(400, "below_min_order");
-    const p: DemoPurchase = { id: h.id("pr"), productId: prod.id, sellerId: prod.sellerId, buyerType: buyer.type, buyerId: buyer.id, buyerPhone: user.phone, quantity: b.quantity, when: b.when, note: b.note || null,
-      status: "pending", revisionUsed: false, revisionNote: null, decisionNote: null, quote: null, rated: null, acceptedAt: null, receivedAt: null, createdAt: h.iso(h.now()) };
+    const p: DemoPurchase = {
+      id: h.id("pr"),
+      productId: prod.id,
+      sellerId: prod.sellerId,
+      buyerType: buyer.type,
+      buyerId: buyer.id,
+      buyerPhone: user.phone,
+      quantity: b.quantity,
+      when: b.when,
+      note: b.note || null,
+      status: "pending",
+      revisionUsed: false,
+      revisionNote: null,
+      decisionNote: null,
+      quote: null,
+      rated: null,
+      acceptedAt: null,
+      receivedAt: null,
+      createdAt: h.iso(h.now()),
+    };
     h.market().purchases.push(p);
     const est = unitPriceFor(prod, b.quantity);
     return { purchaseRequest: purchaseView(p, "buyer"), estimateHalalas: est === null ? null : est * b.quantity };
   });
   on("GET", "/v1/market/purchase-requests", ({ u }) => {
     const b = buyerOf(u());
-    const list = h.market().purchases.filter((p) => isBuyer(p, b)).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    const list = h
+      .market()
+      .purchases.filter((p) => isBuyer(p, b))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     return { purchaseRequests: list.map((p) => purchaseView(p, "buyer")) };
   });
   const buyerPurchase = (u: User, id: string) => h.market().purchases.find((p) => p.id === id && isBuyer(p, buyerOf(u))) ?? fail(404, "not_found");
   on("GET", "/v1/market/purchase-requests/:id", ({ u, params }) => ({ purchaseRequest: purchaseView(buyerPurchase(u(), params[0]), "buyer") }));
-  const act = (action: "accept" | "reject" | "request_revision" | "cancel" | "confirm_received", next: (p: DemoPurchase, note: string | null) => void) =>
+  const act =
+    (action: "accept" | "reject" | "request_revision" | "cancel" | "confirm_received", next: (p: DemoPurchase, note: string | null) => void) =>
     ({ u, body, params }: { u: () => User; body: unknown; params: string[] }) => {
       const p = buyerPurchase(u(), params[0]);
       if (!(purchaseView(p, "buyer").actions as string[]).includes(action)) fail(409, "invalid_transition");
@@ -321,11 +511,31 @@ export function registerMarketDemo(h: DemoHost) {
       next(p, b.note || null);
       return { purchaseRequest: purchaseView(p, "buyer") };
     };
-  on("POST", "/v1/market/purchase-requests/:id/accept", act("accept", (p) => Object.assign(p, { status: "accepted", acceptedAt: h.iso(h.now()) })));
-  on("POST", "/v1/market/purchase-requests/:id/reject", act("reject", (p, n) => Object.assign(p, { status: "rejected", decisionNote: n })));
-  on("POST", "/v1/market/purchase-requests/:id/revision", act("request_revision", (p, n) => Object.assign(p, { status: "revision_requested", revisionUsed: true, revisionNote: n })));
-  on("POST", "/v1/market/purchase-requests/:id/cancel", act("cancel", (p, n) => Object.assign(p, { status: "cancelled", decisionNote: n })));
-  on("POST", "/v1/market/purchase-requests/:id/received", act("confirm_received", (p) => Object.assign(p, { status: "received", receivedAt: h.iso(h.now()) })));
+  on(
+    "POST",
+    "/v1/market/purchase-requests/:id/accept",
+    act("accept", (p) => Object.assign(p, { status: "accepted", acceptedAt: h.iso(h.now()) })),
+  );
+  on(
+    "POST",
+    "/v1/market/purchase-requests/:id/reject",
+    act("reject", (p, n) => Object.assign(p, { status: "rejected", decisionNote: n })),
+  );
+  on(
+    "POST",
+    "/v1/market/purchase-requests/:id/revision",
+    act("request_revision", (p, n) => Object.assign(p, { status: "revision_requested", revisionUsed: true, revisionNote: n })),
+  );
+  on(
+    "POST",
+    "/v1/market/purchase-requests/:id/cancel",
+    act("cancel", (p, n) => Object.assign(p, { status: "cancelled", decisionNote: n })),
+  );
+  on(
+    "POST",
+    "/v1/market/purchase-requests/:id/received",
+    act("confirm_received", (p) => Object.assign(p, { status: "received", receivedAt: h.iso(h.now()) })),
+  );
   on("POST", "/v1/market/purchase-requests/:id/rating", ({ u, body, params }) => {
     const p = buyerPurchase(u(), params[0]);
     const { stars } = parse(rateOrderBody, body);

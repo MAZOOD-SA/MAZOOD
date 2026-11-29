@@ -65,13 +65,22 @@ export function OpenRequestCard({ request, selected, onPress }: { request: OpenR
         <AppText variant="caption" color="inkMuted" style={{ flex: 1 }}>
           {request.offerCount === 0
             ? t("noOffersYetBeFirst")
-            : t({ one: "offersSoFarOne", two: "offersSoFarTwo", few: "offersSoFarFew", many: "offersSoFar" }[arabicCountForm(request.offerCount)] as "offersSoFar", {
-                n: num(request.offerCount),
-              })}
+            : t(
+                { one: "offersSoFarOne", two: "offersSoFarTwo", few: "offersSoFarFew", many: "offersSoFar" }[
+                  arabicCountForm(request.offerCount)
+                ] as "offersSoFar",
+                {
+                  n: num(request.offerCount),
+                },
+              )}
         </AppText>
         {/* فيه صور مع الطلب (القرار ٦٢): أيقونة وعدد، والصور نفسها في التفاصيل. */}
         {!!request.photoCount && (
-          <View accessible accessibilityLabel={t("photosCount", { n: num(request.photoCount) })} style={{ flexDirection: "row", alignItems: "center", gap: spacing["1"] }}>
+          <View
+            accessible
+            accessibilityLabel={t("photosCount", { n: num(request.photoCount) })}
+            style={{ flexDirection: "row", alignItems: "center", gap: spacing["1"] }}
+          >
             <IconPhoto size={16} color={colors.inkMuted} />
             <AppText variant="caption" color="inkMuted">
               {num(request.photoCount)}
@@ -153,7 +162,13 @@ export function ProviderRequestPanel({ requestId, onChanged }: { requestId: stri
           {!!mine.note && <AppText variant="bodySm">{mine.note}</AppText>}
           <Row style={{ flexWrap: "wrap" }}>
             <Button label={t("editOffer")} variant="secondary" onPress={() => setEditing(true)} />
-            <WithdrawOffer offerId={mine.id} onDone={() => { load(); onChanged?.(); }} />
+            <WithdrawOffer
+              offerId={mine.id}
+              onDone={() => {
+                load();
+                onChanged?.();
+              }}
+            />
           </Row>
         </Card>
       ) : (
@@ -270,9 +285,17 @@ export function OfferComposer({
         {t("priceHint")}
       </AppText>
       <AppText variant="label">{t("durationLabel")}</AppText>
-      <Chips<string> value={String(hours)} onChange={(v) => setHours(Number(v))} options={durationOptions.map((h) => ({ value: String(h), label: duration(h) }))} />
+      <Chips<string>
+        value={String(hours)}
+        onChange={(v) => setHours(Number(v))}
+        options={durationOptions.map((h) => ({ value: String(h), label: duration(h) }))}
+      />
       <AppText variant="label">{t("validityLabel")}</AppText>
-      <Chips<string> value={String(validity)} onChange={(v) => setValidity(Number(v))} options={VALIDITIES.map((h) => ({ value: String(h), label: duration(h) }))} />
+      <Chips<string>
+        value={String(validity)}
+        onChange={(v) => setValidity(Number(v))}
+        options={VALIDITIES.map((h) => ({ value: String(h), label: duration(h) }))}
+      />
       {items.length > 0 && (
         <View style={{ gap: spacing["2"] }}>
           <AppText variant="label">{t("inclusionsLabel")}</AppText>
@@ -345,7 +368,11 @@ export function JobCard({ job, newlyAccepted, onPress }: { job: JobSummary; newl
 }
 
 /** يختار صورة من الجهاز ويرفعها لمرحلة معيّنة (البدء أو الانتهاء). يرجّع الرد الجديد أو يرمي الخطأ. */
-export async function pickAndUploadPhoto<T>(upload: (path: string, form: FormData) => Promise<T>, orderId: string, stage: "start" | "delivery"): Promise<T | null> {
+export async function pickAndUploadPhoto<T>(
+  upload: (path: string, form: FormData) => Promise<T>,
+  orderId: string,
+  stage: "start" | "delivery",
+): Promise<T | null> {
   // نفس اختيار صور الطلب: تتصغّر في الجهاز قبل الرفع (القرار ٦٣).
   const [img] = await pickImages(1);
   if (!img) return null;

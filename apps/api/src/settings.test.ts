@@ -5,8 +5,12 @@ import { getSettings, setSetting } from "./settings.ts";
 import { createTestCtx, type TestCtx } from "./test-helpers.ts";
 
 let ctx: TestCtx;
-beforeAll(async () => { ctx = await createTestCtx(); });
-afterAll(async () => { await ctx.close(); });
+beforeAll(async () => {
+  ctx = await createTestCtx();
+});
+afterAll(async () => {
+  await ctx.close();
+});
 
 describe("الإعدادات", () => {
   it("القيم المقترحة في الخطة هي البداية", async () => {

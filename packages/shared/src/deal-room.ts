@@ -25,12 +25,19 @@ export function chatClosedReason(status: RequestStatus | string): "completed" | 
   return status === "completed" ? "completed" : "cancelled";
 }
 
-export const sendMessageBody = z
-  .object({ body: z.string().trim().min(1, "required").max(MESSAGE_MAX_CHARS, "too_long") })
-  .strict();
+export const sendMessageBody = z.object({ body: z.string().trim().min(1, "required").max(MESSAGE_MAX_CHARS, "too_long") }).strict();
 
 /** أحداث من الخط الزمني للطلب تظهر سطر في المحادثة، عشان القصة كاملة في مكان واحد. */
-export const CHAT_SYSTEM_EVENTS = ["accepted", "started", "delivered", "confirmed", "auto_confirmed", "cancelled", "dispute_opened", "dispute_resolved"] as const;
+export const CHAT_SYSTEM_EVENTS = [
+  "accepted",
+  "started",
+  "delivered",
+  "confirmed",
+  "auto_confirmed",
+  "cancelled",
+  "dispute_opened",
+  "dispute_resolved",
+] as const;
 export type ChatSystemEvent = (typeof CHAT_SYSTEM_EVENTS)[number];
 
 /** عنصر في المحادثة: رسالة من طرف، أو سطر من النظام. */

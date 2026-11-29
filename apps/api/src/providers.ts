@@ -44,10 +44,9 @@ const DOC_COLUMNS = `id, provider_id, doc_type, mime_type, size_bytes, to_char(e
   status, checklist, rejection_reason, reviewed_at, created_at`;
 
 export async function loadDocs(db: Db, providerId: string): Promise<DocRow[]> {
-  return db.query<DocRow>(
-    `SELECT ${DOC_COLUMNS} FROM provider_documents WHERE provider_id = $1 AND status <> 'replaced' ORDER BY created_at DESC`,
-    [providerId],
-  );
+  return db.query<DocRow>(`SELECT ${DOC_COLUMNS} FROM provider_documents WHERE provider_id = $1 AND status <> 'replaced' ORDER BY created_at DESC`, [
+    providerId,
+  ]);
 }
 
 export async function loadDoc(db: Db, id: string): Promise<DocRow | null> {
@@ -111,5 +110,12 @@ export function docView(d: DocRow | null) {
 }
 
 export function slotView(s: DocSlot) {
-  return { docType: s.docType, approved: docView(s.approved), pending: docView(s.pending), rejected: docView(s.rejected), expired: s.expired, expiringSoon: s.expiringSoon };
+  return {
+    docType: s.docType,
+    approved: docView(s.approved),
+    pending: docView(s.pending),
+    rejected: docView(s.rejected),
+    expired: s.expired,
+    expiringSoon: s.expiringSoon,
+  };
 }

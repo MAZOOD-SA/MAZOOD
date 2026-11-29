@@ -29,7 +29,12 @@ export default function NewPurchase() {
 function ProviderGate() {
   const { t } = useI18n();
   const { provider } = useProvider();
-  if (provider === undefined) return <Screen title={t("purchaseNewTitle")} back>{null}</Screen>;
+  if (provider === undefined)
+    return (
+      <Screen title={t("purchaseNewTitle")} back>
+        {null}
+      </Screen>
+    );
   if (!provider?.verified) {
     return (
       <Screen title={t("purchaseNewTitle")} back contentStyle={{ gap: spacing["3"] }}>
@@ -89,7 +94,10 @@ function PurchaseForm({ buyer = "customer" }: { buyer?: "customer" | "provider" 
     setFailure(null);
     setBusy(true);
     try {
-      const r = await authed<{ purchaseRequest: PurchaseRequest }>(`/v1/market/products/${product.id}/purchase-requests`, { method: "POST", body: parsed.data });
+      const r = await authed<{ purchaseRequest: PurchaseRequest }>(`/v1/market/products/${product.id}/purchase-requests`, {
+        method: "POST",
+        body: parsed.data,
+      });
       router.replace({ pathname: "/purchase/[id]", params: { id: r.purchaseRequest.id, created: "1" } });
     } catch (e) {
       setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));

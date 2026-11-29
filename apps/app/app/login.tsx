@@ -87,11 +87,7 @@ export default function Login() {
         ltr
       />
       <Button label={t("sendCode")} variant="accent" size="lg" full onPress={submit} disabled={busy} />
-      <Button
-        label={asProvider ? t("iAmFactory") : t("iAmProvider")}
-        variant="ghost"
-        onPress={() => router.setParams({ as: asProvider ? "" : "provider" })}
-      />
+      <Button label={asProvider ? t("iAmFactory") : t("iAmProvider")} variant="ghost" onPress={() => router.setParams({ as: asProvider ? "" : "provider" })} />
       {!LIVE && (
         <Card style={{ gap: spacing["3"] }}>
           <AppText variant="label">{t("demoTryTitle")}</AppText>

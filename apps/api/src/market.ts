@@ -44,10 +44,10 @@ export async function currentSubscription(db: Db, subjectType: "factory" | "prov
 
 /** نهاية آخر فترة اشتراك (حتى لو في المستقبل). الدفعة الجديدة تبدأ منها لو ما انتهت. */
 export async function lastSubscriptionEnd(db: Db, subjectType: "factory" | "provider", subjectId: string): Promise<Date | null> {
-  const [row] = await db.query<{ ends_at: Date | null }>(
-    "SELECT max(ends_at) AS ends_at FROM subscriptions WHERE subject_type=$1 AND subject_id=$2",
-    [subjectType, subjectId],
-  );
+  const [row] = await db.query<{ ends_at: Date | null }>("SELECT max(ends_at) AS ends_at FROM subscriptions WHERE subject_type=$1 AND subject_id=$2", [
+    subjectType,
+    subjectId,
+  ]);
   return row?.ends_at ? new Date(row.ends_at) : null;
 }
 
@@ -91,9 +91,7 @@ export async function sellerState(db: Db, factoryId: string, now: Date, warningD
     statusReason: s.status_reason,
     submittedAt: s.submitted_at,
     verifiedAt: s.verified_at,
-    document: docs[0]
-      ? { id: docs[0].id, status: docs[0].status, expiresOn: dateStr(docs[0].expires_on), rejectReason: docs[0].reject_reason }
-      : null,
+    document: docs[0] ? { id: docs[0].id, status: docs[0].status, expiresOn: dateStr(docs[0].expires_on), rejectReason: docs[0].reject_reason } : null,
     documentValid: docValid,
     subscription,
     /** منتجاته ظاهرة في السوق الحين؟ (نفس شرط sellerListedSql) */

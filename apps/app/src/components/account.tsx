@@ -84,7 +84,10 @@ export function DeleteAccountSection() {
           setBusy(true);
           setError(null);
           try {
-            const r = await authed<{ request: DeletionRequest }>("/v1/account/deletion", { method: "POST", body: reason.trim() ? { reason: reason.trim() } : {} });
+            const r = await authed<{ request: DeletionRequest }>("/v1/account/deletion", {
+              method: "POST",
+              body: reason.trim() ? { reason: reason.trim() } : {},
+            });
             setRequest(r.request);
             setOpen(false);
           } catch (e) {
@@ -171,4 +174,3 @@ export function NotificationPrefsSection() {
     </View>
   );
 }
-

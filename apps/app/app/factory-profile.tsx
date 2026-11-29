@@ -101,13 +101,7 @@ export default function FactoryProfile() {
         <AppText weight={600}>{t(kind === "business" ? "kindBusiness" : "kindIndividual")}</AppText>
         <Button label={t("changeKind")} variant="ghost" onPress={() => setKind(null)} style={{ paddingVertical: 4, paddingHorizontal: 8 }} />
       </View>
-      <Field
-        label={t(kind === "business" ? "factoryNameLabel" : "fullNameLabel")}
-        value={name}
-        onChangeText={setName}
-        maxLength={120}
-        error={errors.name}
-      />
+      <Field label={t(kind === "business" ? "factoryNameLabel" : "fullNameLabel")} value={name} onChangeText={setName} maxLength={120} error={errors.name} />
       {/* المدينة: وحدة بس الحين (سدير)، فتنحط تلقائيًا. خانة الاختيار تظهر لما تنضاف مدينة ثانية (القرار ٢٠). */}
       {!!tl(factory.city) && (
         <AppText color="inkMuted">

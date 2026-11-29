@@ -97,7 +97,9 @@ export function DealRoom({ path, viewer, onRead }: { path: string; viewer: "cust
       )}
 
       <View style={{ gap: spacing["2"] }} accessibilityRole="list">
-        {chat?.items.map((item) => <ChatLine key={item.id} item={item} otherLabel={otherLabel} relative={relative} t={t} />)}
+        {chat?.items.map((item) => (
+          <ChatLine key={item.id} item={item} otherLabel={otherLabel} relative={relative} t={t} />
+        ))}
       </View>
 
       {chat?.writable ? (
@@ -128,17 +130,7 @@ export function DealRoom({ path, viewer, onRead }: { path: string; viewer: "cust
   );
 }
 
-function ChatLine({
-  item,
-  otherLabel,
-  relative,
-  t,
-}: {
-  item: ChatItem;
-  otherLabel: string;
-  relative: (iso: string) => string;
-  t: (k: StringKey) => string;
-}) {
+function ChatLine({ item, otherLabel, relative, t }: { item: ChatItem; otherLabel: string; relative: (iso: string) => string; t: (k: StringKey) => string }) {
   const { colors } = useTheme();
   if (item.kind === "event") {
     return (

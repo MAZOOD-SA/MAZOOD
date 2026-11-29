@@ -7,9 +7,7 @@ const MIGRATIONS_DIR = join(import.meta.dirname, "..", "migrations");
 
 /** until: (للاختبارات) يوقف بعد هذا الملف، عشان نختبر نقل البيانات القديمة لملف جديد. */
 export async function migrate(db: Db, log: (m: string) => void = () => {}, opts: { until?: string } = {}): Promise<string[]> {
-  await db.exec(
-    "CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())",
-  );
+  await db.exec("CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
   const done = new Set((await db.query<{ name: string }>("SELECT name FROM schema_migrations")).map((r) => r.name));
   const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith(".sql")).sort();
   const applied: string[] = [];
