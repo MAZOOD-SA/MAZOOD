@@ -98,6 +98,9 @@ export type DisputeView = {
 };
 
 /** تفاصيل الطلب للمصنع (GET /v1/requests/:id). */
+/** صورة مع الطلب (القرار ٦٢): الرابط مؤقت (٥ دقايق) وباسم اللي يشوف. */
+export type RequestPhoto = { id: string; createdAt: string; link: { path: string; expiresAt: string } };
+
 export type FactoryRequestView = {
   request: ApiRequest;
   reach: number;
@@ -112,6 +115,8 @@ export type FactoryRequestView = {
   withdrawal: { at: string; reason: string | null } | null;
   dispute: DisputeView | null;
   rating: { stars: number; createdAt: string } | null;
+  /** صور الطلب (قد تكون فاضية في نسخة خادم قديمة). */
+  photos?: RequestPhoto[];
   /** رسائل من المزوّد ما قرأها هذا المستخدم (غرفة الصفقة). */
   unreadMessages: number;
 };
@@ -130,6 +135,9 @@ export type OpenRequest = {
   /** منشأة أو فرد (بدون الاسم قبل القبول، القرار ٤١). */
   customerKind?: "business" | "individual";
   offerCount: number;
+  /** عدد صور الطلب (القائمة)، والصور نفسها في التفاصيل بس. */
+  photoCount?: number;
+  photos?: RequestPhoto[];
   myOffer: { id: string } | null;
 };
 
@@ -173,6 +181,8 @@ export type JobView = JobSummary & {
   confirmedAt: string | null;
   cancellationPolicy: CancellationPolicy;
   execution: Execution;
+  /** صور الطلب اللي رفعها العميل (القرار ٦٢). */
+  photos?: RequestPhoto[];
   cancellationRequest: CancellationRequestView | null;
   withdrawalFee: CancellationFee | null;
   dispute: DisputeView | null;

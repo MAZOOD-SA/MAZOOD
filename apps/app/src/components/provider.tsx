@@ -17,7 +17,8 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { RequestStatusDot } from "./domain";
 import { Field } from "./Field";
 import { Fact, InclusionList, RewardCheck, SideCard } from "./flow";
-import { IconAlertTriangle, IconCircleCheck, IconSend } from "./icons";
+import { RequestPhotos } from "./request-photos";
+import { IconAlertTriangle, IconCircleCheck, IconPhoto, IconSend } from "./icons";
 import { AppText, Badge, Button, Card, Chips, Notice, ReadMore, Row } from "./ui";
 
 /** المدد الجاهزة (بالساعات) عشان العرض ينرسل بضغطتين. */
@@ -61,13 +62,24 @@ export function OpenRequestCard({ request, selected, onPress }: { request: OpenR
       <AppText variant="bodySm" numberOfLines={2}>
         {request.details}
       </AppText>
-      <AppText variant="caption" color="inkMuted">
-        {request.offerCount === 0
-          ? t("noOffersYetBeFirst")
-          : t({ one: "offersSoFarOne", two: "offersSoFarTwo", few: "offersSoFarFew", many: "offersSoFar" }[arabicCountForm(request.offerCount)] as "offersSoFar", {
-              n: num(request.offerCount),
-            })}
-      </AppText>
+      <Row gap="2" style={{ alignItems: "center" }}>
+        <AppText variant="caption" color="inkMuted" style={{ flex: 1 }}>
+          {request.offerCount === 0
+            ? t("noOffersYetBeFirst")
+            : t({ one: "offersSoFarOne", two: "offersSoFarTwo", few: "offersSoFarFew", many: "offersSoFar" }[arabicCountForm(request.offerCount)] as "offersSoFar", {
+                n: num(request.offerCount),
+              })}
+        </AppText>
+        {/* فيه صور مع الطلب (القرار ٦٢): أيقونة وعدد، والصور نفسها في التفاصيل. */}
+        {!!request.photoCount && (
+          <View accessible accessibilityLabel={t("photosCount", { n: num(request.photoCount) })} style={{ flexDirection: "row", alignItems: "center", gap: spacing["1"] }}>
+            <IconPhoto size={16} color={colors.inkMuted} />
+            <AppText variant="caption" color="inkMuted">
+              {num(request.photoCount)}
+            </AppText>
+          </View>
+        )}
+      </Row>
     </Card>
   );
 }
@@ -117,6 +129,8 @@ export function ProviderRequestPanel({ requestId, onChanged }: { requestId: stri
         {!!req.area && <Fact label={t("areaLabel")} value={req.area} />}
         <Fact label={t("whenLabel")} value={t(req.when === "today" ? "whenToday" : req.when === "tomorrow" ? "whenTomorrow" : "whenThisWeek")} />
         <Fact label={t("openUntil")} value={until(req.expiresAt)} />
+        {/* صور العميل (القرار ٦٢): الموقع المخفي فيها منشال قبل الحفظ. */}
+        <RequestPhotos photos={req.photos} />
         <AppText variant="caption" color="inkMuted">
           {t("factoryHiddenUntilAccept")}
         </AppText>

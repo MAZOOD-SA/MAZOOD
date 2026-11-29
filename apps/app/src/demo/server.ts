@@ -28,6 +28,7 @@ import {
   ratingSummary,
   republishBody,
   requiredDocsFor,
+  REQUEST_PHOTOS_MAX,
   SETTING_DEFAULTS,
   CHAT_SYSTEM_EVENTS,
   chatClosedReason,
@@ -105,6 +106,8 @@ type Order = {
 };
 type Event = { requestId: string; at: string; by: string; event: string; stage?: string };
 type Photo = { id: string; orderId: string; stage: "start" | "delivery"; url: string; createdAt: string };
+/** صور الطلب (القرار ٦٢). في الوضع التجريبي الصورة تبقى في المتصفح (رابط blob)، وما فيه تنظيف للبيانات الوصفية لأنها ما تطلع من الجهاز. */
+type RequestPhoto = { id: string; requestId: string; url: string; createdAt: string };
 type PriceChange = { id: string; orderId: string; oldPriceHalalas: number; newPriceHalalas: number; reason: string; status: "pending" | "approved" | "rejected" | "withdrawn"; requestedAt: string; decidedAt: string | null };
 type Cancellation = { id: string; orderId: string; requestId: string; kind: "after_start" | "provider_withdrawal"; status: "pending" | "agreed" | "declined" | "withdrawn"; reason: string | null; requestedAt: string; respondBy: string | null; respondedAt: string | null; responseNote: string | null };
 type Dispute = { id: string; orderId: string; number: number; reason: string; details: string | null; openedBy: string; status: "open" | "closed"; openedAt: string; notes: { by: string; body: string; at: string }[] };
@@ -122,6 +125,7 @@ type Db = {
   orders: Order[];
   events: Event[];
   photos: Photo[];
+  requestPhotos?: RequestPhoto[];
   priceChanges: PriceChange[];
   cancellations: Cancellation[];
   disputes: Dispute[];
@@ -517,6 +521,7 @@ function factoryView(u: User, requestId: string) {
     withdrawal: withdrawal ? { at: withdrawal.requestedAt, reason: withdrawal.reason } : null,
     dispute: order ? disputeView(order.id, "factory") : null,
     rating: rated ? { stars: rated.stars, createdAt: rated.createdAt } : null,
+    photos: requestPhotosView(r.id),
     unreadMessages: order ? unread(order.id, u.id) : 0,
   };
 }
@@ -548,7 +553,8 @@ function openRequests(p: Provider, onlyId?: string, category?: string) {
       const offerCount = db.offers.filter((o) => o.requestId === r.id && live(o, t)).length;
       const mine = db.offers.find((o) => o.requestId === r.id && o.providerId === p.id && o.status === "active");
       const customerKind = db.factories.find((f) => f.id === r.factoryId)?.kind ?? "business";
-      return { id: r.id, category: r.category, typeId: r.typeId, details: r.details, area: r.area, cityId: r.cityId, when: r.when, createdAt: r.createdAt, expiresAt: r.expiresAt, customerKind, offerCount, myOffer: mine ? { id: mine.id } : null };
+      const photoCount = (db.requestPhotos ?? []).filter((x) => x.requestId === r.id).length;
+      return { id: r.id, category: r.category, typeId: r.typeId, details: r.details, area: r.area, cityId: r.cityId, when: r.when, createdAt: r.createdAt, expiresAt: r.expiresAt, customerKind, offerCount, photoCount, myOffer: mine ? { id: mine.id } : null };
     })
     .filter((r) => r.offerCount < SETTING_DEFAULTS.maxOffersPerRequest || r.myOffer);
 }
@@ -595,6 +601,18 @@ function jobSummary(o: Order) {
   };
 }
 
+/** صور الطلب بنفس شكل الخادم: الرابط ينتهي بعد ٥ دقايق (في الخادم الحقيقي). */
+function requestPhotosView(requestId: string) {
+  return (db.requestPhotos ?? [])
+    .filter((p) => p.requestId === requestId)
+    .map((p) => ({ id: p.id, createdAt: p.createdAt, link: { path: p.url, expiresAt: iso(now() + 5 * 60_000) } }));
+}
+
+/** نفس قاعدة الخادم: الإضافة والحذف ما دام الطلب مفتوح للعروض. */
+function editablePhotos(r: Req) {
+  if (effectiveStatus(r) !== "awaiting_offers") fail(409, "photo_not_allowed");
+}
+
 function ownJob(u: User, orderId: string): Order {
   const p = providerOf(u);
   return db.orders.find((o) => o.id === orderId && o.providerId === p.id && o.state !== "withdrawn") ?? fail(404, "not_found");
@@ -609,6 +627,7 @@ function jobView(u: User, orderId: string) {
       confirmedAt: o.confirmedAt,
       cancellationPolicy: o.policy,
       execution: execution(o),
+      photos: requestPhotosView(o.requestId),
       cancellationRequest: cancellationView(db.cancellations.filter((c) => c.orderId === o.id && c.kind === "after_start").at(-1)),
       withdrawalFee: status === "accepted" ? fee(o, "provider", "after_accept") : null,
       dispute: disputeView(o.id, "provider"),
@@ -893,7 +912,18 @@ on("POST", "/v1/factory/members/:userId/:action", () => ({ ok: true }));
 
 on("GET", "/v1/provider/me", ({ u }) => providerMe(u()));
 on("GET", "/v1/provider/requests", ({ u, query }) => ({ requests: openRequests(providerOf(u()), undefined, query.get("category") ?? undefined) }));
-on("GET", "/v1/provider/requests/:id", ({ u, params }) => ({ request: openRequests(providerOf(u()), params[0])[0] ?? fail(404, "not_found") }));
+on("GET", "/v1/provider/requests/:id", ({ u, params }) => ({
+  request: { ...(openRequests(providerOf(u()), params[0])[0] ?? fail(404, "not_found")), photos: requestPhotosView(params[0]) },
+}));
+on("POST", "/v1/requests/:id/photos/:photoId/remove", ({ u, params }) => {
+  const r = ownRequest(u(), params[0]);
+  editablePhotos(r);
+  const list = db.requestPhotos ?? [];
+  const at = list.findIndex((p) => p.id === params[1] && p.requestId === r.id);
+  if (at < 0) fail(404, "not_found");
+  list.splice(at, 1);
+  return factoryView(u(), r.id);
+});
 on("POST", "/v1/provider/requests/:id/offers", ({ u, params, body }) => {
   const p = providerOf(u());
   const b = parseBody(offerBody, body);
@@ -1119,6 +1149,19 @@ export async function demoUpload<T>(path: string, form: FormData, token: string 
     const r = demoProductImage(marketHost, userFrom(token), img[1], file && typeof file !== "string" ? file : null);
     persist();
     return JSON.parse(JSON.stringify(r)) as T;
+  }
+  const rp = path.match(/^\/v1\/requests\/([^/]+)\/photos$/);
+  if (rp) {
+    const user = userFrom(token);
+    const r = ownRequest(user, rp[1]);
+    editablePhotos(r);
+    db.requestPhotos ??= [];
+    if (db.requestPhotos.filter((p) => p.requestId === r.id).length >= REQUEST_PHOTOS_MAX) fail(409, "photos_limit");
+    const file = form.get("file");
+    const url = file && typeof file !== "string" && typeof URL !== "undefined" && URL.createObjectURL ? URL.createObjectURL(file) : "";
+    db.requestPhotos.push({ id: id("rp"), requestId: r.id, url, createdAt: iso(now()) });
+    persist();
+    return JSON.parse(JSON.stringify(factoryView(user, r.id))) as T;
   }
   const m = path.match(/^\/v1\/provider\/jobs\/([^/]+)\/photos$/);
   if (!m) return fail(501, "demo_unsupported");

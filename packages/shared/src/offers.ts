@@ -47,6 +47,8 @@ export type PriceChangeStatus = (typeof PRICE_CHANGE_STATUSES)[number];
 export const ORDER_PHOTO_STAGES = ["start", "delivery"] as const;
 export type OrderPhotoStage = (typeof ORDER_PHOTO_STAGES)[number];
 export const ORDER_PHOTOS_PER_STAGE = 3;
+/** صور مع الطلب: الحد الأقصى لكل طلب (القرار ٦٢). */
+export const REQUEST_PHOTOS_MAX = 3;
 
 /**
  * «يشمل / ما يشمل» (فكرة ايكيا، docs/plans/ikea-ideas.md المهمة ٥-ب، القرار ٥٨).

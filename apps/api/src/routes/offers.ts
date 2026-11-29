@@ -14,6 +14,7 @@ import type { Db } from "../db.ts";
 import { ApiError } from "../errors.ts";
 import { actorOf, parse, type Ctx, type Guards } from "../http.ts";
 import { requireActiveProvider, type ActiveProvider } from "../provider-access.ts";
+import { requestPhotosFor } from "../request-photos.ts";
 import { getSettings } from "../settings.ts";
 
 const listQuery = z.object({ category: z.enum(CATEGORY_IDS as [string, ...string[]]).optional() }).strict();
@@ -24,12 +25,13 @@ const listQuery = z.object({ category: z.enum(CATEGORY_IDS as [string, ...string
  */
 const OPEN_REQUEST_COLUMNS = `r.id, r.category, r.type_id AS "typeId", r.details, r.area, r.city_id AS "cityId",
   r.needed_when AS "when", r.created_at AS "createdAt", r.expires_at AS "expiresAt",
-  COALESCE((SELECT f.kind FROM factories f WHERE f.id = r.factory_id), 'business') AS "customerKind"`;
+  COALESCE((SELECT f.kind FROM factories f WHERE f.id = r.factory_id), 'business') AS "customerKind",
+  (SELECT count(*)::int FROM request_photos rp WHERE rp.request_id = r.id) AS "photoCount"`;
 
 /** شرط SQL للعروض اللي تنحسب: فعّالة وصلاحيتها ما انتهت. nowParam: رقم المعامل اللي فيه الوقت (مثل $1). */
 export const liveOffer = (nowParam: string) => `o.status = 'active' AND o.valid_until > ${nowParam}`;
 
-async function openRequestsFor(db: Db, p: ActiveProvider, now: Date, maxOffers: number, opts: { id?: string; category?: string }) {
+export async function openRequestsFor(db: Db, p: ActiveProvider, now: Date, maxOffers: number, opts: { id?: string; category?: string }) {
   return db.query(
     `SELECT ${OPEN_REQUEST_COLUMNS},
             (SELECT count(*)::int FROM offers o WHERE o.request_id = r.id AND ${liveOffer("$1")}) AS "offerCount",
@@ -140,7 +142,8 @@ export function offerRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const [row] = await openRequestsFor(db, p, ctx.now(), maxOffersPerRequest, { id });
     // طلب برّا أقسامه أو مدنه، أو مقفل: «غير موجود» عشان ما نكشف شي عنه.
     if (!row) throw new ApiError(404, "not_found");
-    return { request: row };
+    // صور الطلب (القرار ٦٢): بروابط مؤقتة باسم هذا المزوّد. الموقع منشال منها قبل الحفظ.
+    return { request: { ...row, photos: await requestPhotosFor(db, ctx.config.authSecret, id, user.id, ctx.now()) } };
   });
 
   // إرسال عرض. كل الفحوص داخل معاملة وحدة مع قفل الطلب، عشان ما يعدّي الحد لو وصلت عروض بنفس اللحظة.

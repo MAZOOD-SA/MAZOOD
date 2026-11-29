@@ -29,6 +29,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import type { StringKey } from "@/i18n/strings";
 import { compareOffers, type OfferComparison, type OfferHighlight } from "@/lib/offer-compare";
 import { useReducedMotion } from "@/lib/motion";
+import { imageForm, photoUri, pickImage, PhotoPicker, RequestPhotos } from "@/components/request-photos";
 import { useTheme } from "@/theme/ThemeProvider";
 
 type Sort = "price" | "rating" | "duration";
@@ -47,10 +48,12 @@ type Dialog =
 const HIDDEN_ACTIONS: FactoryUiAction[] = ["edit"];
 
 export default function RequestDetails() {
-  const { id, created, reach: reachParam } = useLocalSearchParams<{ id: string; created?: string; reach?: string }>();
+  const { id, created, reach: reachParam, photosFailed } = useLocalSearchParams<{ id: string; created?: string; reach?: string; photosFailed?: string }>();
   const { t, tl, num, money, relative, until, duration, digits } = useI18n();
   const { colors } = useTheme();
-  const { authed, factoryRole, refreshRequests } = useStore();
+  const { authed, factoryRole, refreshRequests, upload } = useStore();
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [view, setView] = useState<FactoryRequestView | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("price");
@@ -121,6 +124,29 @@ export default function RequestDetails() {
       setActionError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
     }
     setBusy(false);
+  }
+
+  /** صورة جديدة للطلب (ما دام مفتوح للعروض). الرد تفاصيل الطلب كاملة بعد الإضافة. */
+  async function addPhoto() {
+    const img = await pickImage();
+    if (!img) return;
+    setPhotoBusy(true);
+    setPhotoError(null);
+    try {
+      setView(await upload<FactoryRequestView>(`/v1/requests/${id}/photos`, imageForm(img)));
+    } catch (e) {
+      setPhotoError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+    }
+    setPhotoBusy(false);
+  }
+
+  async function removePhoto(photoId: string) {
+    setPhotoError(null);
+    try {
+      setView(await authed<FactoryRequestView>(`/v1/requests/${id}/photos/${photoId}/remove`, { method: "POST" }));
+    } catch (e) {
+      setPhotoError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+    }
   }
 
   const open = (d: Dialog) => {
@@ -363,6 +389,27 @@ export default function RequestDetails() {
         <Fact label={t("whenLabel")} value={t(request.when === "today" ? "whenToday" : request.when === "tomorrow" ? "whenTomorrow" : "whenThisWeek")} />
         {status === "awaiting_offers" && <Fact label={t("openUntil")} value={until(request.expiresAt)} />}
       </SideCard>
+      {/* صور الطلب (القرار ٦٢): تنضاف وتنحذف ما دام الطلب مفتوح للعروض، وبعدها للعرض بس. */}
+      {(status === "awaiting_offers" || (view.photos?.length ?? 0) > 0) && (
+        <SideCard title={t("photosTitle")}>
+          {!!photosFailed && status === "awaiting_offers" && <Notice icon={IconAlertTriangle} text={t("photosFailed", { n: num(Number(photosFailed)) })} />}
+          {status === "awaiting_offers" ? (
+            <PhotoPicker
+              items={(view.photos ?? []).map((p) => ({ key: p.id, uri: photoUri(p) }))}
+              onAdd={addPhoto}
+              onRemove={removePhoto}
+              busy={photoBusy}
+            />
+          ) : (
+            <RequestPhotos photos={view.photos} />
+          )}
+          {photoError && (
+            <AppText variant="bodySm" color="danger">
+              {photoError}
+            </AppText>
+          )}
+        </SideCard>
+      )}
       <SideCard title={t("timeline")}>
         <Timeline events={timeline} />
       </SideCard>

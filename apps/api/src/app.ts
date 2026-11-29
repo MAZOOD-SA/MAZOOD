@@ -26,6 +26,7 @@ import { cancellationRoutes } from "./routes/cancellations.ts";
 import { factoryRoutes } from "./routes/factory.ts";
 import { offerRoutes } from "./routes/offers.ts";
 import { executionRoutes } from "./routes/execution.ts";
+import { requestPhotoRoutes } from "./routes/request-photos.ts";
 import { providerRoutes } from "./routes/provider.ts";
 import type { SmsSender } from "./sms.ts";
 import { memoryStorage, type FileStorage } from "./storage.ts";
@@ -132,6 +133,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   providerRoutes(app, ctx, guards);
   offerRoutes(app, ctx, guards);
   executionRoutes(app, ctx, guards);
+  requestPhotoRoutes(app, ctx, guards);
   cancellationRoutes(app, ctx, guards);
   adminRoutes(app, ctx, guards);
   customerAdminRoutes(app, ctx, guards);

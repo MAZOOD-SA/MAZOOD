@@ -171,6 +171,8 @@ describe("صور البدء والانتهاء", () => {
     expect(open.statusCode).toBe(200);
     expect(open.headers["content-type"]).toBe("image/png");
     expect(open.headers["cache-control"]).toContain("no-store");
+    // البيانات الوصفية (فيها موقع) تنشال قبل الحفظ (القرار ٦٢).
+    expect(open.rawPayload.toString("latin1")).not.toContain("Sudair");
 
     // رابط ينتهي بعد ٥ دقايق.
     ctx.clock.advance(6 * 60_000);

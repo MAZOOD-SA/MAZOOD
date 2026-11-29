@@ -11,6 +11,16 @@ export const coreAr = {
   highlightFastest: "أسرع تنفيذ",
   highlightTopRated: "الأعلى تقييمًا",
   overCheapest: "أغلى بـ {amount} من الأرخص",
+
+  photosTitle: "الصور",
+  photoAdd: "أضف صورة",
+  photoUploading: "جاري الرفع",
+  photoOpen: "افتح الصورة",
+  photoClose: "سكّر الصورة",
+  photoRemove: "احذف الصورة {n}",
+  photoHint: "حتى {max} صور تساعد المزوّد يسعّر بدقة. لا تصوّر رقم جوالك أو لوحة المصنع.",
+  photosFailed: "ما ارتفعت {n} من الصور. أضفها من هنا.",
+  photosCount: "{n} صور مع الطلب",
 };
 
 export type CoreKey = keyof typeof coreAr;
@@ -25,4 +35,14 @@ export const coreEn: Record<CoreKey, string> = {
   highlightFastest: "Fastest",
   highlightTopRated: "Top rated",
   overCheapest: "+{amount} vs. lowest",
+
+  photosTitle: "Photos",
+  photoAdd: "Add photo",
+  photoUploading: "Uploading",
+  photoOpen: "Open photo",
+  photoClose: "Close photo",
+  photoRemove: "Remove photo {n}",
+  photoHint: "Up to {max} photos help providers quote accurately. Don't show your phone number or factory sign.",
+  photosFailed: "{n} photo(s) didn't upload. Add them here.",
+  photosCount: "{n} photo(s) attached",
 };

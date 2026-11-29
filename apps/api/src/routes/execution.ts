@@ -26,6 +26,8 @@ import { disputeForParty, feeFor, latestCancellationRequest } from "../cancellat
 import { verifyPhotoLink } from "../files.ts";
 import { idempotent, parse, type Ctx, type Guards } from "../http.ts";
 import { sniffMime } from "../storage.ts";
+import { stripImageMetadata } from "../image-clean.ts";
+import { requestPhotosFor } from "../request-photos.ts";
 import { factoryRequestView } from "./factory.ts";
 import { rejectContactInfo } from "./offers.ts";
 
@@ -85,7 +87,10 @@ export function executionRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     if (!file || file.length === 0) throw new ApiError(400, "file_required");
     const mime = sniffMime(file);
     if (mime !== "image/jpeg" && mime !== "image/png") throw new ApiError(415, "file_type_not_allowed");
-    await addOrderPhoto(db, ctx.storage, user, orderId, stage, { bytes: file, mime }, ORDER_PHOTOS_PER_STAGE, ctx.now());
+    // نفس تنظيف صور الطلب (القرار ٦٢): نشيل موقع GPS وباقي البيانات الوصفية قبل الحفظ.
+    const bytes = stripImageMetadata(file, mime);
+    if (!bytes) throw new ApiError(415, "file_type_not_allowed");
+    await addOrderPhoto(db, ctx.storage, user, orderId, stage, { bytes, mime }, ORDER_PHOTOS_PER_STAGE, ctx.now());
     return reply.status(201).send(await providerJob(user.id, orderId));
   });
 
@@ -185,6 +190,8 @@ export async function providerJobView(ctx: Ctx, userId: string, orderId: string)
       // بدون رقم الجوال (القرار ٣٥): التواصل من غرفة الصفقة.
       factory: { name: factory_name, kind: factory_kind },
       execution: await executionDetails(db, ctx.config.authSecret, orderId, userId, now),
+      // صور الطلب اللي رفعها العميل (القرار ٦٢).
+      photos: await requestPhotosFor(db, ctx.config.authSecret, String(rest.requestId), userId, now),
       cancellationRequest: await latestCancellationRequest(db, orderId),
       // قبل البدء يقدر يعتذر: نبيّن له الرسوم بالضبط قبل ما يضغط (صفر الحين).
       withdrawalFee: j.status === "accepted" ? await feeFor(db, orderId, "provider", "after_accept", now) : null,

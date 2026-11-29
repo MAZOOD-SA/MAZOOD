@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { RequestStatusBadge } from "@/components/domain";
 import { Field } from "@/components/Field";
 import { Fact, PhotoStrip, SideCard, Timeline, useAutoRefresh } from "@/components/flow";
+import { RequestPhotos } from "@/components/request-photos";
 import { IconAlertTriangle, IconCamera, IconCircleCheck, IconHourglass } from "@/components/icons";
 import { DealRoom } from "@/components/deal-room";
 import { Screen, SkeletonList, TwoColumn } from "@/components/layout";
@@ -230,6 +231,7 @@ export default function ProviderJob() {
         {!!job.area && <Fact label={t("areaLabel")} value={job.area} />}
         <Fact label={t("whenLabel")} value={t(job.when === "today" ? "whenToday" : job.when === "tomorrow" ? "whenTomorrow" : "whenThisWeek")} />
         <Fact label={t("detailsLabel")} value={job.details} long />
+        <RequestPhotos photos={job.photos} />
       </SideCard>
       <SideCard title={t("timeline")}>
         <Timeline events={ex.timeline} />

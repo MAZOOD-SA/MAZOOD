@@ -11,6 +11,7 @@ import { View } from "react-native";
 import { CategoryGrid, CategoryTile } from "@/components/domain";
 import { Field } from "@/components/Field";
 import { PartTitle, Screen, SectionTitle } from "@/components/layout";
+import { imageForm, pickImage, PhotoPicker, type PickedImage } from "@/components/request-photos";
 import { AppText, Button, Chips, Notice, OptionTiles } from "@/components/ui";
 import { CATEGORIES, categoryById, type CategoryId } from "@/data/categories";
 import { useStore } from "@/data/store";
@@ -28,7 +29,7 @@ const DEFAULT_AREA = { ar: "المرحلة الثانية", en: "Phase 2" };
 export default function NewRequest() {
   const { t, tl, num } = useI18n();
   const { split } = useLayout();
-  const { createRequest, profileComplete, factory } = useStore();
+  const { createRequest, profileComplete, factory, upload } = useStore();
   // الفرد في بيته: «المنطقة» تصير «الحي»، وما نعبّي له عنوان افتراضي (القرار ٤١).
   const individual = factory.kind === "individual";
   const defaultArea = individual ? "" : tl(DEFAULT_AREA);
@@ -46,6 +47,8 @@ export default function NewRequest() {
   const [when, setWhen] = useState<When>(params.when === "today" || params.when === "this_week" ? params.when : "tomorrow");
   const [errors, setErrors] = useState<{ category?: string; details?: string; area?: string }>({});
   const [busy, setBusy] = useState(false);
+  // الصور تبقى على الجهاز لين ينحفظ الطلب، وبعدها ترتفع واحدة واحدة (القرار ٦٢).
+  const [photos, setPhotos] = useState<PickedImage[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // لو وصلت بيانات الحساب بعد فتح الشاشة (تحديث الصفحة) والعميل فرد: نشيل عنوان المنشأة الافتراضي.
@@ -129,8 +132,20 @@ export default function NewRequest() {
       setBusy(false);
       return;
     }
+    // الصور بعد ما ينحفظ الطلب: لو تعثّرت صورة ما يضيع الطلب، وتفاصيل الطلب تقول كم صورة ما ارتفعت وتسمح بإضافتها.
+    let failed = 0;
+    for (const img of photos) {
+      try {
+        await upload(`/v1/requests/${created.id}/photos`, imageForm(img));
+      } catch {
+        failed++;
+      }
+    }
     // المكافأة الفورية: تفاصيل الطلب تفتح وفيها «وصل طلبك لـ X مزوّد موثّق» (الرقم يعدّ لين يوقف).
-    router.replace({ pathname: "/request/[id]", params: { id: created.id, created: "1", reach: String(created.reach) } });
+    router.replace({
+      pathname: "/request/[id]",
+      params: { id: created.id, created: "1", reach: String(created.reach), ...(failed ? { photosFailed: String(failed) } : {}) },
+    });
   }
 
   // قبل أول طلب لازم تكتمل بيانات الحساب (الخادم يرفض بـ profile_incomplete). نوجّهه بزر واضح بدل نموذج ما ينرسل.
@@ -200,6 +215,16 @@ export default function NewRequest() {
         </AppText>
       )}
       {(containsContactInfo(details) || containsContactInfo(area)) && <Notice icon={IconAlertTriangle} text={t("noContactInRequest")} />}
+
+      <SectionTitle title={t("photosTitle")} />
+      <PhotoPicker
+        items={photos.map((p) => ({ key: p.key, uri: p.uri }))}
+        onAdd={async () => {
+          const img = await pickImage();
+          if (img) setPhotos((list) => [...list, img]);
+        }}
+        onRemove={(key) => setPhotos((list) => list.filter((p) => p.key !== key))}
+      />
 
       {/* ٢. وين. */}
       <PartTitle n={2} title={t("newPartWhere")} />

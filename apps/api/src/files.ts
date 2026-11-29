@@ -42,3 +42,23 @@ export function verifyPhotoLink(secret: string, photoId: string, q: { exp?: stri
   if (!safeEqualHex(q.sig, signPhoto(secret, photoId, exp, q.by))) return null;
   return q.by;
 }
+
+// صور الطلب (القرار ٦٢): نفس الفكرة بالبادئة «rphoto»، عشان رابط صورة طلب ما يصلح لصورة تنفيذ أو مستند.
+// والخادم يعيد الفحص لحظة الفتح: صاحب الطلب، أو مزوّد لسا يشوف الطلب، أو المزوّد المنفّذ.
+function signRequestPhoto(secret: string, photoId: string, exp: number, by: string): string {
+  return createHmac("sha256", secret).update(`rphoto:${photoId}:${exp}:${by}`).digest("hex");
+}
+
+export function signRequestPhotoLink(secret: string, photoId: string, userId: string, now: Date): { path: string; expiresAt: string } {
+  const exp = Math.floor(now.getTime() / 1000) + FILE_LINK_TTL_SECONDS;
+  const sig = signRequestPhoto(secret, photoId, exp, userId);
+  return { path: `/v1/request-photos/${photoId}?exp=${exp}&by=${userId}&sig=${sig}`, expiresAt: new Date(exp * 1000).toISOString() };
+}
+
+export function verifyRequestPhotoLink(secret: string, photoId: string, q: { exp?: string; by?: string; sig?: string }, now: Date): string | null {
+  const exp = Number(q.exp);
+  if (!q.by || !q.sig || !Number.isInteger(exp) || !/^[a-f0-9]{64}$/.test(q.sig)) return null;
+  if (exp < Math.floor(now.getTime() / 1000)) return null;
+  if (!safeEqualHex(q.sig, signRequestPhoto(secret, photoId, exp, q.by))) return null;
+  return q.by;
+}

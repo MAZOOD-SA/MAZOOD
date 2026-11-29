@@ -1,6 +1,7 @@
 // أدوات للاختبارات: تطبيق كامل على PostgreSQL داخل العملية (PGlite) وساعة نتحكم فيها.
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "./app.ts";
+import { memoryStorage, type FileStorage } from "./storage.ts";
 import { loadConfig } from "./config.ts";
 import { createPgliteDb, type Db } from "./db.ts";
 import { migrate } from "./migrate.ts";
@@ -10,6 +11,8 @@ import type { SmsSender } from "./sms.ts";
 export type TestCtx = {
   app: FastifyInstance;
   db: Db;
+  /** التخزين الخاص (في الذاكرة)، عشان الاختبار يتأكد إن الملف انحذف فعلًا. */
+  storage: FileStorage;
   clock: { now: Date; advance(ms: number): void };
   /** آخر رمز «أُرسل» لكل رقم. */
   codes: Map<string, string>;
@@ -39,7 +42,8 @@ export async function createTestCtx(opts: { strictRateLimits?: boolean } = {}): 
     },
   };
   const config = loadConfig({ NODE_ENV: "test" });
-  const app = await buildApp({ db, sms, config, now: () => clock.now, strictRateLimits: opts.strictRateLimits });
+  const storage = memoryStorage();
+  const app = await buildApp({ db, sms, config, storage, now: () => clock.now, strictRateLimits: opts.strictRateLimits });
 
   async function signIn(phone: string, as?: "factory" | "provider") {
     const r1 = await app.inject({ method: "POST", url: "/v1/auth/otp/request", payload: { phone } });
@@ -95,7 +99,7 @@ export async function createTestCtx(opts: { strictRateLimits?: boolean } = {}): 
     return { ...s, factoryId: r.json().factory.id as string };
   }
 
-  return { app, db, clock, codes, signIn, staff, verifiedProvider, factory, close: async () => { await app.close(); await db.close(); } };
+  return { app, db, storage, clock, codes, signIn, staff, verifiedProvider, factory, close: async () => { await app.close(); await db.close(); } };
 }
 
 export const auth = (token: string) => ({ authorization: `Bearer ${token}` });
@@ -130,7 +134,20 @@ export function multipart(fields: Record<string, string>, file?: { bytes: Buffer
 }
 
 export const PDF = Buffer.from("%PDF-1.4\n% مستند تجريبي\n%%EOF");
-export const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+/** مقطع PNG (الطول والنوع والبيانات، وCRC أصفار: الخادم ما يفحص CRC). */
+const pngChunk = (type: string, data: Buffer) => {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length);
+  return Buffer.concat([len, Buffer.from(type, "latin1"), data, Buffer.alloc(4)]);
+};
+/** PNG بهيكل سليم (لازم لتنظيف البيانات الوصفية، القرار ٦٢)، وفيه مقطع نص «Location» عشان نتأكد إنه ينشال. */
+export const PNG = Buffer.concat([
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  pngChunk("IHDR", Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0])),
+  pngChunk("tEXt", Buffer.from("Location\0Sudair 26.1N 45.9E", "latin1")),
+  pngChunk("IDAT", Buffer.from([0x78, 0x9c, 0x63, 0, 0, 0, 1, 0, 1])),
+  pngChunk("IEND", Buffer.alloc(0)),
+]);
 
 /** بيانات مزوّد تجريبية (أرقام بشكل صحيح فقط، مو لشخص حقيقي). */
 export const providerProfile = {

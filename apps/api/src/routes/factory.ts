@@ -1,5 +1,6 @@
 // مسارات المصنع: الحساب والطلبات. كل استعلام مقيّد بمصنع الجلسة.
 import { unreadCount } from "../deal-room.ts";
+import { requestPhotosFor } from "../request-photos.ts";
 import {
   addFactoryMemberBody,
   createRequestBody,
@@ -303,6 +304,8 @@ export async function factoryRequestView(ctx: Ctx, factoryId: string, id: string
     withdrawal,
     dispute: orderId ? await disputeForParty(db, orderId, "factory") : null,
     rating,
+    // صور الطلب (القرار ٦٢) بروابط مؤقتة باسم هذا المستخدم.
+    photos: await requestPhotosFor(db, ctx.config.authSecret, id, viewerId, now),
     // غرفة الصفقة: كم رسالة من المزوّد ما قرأها هذا المستخدم.
     unreadMessages: orderId ? await unreadCount(db, orderId, viewerId) : 0,
   };
