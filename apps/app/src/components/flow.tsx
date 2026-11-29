@@ -2,7 +2,7 @@
 import { layout, motion, radius, spacing } from "@mazood/brand";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, Image, Platform, Pressable, View, type TextStyle } from "react-native";
+import { Animated, Easing, Image, Platform, Pressable, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import type { Inclusions } from "@mazood/shared";
 import { fileUrl } from "@/api/client";
@@ -59,6 +59,37 @@ export function useUiTransition(on: boolean): Animated.Value {
     return () => anim.stop();
   }, [on, reduced, v]);
   return v;
+}
+
+/**
+ * ظهور ناعم لعنصر أول ما ينعرض (docs/plans/core-screens.md، الخطوة ٣): شفافية مع ارتفاع ٨ بكسل،
+ * بمدة motion.fast وتأخير صغير حسب ترتيبه (٤٠ مللي ثانية لكل عنصر) عشان البطاقات تطلع ورا بعض.
+ * مع «تقليل الحركة» يطلع مباشرة بدون أي حركة.
+ */
+export function Appear({ index = 0, children, style }: { index?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const reduced = useReducedMotion();
+  const v = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduced) {
+      v.setValue(1);
+      return;
+    }
+    const anim = Animated.timing(v, {
+      toValue: 1,
+      duration: motion.fast,
+      delay: Math.min(index, 6) * 40,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== "web",
+    });
+    anim.start();
+    return () => anim.stop();
+    // الحركة مرة وحدة عند الظهور بس، مو مع كل تحديث للبيانات.
+  }, []);
+  return (
+    <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>
+      {children}
+    </Animated.View>
+  );
 }
 
 /** قيمة من ٠ إلى ١ خلال مدة حركة المكافأة (من التوكنز). مع «تقليل الحركة» تبدأ من ١. */

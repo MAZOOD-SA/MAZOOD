@@ -136,6 +136,29 @@ export function SectionTitle({ title, action }: { title: string; action?: ReactN
   );
 }
 
+/**
+ * عنوان جزء مرقّم (١، ٢، ٣) بنفس دوائر صفحة الهبوط: يقسم نموذج طويل لأجزاء واضحة بدون صفحات زيادة.
+ * أول استخدام: رفع الطلب (docs/plans/core-screens.md).
+ */
+export function PartTitle({ n, title }: { n: number; title: string }) {
+  const { colors } = useTheme();
+  const { num } = useI18n();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing["2"], marginTop: spacing["2"] }}>
+      <View
+        style={{ width: 28, height: 28, borderRadius: radius.full, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center" }}
+      >
+        <AppText variant="label" weight={700} color="onAccentSoft">
+          {num(n)}
+        </AppText>
+      </View>
+      <AppText variant="h2" accessibilityRole="header">
+        {title}
+      </AppText>
+    </View>
+  );
+}
+
 /** شريط يظهر لما ما نقدر نوصل للخادم: البيانات المعروضة آخر نسخة محفوظة على الجهاز. */
 export function OfflineBanner() {
   const { colors } = useTheme();

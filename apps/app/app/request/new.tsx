@@ -1,28 +1,33 @@
 // رفع طلب جديد. «إرسال الطلب» هو زر accent الوحيد في الشاشة.
 // التحقق من المدخلات هنا للتجربة فقط. في المرحلة ٢ الخادم يتحقق من كل مدخل قبل الحفظ.
 import { spacing } from "@mazood/brand";
-import { IconAlertTriangle, IconPaperclip, IconSend } from "@/components/icons";
+import { IconAlertTriangle, IconSend } from "@/components/icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { ApiClientError } from "@/api/client";
 import { errorKey } from "@/api/mapping";
 import { useEffect, useRef, useState } from "react";
 import { clearDraft, loadDraft, saveDraft } from "@/api/draft";
 import { View } from "react-native";
-import { CategoryTile } from "@/components/domain";
+import { CategoryGrid, CategoryTile } from "@/components/domain";
 import { Field } from "@/components/Field";
-import { Screen, SectionTitle } from "@/components/layout";
+import { PartTitle, Screen, SectionTitle } from "@/components/layout";
 import { AppText, Button, Chips, Notice, OptionTiles } from "@/components/ui";
 import { CATEGORIES, categoryById, type CategoryId } from "@/data/categories";
 import { useStore } from "@/data/store";
 import type { When } from "@/data/types";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useLayout } from "@/lib/layout";
 import { containsContactInfo } from "@mazood/shared";
+
+/** أقل طول للتفاصيل: نفس الشرط اللي في الإرسال، والتلميح يعدّ الباقي وأنت تكتب. */
+const MIN_DETAILS = 10;
 
 const DEFAULT_LOCATION = { ar: "مدينة سدير الصناعية · مصنع 14", en: "Sudair Industrial City · Factory 14" };
 const DEFAULT_AREA = { ar: "المرحلة الثانية", en: "Phase 2" };
 
 export default function NewRequest() {
-  const { t, tl } = useI18n();
+  const { t, tl, num } = useI18n();
+  const { split } = useLayout();
   const { createRequest, profileComplete, factory } = useStore();
   // الفرد في بيته: «المنطقة» تصير «الحي»، وما نعبّي له عنوان افتراضي (القرار ٤١).
   const individual = factory.kind === "individual";
@@ -40,7 +45,6 @@ export default function NewRequest() {
   const [location, setLocation] = useState(params.location ?? defaultLocation);
   const [when, setWhen] = useState<When>(params.when === "today" || params.when === "this_week" ? params.when : "tomorrow");
   const [errors, setErrors] = useState<{ category?: string; details?: string; area?: string }>({});
-  const [attachNote, setAttachNote] = useState(false);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -101,7 +105,7 @@ export default function NewRequest() {
     if (busy) return;
     const next: typeof errors = {};
     if (!category || !typeId) next.category = t("categoryRequired");
-    if (details.trim().length < 10) next.details = t("detailsTooShort");
+    if (details.trim().length < MIN_DETAILS) next.details = t("detailsTooShort");
     if (area.trim().length < 2) next.area = t("areaRequired");
     setErrors(next);
     if (next.category || next.details || next.area || !category || !typeId) return;
@@ -154,21 +158,14 @@ export default function NewRequest() {
           <Button label={t("draftDiscard")} variant="ghost" onPress={discardDraft} />
         </View>
       )}
+      {/* ١. وش تحتاج: القسم، والنوع، والتفاصيل (docs/plans/core-screens.md، الخطوة ١). */}
+      <PartTitle n={1} title={t("newPartWhat")} />
       <SectionTitle title={t("chooseCategory")} />
       {cat ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing["2"] }}>
-          <View style={{ flex: 1 }}>
-            <CategoryTile category={cat} onPress={() => setCategory(null)} />
-          </View>
-        </View>
+        <CategoryTile category={cat} onPress={() => setCategory(null)} />
       ) : (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing["2"] }}>
-          {CATEGORIES.map((c) => (
-            <View key={c.id} style={{ width: "31.5%", flexGrow: 1 }}>
-              <CategoryTile compact category={c} onPress={() => pickCategory(c.id)} />
-            </View>
-          ))}
-        </View>
+        // نفس جدول الأقسام اللي في الرئيسية: عمودين في الجوال وأربعة في الكمبيوتر، بدون قسم يطلع لحاله بعرض الصف.
+        <CategoryGrid categories={CATEGORIES} columns={split ? 4 : 2} onPick={(c) => pickCategory(c.id)} />
       )}
       {errors.category && (
         <AppText variant="bodySm" color="danger">
@@ -196,8 +193,16 @@ export default function NewRequest() {
         maxLength={1000}
         error={errors.details}
       />
+      {/* التلميح يقول كم باقي وأنت تكتب، بدل ما يطلع الخطأ بعد الضغط. */}
+      {!errors.details && details.trim().length > 0 && details.trim().length < MIN_DETAILS && (
+        <AppText variant="caption" color="inkMuted">
+          {t("detailsRemaining", { n: num(MIN_DETAILS - details.trim().length) })}
+        </AppText>
+      )}
       {(containsContactInfo(details) || containsContactInfo(area)) && <Notice icon={IconAlertTriangle} text={t("noContactInRequest")} />}
 
+      {/* ٢. وين. */}
+      <PartTitle n={2} title={t("newPartWhere")} />
       <Field
         label={t(individual ? "areaLabelIndividual" : "areaLabel")}
         value={area}
@@ -216,7 +221,8 @@ export default function NewRequest() {
         {t("locationHint")}
       </AppText>
 
-      <SectionTitle title={t("whenLabel")} />
+      {/* ٣. متى. */}
+      <PartTitle n={3} title={t("newPartWhen")} />
       <Chips<When>
         value={when}
         onChange={setWhen}
@@ -233,13 +239,6 @@ export default function NewRequest() {
         </AppText>
       )}
 
-      <SectionTitle title={t("attachments")} />
-      <Button label={t("addAttachment")} icon={IconPaperclip} variant="secondary" onPress={() => setAttachNote(true)} />
-      {attachNote && (
-        <AppText variant="bodySm" color="inkMuted">
-          {t("attachmentsLater")}
-        </AppText>
-      )}
     </Screen>
   );
 }

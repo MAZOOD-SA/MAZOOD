@@ -7,17 +7,17 @@
 //
 // الكمبيوتر: عمودين (العروض أو التنفيذ في جهة، وبيانات الطلب والخط الزمني في الجهة الثانية)،
 // والعروض جنب بعض حتى ٣ في الصف مع ترتيب بالسعر والتقييم والمدة.
-import { radius, spacing } from "@mazood/brand";
+import { motion, radius, spacing } from "@mazood/brand";
 import { DISPUTE_REASONS, type FactoryUiAction } from "@mazood/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { ApiClientError } from "@/api/client";
 import { errorKey } from "@/api/mapping";
 import type { FactoryOffer, FactoryRequestView } from "@/api/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Field } from "@/components/Field";
-import { CountUp, Fact, InclusionList, PhotoStrip, ProviderLine, SideCard, Stars, Timeline, useAutoRefresh } from "@/components/flow";
+import { Appear, CountUp, Fact, InclusionList, PhotoStrip, ProviderLine, SideCard, Stars, Timeline, useAutoRefresh } from "@/components/flow";
 import { IconAlertTriangle, IconCircleCheck, IconHourglass } from "@/components/icons";
 import { DealRoom } from "@/components/deal-room";
 import { Grid, Screen, SectionTitle, SkeletonList, TwoColumn } from "@/components/layout";
@@ -27,6 +27,8 @@ import { categoryById } from "@/data/categories";
 import { useStore } from "@/data/store";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { StringKey } from "@/i18n/strings";
+import { compareOffers, type OfferComparison, type OfferHighlight } from "@/lib/offer-compare";
+import { useReducedMotion } from "@/lib/motion";
 import { useTheme } from "@/theme/ThemeProvider";
 
 type Sort = "price" | "rating" | "duration";
@@ -77,6 +79,10 @@ export default function RequestDetails() {
     if (sort === "duration") list.sort((a, b) => a.durationHours - b.durationHours || a.price.amountHalalas - b.price.amountHalalas);
     return list;
   }, [view, sort]);
+  // الشارات والفروق تنحسب من كل العروض النشطة، فما تتغيّر مع تغيير الترتيب.
+  const comparison = useMemo(() => compareOffers(offers), [offers]);
+  const anyHighlight = offers.some((o) => comparison[o.id]?.highlights.length);
+  const anyPriceGap = offers.some((o) => (comparison[o.id]?.overCheapestHalalas ?? 0) > 0);
 
   if (!view) {
     return (
@@ -211,14 +217,18 @@ export default function RequestDetails() {
             />
           )}
           <Grid minItemWidth={220} max={3}>
-            {offers.map((o) => (
-              <OfferCompareCard
-                key={o.id}
-                offer={o}
-                selected={status === "awaiting_offers" && chosen?.id === o.id}
-                nominated={nominated?.id === o.id}
-                onSelect={status === "awaiting_offers" ? () => setSelected(o.id) : undefined}
-              />
+            {offers.map((o, i) => (
+              <Appear key={o.id} index={i} style={{ height: "100%" }}>
+                <OfferCompareCard
+                  offer={o}
+                  comparison={comparison[o.id]}
+                  reserveBadgeRow={anyHighlight}
+                  reserveGapRow={anyPriceGap}
+                  selected={status === "awaiting_offers" && chosen?.id === o.id}
+                  nominated={nominated?.id === o.id}
+                  onSelect={status === "awaiting_offers" ? () => setSelected(o.id) : undefined}
+                />
+              </Appear>
             ))}
           </Grid>
           {status === "pending_approval" && view.approval && (
@@ -533,19 +543,58 @@ function StatusText({ view, offers, animate, reachHint }: { view: FactoryRequest
   }
 }
 
-/** بطاقة عرض للمقارنة: تنضغط عشان تختارها، والزر الكهرماني تحت يقبل المختار. */
-function OfferCompareCard({ offer, selected, nominated, onSelect }: { offer: FactoryOffer; selected: boolean; nominated: boolean; onSelect?: () => void }) {
+const HIGHLIGHT_LABEL: Record<OfferHighlight, StringKey> = {
+  cheapest: "highlightCheapest",
+  fastest: "highlightFastest",
+  topRated: "highlightTopRated",
+};
+
+/**
+ * بطاقة عرض للمقارنة: تنضغط عشان تختارها، والزر الكهرماني تحت يقبل المختار.
+ * الترتيب (docs/plans/core-screens.md، الخطوة ٢): الشارات، ثم السعر والفرق عن الأرخص، ثم المدة، ثم المزوّد.
+ * كذا السعر والمدة يجون على نفس الارتفاع في كل البطاقات جنب بعض، والعين تقارن بسرعة.
+ * reserveBadgeRow وreserveGapRow: لو أي بطاقة فيها شارة أو فرق سعر، كل البطاقات تحجز نفس السطر عشان تبقى الأسعار والمدد على خط واحد.
+ */
+function OfferCompareCard({
+  offer,
+  comparison,
+  reserveBadgeRow,
+  reserveGapRow,
+  selected,
+  nominated,
+  onSelect,
+}: {
+  offer: FactoryOffer;
+  comparison?: OfferComparison;
+  reserveBadgeRow: boolean;
+  reserveGapRow: boolean;
+  selected: boolean;
+  nominated: boolean;
+  onSelect?: () => void;
+}) {
   const { t, money, duration, until } = useI18n();
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
+  const highlights = comparison?.highlights ?? [];
+  const over = comparison?.overCheapestHalalas ?? 0;
+  // إطار المختار يتغيّر بانتقال ناعم في الموقع (motion.fast)، ومباشرة مع «تقليل الحركة».
+  const borderTransition =
+    Platform.OS === "web" && !reduced ? ({ transitionProperty: "border-color", transitionDuration: `${motion.fast}ms` } as object) : null;
   return (
     <Card
       onPress={onSelect}
-      style={{ gap: spacing["3"], borderWidth: selected ? 2 : 1, borderColor: selected ? colors.ink : colors.line, height: "100%" }}
+      style={[
+        { gap: spacing["3"], borderWidth: selected ? 2 : 1, borderColor: selected ? colors.ink : colors.line, height: "100%" },
+        borderTransition,
+      ]}
     >
       <Row style={{ alignItems: "flex-start" }}>
-        <View style={{ flex: 1 }}>
-          <ProviderLine provider={offer.provider} />
-        </View>
+        {/* الشارات حقائق رقمية (أرخص، أسرع، أعلى تقييم) بلون هادئ: الكهرماني للزر بس (قاعدة الهوية ٣). */}
+        <Row gap="2" style={{ flex: 1, flexWrap: "wrap", minHeight: reserveBadgeRow ? 24 : undefined }}>
+          {highlights.map((h) => (
+            <Badge key={h} label={t(HIGHLIGHT_LABEL[h])} tone="ok" />
+          ))}
+        </Row>
         {/* دائرة الاختيار (الفكرة من نمط «بطاقات الاختيار» في 21st.dev، بدون نسخ كود): توضّح وش العرض اللي يقبله الزر تحت. */}
         {onSelect && (
           <View
@@ -557,19 +606,26 @@ function OfferCompareCard({ offer, selected, nominated, onSelect }: { offer: Fac
           </View>
         )}
       </Row>
-      <Divider />
       <View>
         <AppText variant="price">{money(offer.price.amountHalalas)}</AppText>
         <AppText variant="caption" color="inkMuted">
           {t("priceExcludesVat")}
         </AppText>
+        {/* الفرق عن الأرخص في سطر لحاله. الأرخص يحجز نفس السطر فاضي، عشان المدة تبقى على خط واحد في كل البطاقات. */}
+        {reserveGapRow && (
+          <AppText variant="caption" weight={600}>
+            {over > 0 ? t("overCheapest", { amount: money(over) }) : "\u00a0"}
+          </AppText>
+        )}
       </View>
-      {/* «يشمل / ما يشمل» تحت السعر مباشرة (فكرة ايكيا، القرار ٥٨). */}
-      <InclusionList inclusions={offer.inclusions} />
       {/* المدة نص واضح مو كبسولة: «١٠ ساعات» لحالها ما تقول وش هي. والكبسولات للحالات بس. */}
       <AppText variant="bodySm" weight={600}>
         {t("doneWithin", { d: duration(offer.durationHours) })}
       </AppText>
+      <Divider />
+      <ProviderLine provider={offer.provider} />
+      {/* «يشمل / ما يشمل» (فكرة ايكيا، القرار ٥٨). */}
+      <InclusionList inclusions={offer.inclusions} />
       {(offer.revised || nominated) && (
         <Row gap="2" style={{ flexWrap: "wrap" }}>
           {offer.revised && <Badge label={t("offerRevised")} tone="muted" />}

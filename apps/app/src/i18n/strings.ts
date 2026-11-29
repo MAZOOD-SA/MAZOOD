@@ -6,6 +6,7 @@ import { flowAr, flowEn } from "./strings-flow";
 import { customerAr, customerEn } from "./strings-customer";
 import { adminAr, adminEn } from "./strings-admin";
 import { landingAr, landingEn } from "./strings-landing";
+import { coreAr, coreEn } from "./strings-core";
 
 const ar = {
   appName: "مزوّد",
@@ -77,9 +78,6 @@ const ar = {
   whenToday: "اليوم",
   whenTomorrow: "بكرة",
   whenThisWeek: "خلال أسبوع",
-  attachments: "المرفقات",
-  addAttachment: "إضافة مرفق",
-  attachmentsLater: "رفع المرفقات يشتغل في المرحلة ٢.",
   submitRequest: "إرسال الطلب",
   requestSent: "وصل طلبك. بنبلغك أول ما يوصل عرض.",
 
@@ -298,6 +296,7 @@ const ar = {
   ...customerAr,
   ...adminAr,
   ...landingAr,
+  ...coreAr,
 };
 
 export type StringKey = keyof typeof ar;
@@ -367,9 +366,6 @@ const en: Record<StringKey, string> = {
   whenToday: "Today",
   whenTomorrow: "Tomorrow",
   whenThisWeek: "Within a week",
-  attachments: "Attachments",
-  addAttachment: "Add attachment",
-  attachmentsLater: "Attachments arrive in phase 2.",
   submitRequest: "Send request",
   requestSent: "Request received. We'll notify you when the first quote arrives.",
 
@@ -581,6 +577,7 @@ const en: Record<StringKey, string> = {
   ...customerEn,
   ...adminEn,
   ...landingEn,
+  ...coreEn,
 };
 
 export const strings = { ar, en };
