@@ -69,6 +69,7 @@
 | brand-identity | github.com/fatihaydost/brand-identity-skill | `af7ba40` | MIT (وخط Instrument Sans في نماذجه برخصة OFL-1.1، مذكور في `THIRD_PARTY_NOTICES.md`) |
 | watch (يشاهد فيديو ويجاوب عنه) | github.com/bradautomates/claude-video | 0.3.2 (`03ceb42`) | MIT. يستخدم وقت الشغل أدوات مثبّتة على الجهاز (ffmpeg، وyt-dlp) وما ننسخها في المستودع |
 | caveman، ultracave | github.com/JuliusBrussee/caveman | 4.2.0 (`b89752f`) | Apache-2.0 (`LICENSE` و`NOTICE` في مجلد كل مهارة) |
+| security-audit | github.com/cloudflare/security-audit-skill | `c1c8a8c` | MIT (© Cloudflare، `LICENSE` في مجلد المهارة) |
 
 **ملاحظة على `brand-identity`:** فيه مكتبة ألوان مقاسة من مواقع شركات حقيقية، وهي للمقارنة بس. الرخصة ما تعطينا أي حق في أسماء هذي الشركات أو شعاراتها أو ألوانها (`TRADEMARKS.md`). وأي خط يقترحه لازم تنفحص رخصته وتنسجل هنا قبل ما نستخدمه.
 
