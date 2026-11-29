@@ -13,6 +13,8 @@ export type TestCtx = {
   db: Db;
   /** التخزين الخاص (في الذاكرة)، عشان الاختبار يتأكد إن الملف انحذف فعلًا. */
   storage: FileStorage;
+  /** الإعدادات (منها سر التوقيع)، عشان الاختبار يصنع رابط موقّع باسم مستخدم معيّن. */
+  config: ReturnType<typeof loadConfig>;
   clock: { now: Date; advance(ms: number): void };
   /** آخر رمز «أُرسل» لكل رقم. */
   codes: Map<string, string>;
@@ -99,7 +101,7 @@ export async function createTestCtx(opts: { strictRateLimits?: boolean } = {}): 
     return { ...s, factoryId: r.json().factory.id as string };
   }
 
-  return { app, db, storage, clock, codes, signIn, staff, verifiedProvider, factory, close: async () => { await app.close(); await db.close(); } };
+  return { app, db, storage, config, clock, codes, signIn, staff, verifiedProvider, factory, close: async () => { await app.close(); await db.close(); } };
 }
 
 export const auth = (token: string) => ({ authorization: `Bearer ${token}` });

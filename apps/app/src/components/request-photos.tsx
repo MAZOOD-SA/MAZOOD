@@ -3,13 +3,16 @@
 //   (صور على الجهاز) وبعده (صور على الخادم ما دام الطلب مفتوح).
 // - RequestPhotos: عرض بس (للمزوّد، وللعميل بعد ما ينقفل الطلب).
 // الصورة تنضغط فتنفتح كاملة في نافذة. والخادم يشيل موقع GPS وباقي البيانات المخفية قبل الحفظ.
+// قبل الرفع تتصغّر الصورة في الجهاز (القرار ٦٣، lib/image-size.ts)، فالرفع أسرع على شبكة الجوال.
 import { radius, spacing } from "@mazood/brand";
 import { REQUEST_PHOTOS_MAX } from "@mazood/shared";
 import * as DocumentPicker from "expo-document-picker";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { useState } from "react";
 import { Image, Modal, Platform, Pressable, View } from "react-native";
 import { fileUrl } from "@/api/client";
 import type { RequestPhoto } from "@/api/types";
+import { fitWithin, PHOTO_JPEG_QUALITY } from "@/lib/image-size";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { IconCamera, IconX } from "./icons";
@@ -20,12 +23,43 @@ export type PickedImage = { key: string; uri: string; name: string; type: string
 
 const THUMB = 88;
 
-/** يفتح اختيار صورة (JPEG أو PNG). null لو المستخدم لغى. */
-export async function pickImage(): Promise<PickedImage | null> {
-  const r = await DocumentPicker.getDocumentAsync({ type: ["image/jpeg", "image/png"], copyToCacheDirectory: true, multiple: false });
-  if (r.canceled || !r.assets?.[0]) return null;
-  const a = r.assets[0];
-  return { key: `${Date.now()}-${a.name}`, uri: a.uri, name: a.name, type: a.mimeType ?? "image/jpeg", file: a.file ?? undefined };
+/**
+ * يصغّر الصورة لو أكبر من الحد (أطول ضلع ١٦٠٠ بكسل، JPEG بجودة ٠٫٨). الصورة الصغيرة ترجع كما هي.
+ * لو فشل التصغير لأي سبب ترجع الأصلية: الرفع أهم من التصغير، والخادم ينظّفها في كل الأحوال.
+ */
+export async function shrinkImage(img: PickedImage): Promise<PickedImage> {
+  try {
+    const probe = await ImageManipulator.manipulate(img.uri).renderAsync();
+    const fit = fitWithin(probe.width, probe.height);
+    if (!fit) return img;
+    const ref = await ImageManipulator.manipulate(img.uri).resize(fit).renderAsync();
+    const saved = await ref.saveAsync({ compress: PHOTO_JPEG_QUALITY, format: SaveFormat.JPEG });
+    const name = img.name.replace(/\.[^.]+$/, "") + ".jpg";
+    // في الموقع النموذج يحتاج ملف (File)، فنحوّل الرابط اللي رجع لملف.
+    const file = Platform.OS === "web" ? new File([await (await fetch(saved.uri)).blob()], name, { type: "image/jpeg" }) : undefined;
+    return { ...img, uri: saved.uri, name, type: "image/jpeg", file };
+  } catch {
+    return img;
+  }
+}
+
+/**
+ * يفتح اختيار صور (JPEG أو PNG، أكثر من وحدة) لين max، ويصغّرها. مصفوفة فاضية لو المستخدم لغى.
+ * onPrepare: ينادى بعد ما يختار المستخدم وقبل التصغير (صورة كبيرة تاخذ ثواني)، عشان الشاشة تبيّن إنها تشتغل.
+ */
+export async function pickImages(max: number, onPrepare?: () => void): Promise<PickedImage[]> {
+  if (max <= 0) return [];
+  const r = await DocumentPicker.getDocumentAsync({ type: ["image/jpeg", "image/png"], copyToCacheDirectory: true, multiple: max > 1 });
+  if (r.canceled || !r.assets?.length) return [];
+  const picked = r.assets.slice(0, max).map((a, i) => ({
+    key: `${Date.now()}-${i}-${a.name}`,
+    uri: a.uri,
+    name: a.name,
+    type: a.mimeType ?? "image/jpeg",
+    file: a.file ?? undefined,
+  }));
+  onPrepare?.();
+  return Promise.all(picked.map(shrinkImage));
 }
 
 /** نموذج الرفع لصورة وحدة: في الموقع الملف نفسه، وفي الجوال رابط الملف على الجهاز. */

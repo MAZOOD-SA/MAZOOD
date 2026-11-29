@@ -7,12 +7,12 @@
 //  - يشوفها: صاحب الطلب، والمزوّد الموثّق اللي يشوف الطلب في قائمته، والمزوّد المنفّذ بعد القبول.
 //    والفحص يتكرر لحظة فتح الرابط، فالمزوّد اللي اعتذر أو طلع الطلب من أقسامه ما يفتحها.
 import { randomUUID } from "node:crypto";
-import { REQUEST_PHOTOS_MAX } from "@mazood/shared";
+import { can, REQUEST_PHOTOS_MAX, type StaffRole } from "@mazood/shared";
 import { audit } from "./audit.ts";
 import type { Db } from "./db.ts";
 import { ApiError } from "./errors.ts";
 import { signRequestPhotoLink } from "./files.ts";
-import { actorOf } from "./http.ts";
+import { actorOf, permissionMap } from "./http.ts";
 import type { SessionUser } from "./auth.ts";
 import type { FileStorage } from "./storage.ts";
 
@@ -84,4 +84,18 @@ export async function requestPhotosFor(db: Db, secret: string, requestId: string
     requestId,
   ]);
   return rows.map((p) => ({ id: p.id, createdAt: new Date(p.created_at).toISOString(), link: signRequestPhotoLink(secret, p.id, viewerUserId, now) }));
+}
+
+/**
+ * موظف الإدارة يشوف صور الطلب وصور التنفيذ بس لما يكون على الطلب بلاغ، وعنده صلاحية disputes.manage (القرار ٦٣).
+ * نفس قاعدة غرفة الصفقة: الإدارة ما تتفرّج على طلبات الناس بدون سبب. والمسار يسجّل كل فتح في سجل الإجراءات.
+ */
+export async function staffMayViewDisputeFiles(db: Db, userId: string, requestId: string): Promise<boolean> {
+  const [st] = await db.query<{ role: StaffRole }>(
+    "SELECT st.role FROM staff st JOIN users u ON u.id = st.user_id AND u.status = 'active' WHERE st.user_id=$1 AND st.active",
+    [userId],
+  );
+  if (!st || !can(st.role, "disputes.manage", await permissionMap(db))) return false;
+  const rows = await db.query("SELECT 1 FROM disputes WHERE request_id=$1 LIMIT 1", [requestId]);
+  return rows.length > 0;
 }

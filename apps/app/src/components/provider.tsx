@@ -3,9 +3,8 @@
 import { spacing } from "@mazood/brand";
 import { containsContactInfo, SETTING_DEFAULTS, type InclusionValue, type Inclusions } from "@mazood/shared";
 import { inclusionItems } from "@/data/inclusions";
-import * as DocumentPicker from "expo-document-picker";
 import { useCallback, useEffect, useState } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import { ApiClientError } from "@/api/client";
 import { errorKey } from "@/api/mapping";
 import type { JobSummary, MyOffer, OpenRequest } from "@/api/types";
@@ -17,7 +16,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { RequestStatusDot } from "./domain";
 import { Field } from "./Field";
 import { Fact, InclusionList, RewardCheck, SideCard } from "./flow";
-import { RequestPhotos } from "./request-photos";
+import { imageForm, pickImages, RequestPhotos } from "./request-photos";
 import { IconAlertTriangle, IconCircleCheck, IconPhoto, IconSend } from "./icons";
 import { AppText, Badge, Button, Card, Chips, Notice, ReadMore, Row } from "./ui";
 
@@ -347,12 +346,10 @@ export function JobCard({ job, newlyAccepted, onPress }: { job: JobSummary; newl
 
 /** يختار صورة من الجهاز ويرفعها لمرحلة معيّنة (البدء أو الانتهاء). يرجّع الرد الجديد أو يرمي الخطأ. */
 export async function pickAndUploadPhoto<T>(upload: (path: string, form: FormData) => Promise<T>, orderId: string, stage: "start" | "delivery"): Promise<T | null> {
-  const r = await DocumentPicker.getDocumentAsync({ type: ["image/jpeg", "image/png"], copyToCacheDirectory: true, multiple: false });
-  if (r.canceled || !r.assets?.[0]) return null;
-  const a = r.assets[0];
-  const form = new FormData();
+  // نفس اختيار صور الطلب: تتصغّر في الجهاز قبل الرفع (القرار ٦٣).
+  const [img] = await pickImages(1);
+  if (!img) return null;
+  const form = imageForm(img);
   form.append("stage", stage);
-  if (Platform.OS === "web" && a.file) form.append("file", a.file);
-  else form.append("file", { uri: a.uri, name: a.name, type: a.mimeType ?? "image/jpeg" } as unknown as Blob);
   return upload(`/v1/provider/jobs/${orderId}/photos`, form);
 }

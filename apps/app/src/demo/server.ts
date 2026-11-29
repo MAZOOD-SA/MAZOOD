@@ -29,6 +29,7 @@ import {
   republishBody,
   requiredDocsFor,
   REQUEST_PHOTOS_MAX,
+  ORDER_PHOTOS_PER_STAGE,
   SETTING_DEFAULTS,
   CHAT_SYSTEM_EVENTS,
   chatClosedReason,
@@ -1168,7 +1169,7 @@ export async function demoUpload<T>(path: string, form: FormData, token: string 
   const user = userFrom(token);
   const o = ownJob(user, m[1]);
   const stage = form.get("stage") === "delivery" ? "delivery" : "start";
-  if (db.photos.filter((p) => p.orderId === o.id && p.stage === stage).length >= 3) fail(409, "photos_limit");
+  if (db.photos.filter((p) => p.orderId === o.id && p.stage === stage).length >= ORDER_PHOTOS_PER_STAGE) fail(409, "photos_limit");
   const file = form.get("file");
   const url = file && typeof file !== "string" && typeof URL !== "undefined" && URL.createObjectURL ? URL.createObjectURL(file) : "";
   db.photos.push({ id: id("ph"), orderId: o.id, stage, url, createdAt: iso(now()) });

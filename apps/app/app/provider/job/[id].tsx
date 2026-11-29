@@ -160,7 +160,7 @@ export default function ProviderJob() {
         </Card>
       )}
 
-      {/* الصور: حتى ٣ لكل مرحلة، في التخزين الخاص وبروابط مؤقتة. */}
+      {/* الصور: حتى ORDER_PHOTOS_PER_STAGE (١٠) لكل مرحلة، في التخزين الخاص وبروابط مؤقتة. */}
       {(status === "accepted" || status === "in_progress" || ex.photos.length > 0) && (
         <Card style={{ gap: spacing["3"] }}>
           <AppText variant="label" color="inkMuted">

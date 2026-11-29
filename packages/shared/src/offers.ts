@@ -46,9 +46,13 @@ export type PriceChangeStatus = (typeof PRICE_CHANGE_STATUSES)[number];
 /** صور التنفيذ: صور البدء وصور الانتهاء، حتى ٣ لكل مرحلة (الإضافة ١٠). */
 export const ORDER_PHOTO_STAGES = ["start", "delivery"] as const;
 export type OrderPhotoStage = (typeof ORDER_PHOTO_STAGES)[number];
-export const ORDER_PHOTOS_PER_STAGE = 3;
-/** صور مع الطلب: الحد الأقصى لكل طلب (القرار ٦٢). */
-export const REQUEST_PHOTOS_MAX = 3;
+/** صور التنفيذ لكل مرحلة (البدء والانتهاء). كانت ٣، وصارت ١٠ بطلب المالك (القرار ٦٣): الصور تتصغّر في الجهاز قبل الرفع. */
+export const ORDER_PHOTOS_PER_STAGE = 10;
+/**
+ * صور مع الطلب: الحد الأقصى لكل طلب. كان ٣ (القرار ٦٢)، وصار ١٠ بطلب المالك (القرار ٦٣).
+ * فيه حد لأن التخزين يتكلّف، ولأن رفع بدون حد يفتح باب إساءة (حساب يعبّي التخزين). و١٠ تكفي أي طلب حقيقي.
+ */
+export const REQUEST_PHOTOS_MAX = 10;
 
 /**
  * «يشمل / ما يشمل» (فكرة ايكيا، docs/plans/ikea-ideas.md المهمة ٥-ب، القرار ٥٨).

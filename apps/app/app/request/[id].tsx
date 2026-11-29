@@ -8,7 +8,7 @@
 // الكمبيوتر: عمودين (العروض أو التنفيذ في جهة، وبيانات الطلب والخط الزمني في الجهة الثانية)،
 // والعروض جنب بعض حتى ٣ في الصف مع ترتيب بالسعر والتقييم والمدة.
 import { motion, radius, spacing } from "@mazood/brand";
-import { DISPUTE_REASONS, type FactoryUiAction } from "@mazood/shared";
+import { DISPUTE_REASONS, REQUEST_PHOTOS_MAX, type FactoryUiAction } from "@mazood/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Platform, View } from "react-native";
@@ -29,7 +29,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import type { StringKey } from "@/i18n/strings";
 import { compareOffers, type OfferComparison, type OfferHighlight } from "@/lib/offer-compare";
 import { useReducedMotion } from "@/lib/motion";
-import { imageForm, photoUri, pickImage, PhotoPicker, RequestPhotos } from "@/components/request-photos";
+import { imageForm, photoUri, pickImages, PhotoPicker, RequestPhotos } from "@/components/request-photos";
 import { useTheme } from "@/theme/ThemeProvider";
 
 type Sort = "price" | "rating" | "duration";
@@ -126,16 +126,19 @@ export default function RequestDetails() {
     setBusy(false);
   }
 
-  /** صورة جديدة للطلب (ما دام مفتوح للعروض). الرد تفاصيل الطلب كاملة بعد الإضافة. */
+  /** صور جديدة للطلب (ما دام مفتوح للعروض)، وحدة ورا الثانية. كل رد فيه تفاصيل الطلب كاملة بعد الإضافة. */
   async function addPhoto() {
-    const img = await pickImage();
-    if (!img) return;
+    const imgs = await pickImages(REQUEST_PHOTOS_MAX - (view?.photos?.length ?? 0), () => setPhotoBusy(true));
+    if (!imgs.length) return setPhotoBusy(false);
     setPhotoBusy(true);
     setPhotoError(null);
-    try {
-      setView(await upload<FactoryRequestView>(`/v1/requests/${id}/photos`, imageForm(img)));
-    } catch (e) {
-      setPhotoError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+    for (const img of imgs) {
+      try {
+        setView(await upload<FactoryRequestView>(`/v1/requests/${id}/photos`, imageForm(img)));
+      } catch (e) {
+        setPhotoError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+        break;
+      }
     }
     setPhotoBusy(false);
   }

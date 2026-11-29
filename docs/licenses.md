@@ -34,6 +34,7 @@
 | @react-native-async-storage/async-storage | 2.2.0 | MIT |
 | expo-secure-store (حفظ الجلسة مشفّرة على الجوال) | 58.0.3 | MIT |
 | expo-document-picker (اختيار ملف المستند) | 58.0.5 | MIT |
+| expo-image-manipulator (تصغير الصور في الجهاز قبل الرفع، القرار ٦٣) | 58.0.16 | MIT |
 
 ## مكتبات الخادم (`apps/api`) والحزمة المشتركة
 

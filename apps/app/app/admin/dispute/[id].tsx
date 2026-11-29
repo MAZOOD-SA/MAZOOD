@@ -5,7 +5,8 @@ import type { ChatView, DisputeReason } from "@mazood/shared";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import type { TimelineEvent } from "@/api/types";
+import type { RequestPhoto, TimelineEvent } from "@/api/types";
+import { RequestPhotos } from "@/components/request-photos";
 import { ActionNotices, ReasonDialog } from "@/components/admin";
 import { Field } from "@/components/Field";
 import { Fact, Timeline } from "@/components/flow";
@@ -36,6 +37,9 @@ type DisputeView = {
   };
   notes: { by: string; body: string; internal: boolean; at: string }[];
   timeline: TimelineEvent[];
+  /** الصور دليل في البلاغ (القرار ٦٣). كل فتح لصورة ينسجل في سجل الإجراءات. */
+  requestPhotos?: RequestPhoto[];
+  executionPhotos?: (RequestPhoto & { stage: "start" | "delivery" })[];
 };
 
 type Decision = "complete" | "cancel" | "resume";
@@ -164,6 +168,28 @@ export default function DisputeScreen() {
                 onPress={() => run(async () => setChat(await authed<ChatView>(`/v1/admin/disputes/${id}/messages`)), "")}
               />
             </>
+          )}
+
+          {/* الصور: من العميل مع الطلب، ومن المزوّد في البدء والانتهاء. ما تطلع الأقسام الفاضية. */}
+          {!!data.requestPhotos?.length && (
+            <>
+              <SectionTitle title={t("disputeRequestPhotos")} />
+              <RequestPhotos photos={data.requestPhotos} />
+            </>
+          )}
+          {(["start", "delivery"] as const).map((stage) => {
+            const list = (data.executionPhotos ?? []).filter((p) => p.stage === stage);
+            return list.length ? (
+              <View key={stage} style={{ gap: spacing["2"] }}>
+                <SectionTitle title={t(stage === "start" ? "disputeStartPhotos" : "disputeDeliveryPhotos")} />
+                <RequestPhotos photos={list} />
+              </View>
+            ) : null;
+          })}
+          {!!(data.requestPhotos?.length || data.executionPhotos?.length) && (
+            <AppText variant="caption" color="inkMuted">
+              {t("disputePhotosLogged")}
+            </AppText>
           )}
 
           <SectionTitle title={t("timelineTitle")} />

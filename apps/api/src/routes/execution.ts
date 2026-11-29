@@ -27,7 +27,8 @@ import { verifyPhotoLink } from "../files.ts";
 import { idempotent, parse, type Ctx, type Guards } from "../http.ts";
 import { sniffMime } from "../storage.ts";
 import { stripImageMetadata } from "../image-clean.ts";
-import { requestPhotosFor } from "../request-photos.ts";
+import { requestPhotosFor, staffMayViewDisputeFiles } from "../request-photos.ts";
+import { audit } from "../audit.ts";
 import { factoryRequestView } from "./factory.ts";
 import { rejectContactInfo } from "./offers.ts";
 
@@ -151,7 +152,13 @@ export function executionRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       "SELECT storage_key, mime_type, order_id FROM order_photos WHERE id=$1",
       [id],
     );
-    if (!row || !(await canViewOrder(db, by, row.order_id))) throw new ApiError(403, "link_invalid_or_expired");
+    if (!row) throw new ApiError(403, "link_invalid_or_expired");
+    if (!(await canViewOrder(db, by, row.order_id))) {
+      // موظف الإدارة: بس لطلب عليه بلاغ، وكل فتح ينكتب في السجل (القرار ٦٣).
+      const [o] = await db.query<{ request_id: string }>("SELECT request_id FROM orders WHERE id=$1", [row.order_id]);
+      if (!o || !(await staffMayViewDisputeFiles(db, by, o.request_id))) throw new ApiError(403, "link_invalid_or_expired");
+      await audit(db, { id: by, role: "staff" }, "dispute.order_photo_viewed", { type: "request", id: o.request_id }, { photoId: id });
+    }
     const bytes = await ctx.storage.get(row.storage_key);
     if (!bytes) throw new ApiError(404, "not_found");
     return reply

@@ -14,13 +14,17 @@ export const coreAr = {
 
   photosTitle: "الصور",
   photoAdd: "أضف صورة",
-  photoUploading: "جاري الرفع",
+  photoUploading: "جاري التجهيز",
   photoOpen: "افتح الصورة",
   photoClose: "سكّر الصورة",
   photoRemove: "احذف الصورة {n}",
   photoHint: "حتى {max} صور تساعد المزوّد يسعّر بدقة. لا تصوّر رقم جوالك أو لوحة المصنع.",
   photosFailed: "ما ارتفعت {n} من الصور. أضفها من هنا.",
   photosCount: "{n} صور مع الطلب",
+  disputeRequestPhotos: "صور العميل مع الطلب",
+  disputeStartPhotos: "صور المزوّد قبل البدء",
+  disputeDeliveryPhotos: "صور المزوّد بعد التنفيذ",
+  disputePhotosLogged: "كل فتح لصورة ينسجل في سجل الإجراءات.",
 };
 
 export type CoreKey = keyof typeof coreAr;
@@ -38,11 +42,15 @@ export const coreEn: Record<CoreKey, string> = {
 
   photosTitle: "Photos",
   photoAdd: "Add photo",
-  photoUploading: "Uploading",
+  photoUploading: "Preparing",
   photoOpen: "Open photo",
   photoClose: "Close photo",
   photoRemove: "Remove photo {n}",
   photoHint: "Up to {max} photos help providers quote accurately. Don't show your phone number or factory sign.",
   photosFailed: "{n} photo(s) didn't upload. Add them here.",
   photosCount: "{n} photo(s) attached",
+  disputeRequestPhotos: "Customer photos with the request",
+  disputeStartPhotos: "Provider photos before starting",
+  disputeDeliveryPhotos: "Provider photos after the job",
+  disputePhotosLogged: "Every photo opened is recorded in the audit log.",
 };

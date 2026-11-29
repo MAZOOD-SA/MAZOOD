@@ -11,14 +11,14 @@ import { View } from "react-native";
 import { CategoryGrid, CategoryTile } from "@/components/domain";
 import { Field } from "@/components/Field";
 import { PartTitle, Screen, SectionTitle } from "@/components/layout";
-import { imageForm, pickImage, PhotoPicker, type PickedImage } from "@/components/request-photos";
+import { imageForm, pickImages, PhotoPicker, type PickedImage } from "@/components/request-photos";
 import { AppText, Button, Chips, Notice, OptionTiles } from "@/components/ui";
 import { CATEGORIES, categoryById, type CategoryId } from "@/data/categories";
 import { useStore } from "@/data/store";
 import type { When } from "@/data/types";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useLayout } from "@/lib/layout";
-import { containsContactInfo } from "@mazood/shared";
+import { containsContactInfo, REQUEST_PHOTOS_MAX } from "@mazood/shared";
 
 /** أقل طول للتفاصيل: نفس الشرط اللي في الإرسال، والتلميح يعدّ الباقي وأنت تكتب. */
 const MIN_DETAILS = 10;
@@ -49,6 +49,7 @@ export default function NewRequest() {
   const [busy, setBusy] = useState(false);
   // الصور تبقى على الجهاز لين ينحفظ الطلب، وبعدها ترتفع واحدة واحدة (القرار ٦٢).
   const [photos, setPhotos] = useState<PickedImage[]>([]);
+  const [preparing, setPreparing] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // لو وصلت بيانات الحساب بعد فتح الشاشة (تحديث الصفحة) والعميل فرد: نشيل عنوان المنشأة الافتراضي.
@@ -165,7 +166,7 @@ export default function NewRequest() {
     <Screen
       title={t("newRequestTitle")}
       back
-      footer={<Button label={t("submitRequest")} icon={IconSend} variant="accent" size="lg" full onPress={submit} disabled={busy} />}
+      footer={<Button label={t("submitRequest")} icon={IconSend} variant="accent" size="lg" full onPress={submit} disabled={busy || preparing} />}
     >
       {restored && (
         <View style={{ gap: spacing["2"] }}>
@@ -220,9 +221,11 @@ export default function NewRequest() {
       <PhotoPicker
         items={photos.map((p) => ({ key: p.key, uri: p.uri }))}
         onAdd={async () => {
-          const img = await pickImage();
-          if (img) setPhotos((list) => [...list, img]);
+          const imgs = await pickImages(REQUEST_PHOTOS_MAX - photos.length, () => setPreparing(true));
+          setPreparing(false);
+          if (imgs.length) setPhotos((list) => [...list, ...imgs].slice(0, REQUEST_PHOTOS_MAX));
         }}
+        busy={preparing}
         onRemove={(key) => setPhotos((list) => list.filter((p) => p.key !== key))}
       />
 

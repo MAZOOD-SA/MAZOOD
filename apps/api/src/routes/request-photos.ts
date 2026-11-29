@@ -7,7 +7,8 @@ import { verifyRequestPhotoLink } from "../files.ts";
 import type { Ctx, Guards } from "../http.ts";
 import { stripImageMetadata } from "../image-clean.ts";
 import { requireActiveProvider } from "../provider-access.ts";
-import { addRequestPhoto, removeRequestPhoto } from "../request-photos.ts";
+import { addRequestPhoto, removeRequestPhoto, staffMayViewDisputeFiles } from "../request-photos.ts";
+import { audit } from "../audit.ts";
 import { getSettings } from "../settings.ts";
 import { sniffMime } from "../storage.ts";
 import { uuidParam } from "./execution.ts";
@@ -90,7 +91,12 @@ export function requestPhotoRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       "SELECT storage_key, mime_type, request_id FROM request_photos WHERE id=$1",
       [id],
     );
-    if (!row || !(await canViewRequestPhotos(db, by, row.request_id, now))) throw new ApiError(403, "link_invalid_or_expired");
+    if (!row) throw new ApiError(403, "link_invalid_or_expired");
+    if (!(await canViewRequestPhotos(db, by, row.request_id, now))) {
+      // موظف الإدارة: بس لطلب عليه بلاغ، وكل فتح ينكتب في السجل (القرار ٦٣).
+      if (!(await staffMayViewDisputeFiles(db, by, row.request_id))) throw new ApiError(403, "link_invalid_or_expired");
+      await audit(db, { id: by, role: "staff" }, "dispute.request_photo_viewed", { type: "request", id: row.request_id }, { photoId: id });
+    }
     const bytes = await ctx.storage.get(row.storage_key);
     if (!bytes) throw new ApiError(404, "not_found");
     return reply

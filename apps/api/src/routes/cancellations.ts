@@ -7,6 +7,8 @@
 //
 // النصوص اللي يكتبها المستخدم توصل للطرف الثاني أو لخدمة العملاء: ممنوع فيها أرقام أو روابط (التواصل داخل المنصة).
 import { events, requestOfOrder } from "../events.ts";
+import { executionDetails } from "../execution.ts";
+import { requestPhotosFor } from "../request-photos.ts";
 import {
   cancelRequestBody,
   cancelResponseBody,
@@ -185,7 +187,7 @@ export function cancellationRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
 
   // تفاصيل البلاغ لخدمة العملاء: كل الملاحظات (منها الداخلية)، وطلب الإلغاء المرتبط، والخط الزمني للطلب.
   app.get("/v1/admin/disputes/:id", async (req) => {
-    await g.requireStaff(req, "disputes.manage");
+    const staff = await g.requireStaff(req, "disputes.manage");
     const id = uuidParam(req, "id");
     const [d] = await db.query<Record<string, unknown> & { request_id: string; order_id: string; cancellation_id: string | null }>(
       `SELECT d.id, d.number::int AS number, d.request_id, d.order_id, d.cancellation_id, d.reason, d.details, d.opened_by_role,
@@ -229,6 +231,9 @@ export function cancellationRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       cancellation,
       notes,
       timeline,
+      // الصور دليل في البلاغ (القرار ٦٣): صور الطلب من العميل، وصور البدء والانتهاء من المزوّد. روابط مؤقتة باسم الموظف، وكل فتح ينسجل.
+      requestPhotos: await requestPhotosFor(db, ctx.config.authSecret, d.request_id, staff.id, ctx.now()),
+      executionPhotos: (await executionDetails(db, ctx.config.authSecret, d.order_id, staff.id, ctx.now())).photos,
     };
   });
 

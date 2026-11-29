@@ -1,5 +1,6 @@
 // صور مع الطلب (القرار ٦٢): الرفع، والحد، والقفل بعد القبول، ومين يشوف، وتنظيف الموقع.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { REQUEST_PHOTOS_MAX } from "@mazood/shared";
 import { auth, createTestCtx, multipart, PDF, PNG, validRequest, type TestCtx } from "./test-helpers.ts";
 
 let ctx: TestCtx;
@@ -7,6 +8,8 @@ let factory: { token: string };
 let otherFactory: { token: string };
 let p: { token: string; userId: string };
 let cleaner: { token: string };
+let support: { token: string; userId: string };
+let verifier: { token: string; userId: string };
 
 const call = (method: "GET" | "POST", url: string, token: string, payload?: object) =>
   ctx.app.inject({ method, url, headers: auth(token), ...(payload ? { payload } : {}) });
@@ -24,6 +27,8 @@ beforeAll(async () => {
   otherFactory = await ctx.factory("0526000002");
   p = await ctx.verifiedProvider("0566000001");
   cleaner = await ctx.verifiedProvider("0566000002", ["cleaning"]);
+  support = await ctx.staff("0506600001", "support");
+  verifier = await ctx.staff("0506600002", "verification");
 });
 afterAll(async () => {
   await ctx.close();
@@ -72,11 +77,11 @@ describe("صور الطلب", () => {
     expect((await call("POST", `/v1/requests/${id}/photos/${photoId}/remove`, otherFactory.token)).statusCode).toBe(404);
   });
 
-  it("صورة بس (PDF ينرفض، وPNG مكسور ينرفض)، وحتى ٣ صور", async () => {
+  it("صورة بس (PDF ينرفض، وPNG مكسور ينرفض)، وحتى الحد (REQUEST_PHOTOS_MAX)", async () => {
     const id = await newRequest();
     expect((await upload(id, PDF)).statusCode).toBe(415);
     expect((await upload(id, PNG.subarray(0, 20))).statusCode).toBe(415);
-    for (let i = 0; i < 3; i++) expect((await upload(id)).statusCode).toBe(201);
+    for (let i = 0; i < REQUEST_PHOTOS_MAX; i++) expect((await upload(id)).statusCode).toBe(201);
     const fourth = await upload(id);
     expect(fourth.statusCode).toBe(409);
     expect(fourth.json().error.code).toBe("photos_limit");
@@ -110,5 +115,34 @@ describe("صور الطلب", () => {
     const job = (await call("GET", `/v1/provider/jobs/${acc.json().order.id}`, p.token)).json().job;
     expect(job.photos).toHaveLength(1);
     expect((await ctx.app.inject({ method: "GET", url: job.photos[0].link.path })).statusCode).toBe(200);
+  });
+
+  it("الإدارة: صور الطلب والتنفيذ تطلع في البلاغ بس، لموظف عنده صلاحية البلاغات، وكل فتح ينسجل", async () => {
+    const id = await newRequest();
+    await upload(id);
+    const offerId = (await call("POST", `/v1/provider/requests/${id}/offers`, p.token, { priceHalalas: 70_000, durationHours: 3 })).json().offer.id as string;
+    const orderId = (await call("POST", `/v1/requests/${id}/offers/${offerId}/accept`, factory.token)).json().order.id as string;
+    // رابط موقّع باسم موظف الدعم قبل البلاغ: ما يفتح.
+    const { signRequestPhotoLink } = await import("./files.ts");
+    const [{ id: photoId }] = await ctx.db.query<{ id: string }>("SELECT id FROM request_photos WHERE request_id=$1", [id]);
+    const early = signRequestPhotoLink(ctx.config.authSecret, photoId, support.userId, ctx.clock.now);
+    expect((await ctx.app.inject({ method: "GET", url: early.path })).statusCode).toBe(403);
+
+    await call("POST", `/v1/provider/jobs/${orderId}/start`, p.token);
+    await call("POST", `/v1/provider/jobs/${orderId}/deliver`, p.token);
+    expect((await call("POST", `/v1/requests/${id}/dispute`, factory.token, { reason: "quality", details: "الشغل ما طابق الصور" })).statusCode).toBe(201);
+    const [{ id: disputeId }] = await ctx.db.query<{ id: string }>("SELECT id FROM disputes WHERE request_id=$1", [id]);
+
+    const detail = (await call("GET", `/v1/admin/disputes/${disputeId}`, support.token)).json();
+    expect(detail.requestPhotos).toHaveLength(1);
+    expect(Array.isArray(detail.executionPhotos)).toBe(true);
+    expect((await ctx.app.inject({ method: "GET", url: detail.requestPhotos[0].link.path })).statusCode).toBe(200);
+    const log = await ctx.db.query<{ action: string }>("SELECT action FROM audit_log WHERE entity='request' AND entity_id=$1", [id]);
+    expect(log.map((r) => r.action)).toContain("dispute.request_photo_viewed");
+
+    // موظف التوثيق ما عنده صلاحية البلاغات: ما يشوف البلاغ ولا يفتح الصورة.
+    expect((await call("GET", `/v1/admin/disputes/${disputeId}`, verifier.token)).statusCode).toBe(403);
+    const other = signRequestPhotoLink(ctx.config.authSecret, photoId, verifier.userId, ctx.clock.now);
+    expect((await ctx.app.inject({ method: "GET", url: other.path })).statusCode).toBe(403);
   });
 });

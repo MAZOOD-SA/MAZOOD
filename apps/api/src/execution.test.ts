@@ -1,5 +1,6 @@
 // التنفيذ (المرحلة ٤، الخطوة ٧): بدأت، والصور، وتم التنفيذ، وتأكيد الاستلام، والتأكيد التلقائي، وتعديل السعر.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ORDER_PHOTOS_PER_STAGE } from "@mazood/shared";
 import { runScheduledJobs } from "./jobs.ts";
 import { auth, createTestCtx, multipart, PDF, PNG, validRequest, type TestCtx } from "./test-helpers.ts";
 
@@ -184,11 +185,11 @@ describe("صور البدء والانتهاء", () => {
     expect((await ctx.app.inject({ method: "GET", url: forged })).statusCode).toBe(403);
   });
 
-  it("صورة بس (PDF ينرفض)، وحتى ٣ لكل مرحلة، وصور الانتهاء أثناء التنفيذ بس", async () => {
+  it("صورة بس (PDF ينرفض)، وحتى الحد لكل مرحلة، وصور الانتهاء أثناء التنفيذ بس", async () => {
     const { orderId } = await acceptedJob();
     expect((await uploadPhoto(orderId, "start", PDF)).statusCode).toBe(415);
     expect((await uploadPhoto(orderId, "delivery")).json().error.code).toBe("photo_not_allowed");
-    for (let i = 0; i < 3; i++) expect((await uploadPhoto(orderId, "start")).statusCode).toBe(201);
+    for (let i = 0; i < ORDER_PHOTOS_PER_STAGE; i++) expect((await uploadPhoto(orderId, "start")).statusCode).toBe(201);
     expect((await uploadPhoto(orderId, "start")).json().error.code).toBe("photos_limit");
     await call("POST", `/v1/provider/jobs/${orderId}/start`, p.token);
     expect((await uploadPhoto(orderId, "delivery")).statusCode).toBe(201);
