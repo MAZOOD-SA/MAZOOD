@@ -3,7 +3,7 @@
 // المسموح: ملفات brand/ (هي المصدر) والملف المولّد منها.
 // التشغيل: pnpm check:colors
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const SCAN = ["apps", "packages"];
@@ -22,7 +22,8 @@ function walk(dir) {
       if (!SKIP_DIRS.has(name)) walk(full);
       continue;
     }
-    const rel = relative(root, full);
+    // نوحّد الفواصل على «/» عشان المقارنة تشتغل على Windows (اللي يكتب «\»).
+    const rel = relative(root, full).split(sep).join("/");
     if (!EXT.test(name) || ALLOWED_FILES.has(rel) || ALLOWED_DIRS.some((d) => rel.startsWith(d))) continue;
     readFileSync(full, "utf8")
       .split("\n")

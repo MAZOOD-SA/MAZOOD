@@ -13,5 +13,9 @@ export default defineConfig({
   test: {
     include: ["packages/**/*.test.{mjs,ts}", "apps/app/src/**/*.test.ts", "apps/api/src/**/*.test.ts"],
     exclude: ["**/node_modules/**"],
+    // اختبارات الـ API تشغّل قاعدة PGlite وتطبّق كل الـ migrations، وهذا يطوّل لما تشتغل
+    // ملفات كثيرة مع بعض على جهاز عادي (خصوصًا Windows). المهلة الافتراضية ٥ ثواني ما تكفي.
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
   },
 });
