@@ -1,0 +1,4 @@
+# commits ترتيب بس (بدون تغيير في المنطق). git blame يتخطّاها:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# ترتيب الكود كله بـ Prettier (القرار ٦٣، 29 نوفمبر 2026)
+51fe0377091c706c1a8a43b7af96cdb16eb21a0c
