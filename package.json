@@ -10,7 +10,7 @@
     "tokens": "node packages/brand/scripts/build-tokens.mjs",
     "check:colors": "node scripts/check-no-hex-colors.mjs",
     "typecheck": "pnpm --filter @mazood/app typecheck && pnpm --filter @mazood/api typecheck",
-    "test": "pnpm tokens && pnpm check:colors && pnpm typecheck && vitest run",
+    "test": "pnpm tokens && pnpm check:colors && pnpm format:check && pnpm typecheck && vitest run",
     "web": "pnpm --filter @mazood/app web",
     "start": "pnpm --filter @mazood/app start",
     "build:web": "pnpm --filter @mazood/app build:web",
@@ -19,10 +19,13 @@
     "map": "bash scripts/code-map.sh",
     "api:add-staff": "pnpm --filter @mazood/api add-staff",
     "api:set-setting": "pnpm --filter @mazood/api set-setting",
-    "screens": "node scripts/screens.mjs"
+    "screens": "node scripts/screens.mjs",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,cjs}\""
   },
   "devDependencies": {
-    "vitest": "^3.2.4",
-    "typescript": "~5.9.2"
+    "prettier": "3.6.2",
+    "typescript": "~5.9.2",
+    "vitest": "^3.2.4"
   }
 }

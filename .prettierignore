@@ -1,0 +1,16 @@
+# ملفات ما نرتّبها: مكتبات، ومخرجات بناء، وملفات تنبني تلقائيًا، والمستندات (مكتوبة باليد).
+node_modules
+dist
+web-build
+.expo
+coverage
+graphify-out
+pnpm-lock.yaml
+packages/brand/src/tokens.generated.ts
+brand/
+.claude/
+*.md
+*.json
+*.sql
+*.html
+*.css
