@@ -49,6 +49,7 @@
 | pg (اتصال PostgreSQL) | 8.23.1 | MIT |
 | zod (التحقق من المدخلات) | 3.25.76 | MIT |
 | @electric-sql/pglite (PostgreSQL داخل العملية، للاختبارات والتطوير) | 0.3.16 | Apache-2.0 |
+| @anthropic-ai/sdk (الاتصال بـ Claude للوكلاء، القرار ٦٥) | 1.14.0 | Apache-2.0 |
 
 ## أدوات التطوير (ما تدخل في المنتج)
 

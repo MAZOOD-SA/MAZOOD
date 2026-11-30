@@ -6,6 +6,7 @@ import { z } from "zod";
 import { cancellationPolicySchema, DEFAULT_CANCELLATION_POLICY, upgradeCancellationPolicy } from "./cancellation.ts";
 import { commitmentSettingsSchema, DEFAULT_COMMITMENT_SETTINGS } from "./commitment.ts";
 import { rolePermissionsSchema } from "./staff.ts";
+import { aiSettingsSchema, DEFAULT_AI_SETTINGS } from "./ai.ts";
 
 const hours = (max: number) => z.number().int().min(1).max(max);
 
@@ -44,6 +45,8 @@ export const SETTINGS_SCHEMA = z
      * فاضي = الجدول الافتراضي في staff.ts. المالك عنده كل شي دائمًا، والمقفولة ما تتغيّر (resolvePermissions).
      */
     rolePermissions: rolePermissionsSchema,
+    /** الوكلاء: تشغيل وإيقاف، والحد الشهري للتكلفة بالهللة (القرار ٦٤). الحد للمالك بس. */
+    ai: aiSettingsSchema,
   })
   .strict();
 
@@ -63,4 +66,5 @@ export const SETTING_DEFAULTS: Settings = {
   individualRequiresVerifiedIdentity: false,
   market: DEFAULT_MARKET_SETTINGS,
   rolePermissions: {},
+  ai: DEFAULT_AI_SETTINGS,
 };

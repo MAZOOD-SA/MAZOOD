@@ -80,6 +80,22 @@ pnpm api:set-setting -- commitment '{"enabled":true,"windowMonths":12,"minOrders
 
 كل تعديل ينكتب في سجل الإجراءات. (الأمر يشتغل على قاعدة البيانات اللي في `DATABASE_URL` أو `PGLITE_DIR`. القاعدة اللي في الذاكرة تنمسح مع كل تشغيل.) وتعديلها من لوحة الإدارة يجي في المرحلة ٦.
 
+### الوكلاء (الذكاء الاصطناعي)
+
+الوكلاء مقفولين افتراضيًا (`AI_PROVIDER=none`)، والمنصة تشتغل يدوي. لتشغيلهم: `AI_PROVIDER=anthropic` و`ANTHROPIC_API_KEY` (من حساب الشركة) في `apps/api/.env`. الشرح في `docs/architecture.md` (قسم «الوكلاء»).
+
+لقياس دقة وكيل الطلب على الـ ١٠٠ طلب في `apps/api/src/agents/evals/` (يتكلّف أقل من ريال، فما يدخل في `pnpm test`):
+
+```bash
+pnpm api:eval
+```
+
+الحد الشهري للتكلفة (بالهللة، المالك بس):
+
+```bash
+pnpm api:set-setting -- ai '{"enabled":true,"monthlyCapHalalas":30000}'
+```
+
 ## خريطة الكود (Graphify)
 
 لتقليل وقت البحث في الكود (ولتقليل استهلاك التوكن مع Claude Code): ثبّت Graphify مرة وحدة (`pipx install graphifyy==0.9.115`)، وبعدها:

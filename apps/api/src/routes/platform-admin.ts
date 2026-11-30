@@ -111,6 +111,8 @@ export function platformAdminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     }
     // رسوم الإلغاء قرار فلوس مثل العمولة: المالك بس يغيّرها (طلب المالك، 23 نوفمبر 2026، القرار ٥٩).
     if (key === "cancellation" && !can(u.staffRole, "settings.commission", u.perms)) throw new ApiError(403, "owner_only");
+    // الحد الشهري لتكلفة الوكلاء قرار فلوس كمان: المالك بس (القرار ٦٤).
+    if (key === "ai" && !can(u.staffRole, "settings.commission", u.perms)) throw new ApiError(403, "owner_only");
     const settings = await setSetting(db, actorOf(u), key, parsed.data as never);
     const { rolePermissions: _hidden, ...editable } = settings;
     return { settings: editable };

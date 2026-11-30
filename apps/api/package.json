@@ -9,9 +9,11 @@
     "migrate": "node --env-file-if-exists=.env --experimental-strip-types src/migrate-cli.ts",
     "typecheck": "tsc --noEmit",
     "add-staff": "node --env-file-if-exists=.env --experimental-strip-types src/staff-cli.ts",
-    "set-setting": "node --env-file-if-exists=.env --experimental-strip-types src/settings-cli.ts"
+    "set-setting": "node --env-file-if-exists=.env --experimental-strip-types src/settings-cli.ts",
+    "eval": "node --env-file-if-exists=.env --experimental-strip-types src/agents/evals/eval-cli.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.0.1",
     "@fastify/multipart": "^9.4.0",
