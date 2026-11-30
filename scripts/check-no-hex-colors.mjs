@@ -22,7 +22,8 @@ function walk(dir) {
       if (!SKIP_DIRS.has(name)) walk(full);
       continue;
     }
-    const rel = relative(root, full);
+    // على Windows المسار يطلع بـ \، والاستثناءات مكتوبة بـ /، فنوحّدها.
+    const rel = relative(root, full).replaceAll("\\", "/");
     if (!EXT.test(name) || ALLOWED_FILES.has(rel) || ALLOWED_DIRS.some((d) => rel.startsWith(d))) continue;
     readFileSync(full, "utf8")
       .split("\n")

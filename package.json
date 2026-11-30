@@ -19,6 +19,7 @@
     "map": "bash scripts/code-map.sh",
     "api:add-staff": "pnpm --filter @mazood/api add-staff",
     "api:set-setting": "pnpm --filter @mazood/api set-setting",
+    "api:eval": "pnpm --filter @mazood/api eval",
     "screens": "node scripts/screens.mjs",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,cjs}\""

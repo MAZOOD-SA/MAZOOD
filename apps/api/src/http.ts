@@ -11,6 +11,7 @@ import { ApiError } from "./errors.ts";
 import { getSettings } from "./settings.ts";
 import type { SmsSender } from "./sms.ts";
 import type { FileStorage } from "./storage.ts";
+import type { ModelProvider } from "./agents/model.ts";
 
 export type Ctx = {
   db: Db;
@@ -20,6 +21,8 @@ export type Ctx = {
   box: CryptoBox;
   now: () => Date;
   strictRateLimits: boolean;
+  /** خدمة الذكاء الاصطناعي للوكلاء (agents/). null = مقفولة، والمنصة تشتغل يدوي. */
+  ai: ModelProvider | null;
 };
 
 declare module "fastify" {

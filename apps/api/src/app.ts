@@ -28,6 +28,8 @@ import { offerRoutes } from "./routes/offers.ts";
 import { executionRoutes } from "./routes/execution.ts";
 import { requestPhotoRoutes } from "./routes/request-photos.ts";
 import { providerRoutes } from "./routes/provider.ts";
+import { providerFromConfig } from "./agents/index.ts";
+import type { ModelProvider } from "./agents/model.ts";
 import type { SmsSender } from "./sms.ts";
 import { memoryStorage, type FileStorage } from "./storage.ts";
 
@@ -39,6 +41,8 @@ export type AppDeps = {
   now?: () => Date;
   /** في الاختبارات نرفع حدود الـ IP عشان ما تتداخل، وعندنا اختبار مخصص يشغّلها. */
   strictRateLimits?: boolean;
+  /** خدمة الوكلاء. الاختبارات تعطي نموذج وهمي. بدونها: من الإعدادات (AI_PROVIDER). */
+  ai?: ModelProvider | null;
 };
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -53,6 +57,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     box: createCryptoBox(config.dataEncryptionKey),
     now: deps.now ?? (() => new Date()),
     strictRateLimits: deps.strictRateLimits ?? config.env !== "test",
+    ai: deps.ai !== undefined ? deps.ai : providerFromConfig(config),
   };
 
   const app = Fastify({

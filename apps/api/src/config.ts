@@ -18,6 +18,10 @@ const schema = z.object({
   PUSH_PROVIDER: z.enum(["expo", "none"]).default("none"),
   /** اختياري: رمز وصول Expo لو فعّلنا «Enhanced Security for Push» في حساب Expo. سرّي. */
   EXPO_ACCESS_TOKEN: z.string().optional(),
+  /** خدمة الذكاء الاصطناعي للوكلاء (القرار ٦٤). none = الوكلاء مقفولين والمنصة تشتغل يدوي. */
+  AI_PROVIDER: z.enum(["anthropic", "none"]).default("none"),
+  /** مفتاح Claude API باسم الشركة. سرّي، وفي الخادم بس. */
+  ANTHROPIC_API_KEY: z.string().optional(),
 });
 
 export type Config = {
@@ -35,6 +39,8 @@ export type Config = {
   storageDir?: string;
   pushProvider: "expo" | "none";
   expoAccessToken?: string;
+  aiProvider: "anthropic" | "none";
+  anthropicApiKey?: string;
 };
 
 const DEV_SECRET = "dev-only-secret-do-not-use-in-production-0000";
@@ -53,6 +59,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   if (prod && e.DATA_ENCRYPTION_KEY && e.DATA_ENCRYPTION_KEY === e.AUTH_SECRET) problems.push("DATA_ENCRYPTION_KEY لازم يختلف عن AUTH_SECRET");
   if (prod && !e.STORAGE_DIR) problems.push("STORAGE_DIR مطلوب في الإنتاج (مكان حفظ المستندات)");
   if (e.AUTH_SECRET && e.AUTH_SECRET.length < 32) problems.push("AUTH_SECRET أقصر من ٣٢ حرف");
+  if (e.AI_PROVIDER === "anthropic" && !e.ANTHROPIC_API_KEY) problems.push("ANTHROPIC_API_KEY مطلوب لما AI_PROVIDER=anthropic");
   if (problems.length) throw new Error(`إعدادات غير صالحة:\n- ${problems.join("\n- ")}`);
 
   return {
@@ -71,5 +78,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     storageDir: e.STORAGE_DIR,
     pushProvider: e.PUSH_PROVIDER,
     expoAccessToken: e.EXPO_ACCESS_TOKEN,
+    aiProvider: e.AI_PROVIDER,
+    anthropicApiKey: e.ANTHROPIC_API_KEY,
   };
 }
