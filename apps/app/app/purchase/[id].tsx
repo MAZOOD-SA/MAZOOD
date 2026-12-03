@@ -12,7 +12,7 @@ import type { PurchaseRequest } from "@/api/market-types";
 import { useAutoRefresh, Stars } from "@/components/flow";
 import { Field } from "@/components/Field";
 import { IconCircleCheck, IconPhone } from "@/components/icons";
-import { Screen, SectionTitle, TwoColumn } from "@/components/layout";
+import { Screen, TwoColumn } from "@/components/layout";
 import { PurchaseStatusBadge } from "@/components/market";
 import { PurchaseDetails } from "@/components/purchase";
 import { AppText, Button, Card, Divider, Notice, Row } from "@/components/ui";

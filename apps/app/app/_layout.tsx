@@ -83,7 +83,7 @@ function useSidebarProviderData(enabled: boolean) {
 function Shell() {
   const { colors, name } = useTheme();
   const { isRTL, t, tl, digits } = useI18n();
-  const { state, role, staffRole, factory, profileComplete, signOut } = useStore();
+  const { state, role, factory, profileComplete, signOut } = useStore();
   // القائمة الجانبية (تابلت وكمبيوتر) للمستخدم الداخل، على كل الشاشات بما فيها التفاصيل.
   // جنب «طلباتي»: عدد العروض اللي ما انفتحت والرسائل اللي ما انقرت، عشان المصنع يعرف من أي شاشة إن فيه جديد.
   const newOffers = state.requests.reduce((n, r) => n + (r.newOfferCount ?? 0) + (r.unreadMessages ?? 0), 0);

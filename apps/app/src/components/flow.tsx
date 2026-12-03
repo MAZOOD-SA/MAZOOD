@@ -84,6 +84,7 @@ export function Appear({ index = 0, children, style }: { index?: number; childre
     anim.start();
     return () => anim.stop();
     // الحركة مرة وحدة عند الظهور بس، مو مع كل تحديث للبيانات.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- مقصود: مرة وحدة بس
   }, []);
   return (
     <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>

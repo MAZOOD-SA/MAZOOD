@@ -57,6 +57,12 @@
 | --- | --- | --- |
 | typescript | 5.9.3 | Apache-2.0 |
 | vitest | 3.2.7 | MIT |
+| eslint، @eslint/js (المدقق، القرار ٧٢) | 9.39.5 | MIT |
+| typescript-eslint (قواعد المدقق لـ TypeScript) | 8.74.0 | MIT |
+| eslint-plugin-react-hooks (قواعد React Hooks) | 7.1.1 | MIT |
+| globals (أسماء المتغيرات العامة للمتصفح وNode، يحتاجها المدقق) | 17.15.0 | MIT |
+| @playwright/test (اختبارات المتصفح، ومعها playwright اللي يستخدمه `pnpm screens`، القرار ٧٢) | 1.65.2 | Apache-2.0 |
+| GitHub Actions: actions/checkout، actions/setup-node، actions/upload-artifact، pnpm/action-setup (تشتغل في GitHub بس، ما تنسخ في المستودع) | v4 | MIT |
 | graphifyy (خريطة الكود، أداة Python تُثبّت على جهاز المبرمج، ما تدخل في المنصة) | 0.9.115 | Apache-2.0 |
 
 ## مهارات Claude Code (`.claude/skills/`، ما تدخل في المنتج)

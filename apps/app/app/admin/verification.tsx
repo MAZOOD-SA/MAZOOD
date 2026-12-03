@@ -6,7 +6,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { dayIso } from "@/components/DocSlotCard";
 import { Screen } from "@/components/layout";
-import { AppText, Badge, Button, Card, Chips, Notice, Row } from "@/components/ui";
+import { AppText, Badge, Card, Chips, Notice, Row } from "@/components/ui";
 import { categoryById, type CategoryId } from "@/data/categories";
 import { DOC_LABELS, PROVIDER_STATUS } from "@/data/labels";
 import { useCan, useLoad } from "@/data/useAdmin";

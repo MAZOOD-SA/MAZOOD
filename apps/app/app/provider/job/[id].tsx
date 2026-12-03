@@ -30,7 +30,7 @@ type Dialog = "start" | "deliver" | "withdraw" | "price" | "decline_cancel" | "d
 
 export default function ProviderJob() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t, tl, money, relative, until, digits, num } = useI18n();
+  const { t, tl, money, relative, until, num } = useI18n();
   const { colors } = useTheme();
   const { authed, upload } = useStore();
   const [job, setJob] = useState<JobView | null>(null);

@@ -47,3 +47,7 @@ graphify-out/
 # ملفات Python المؤقتة (مهارة watch)
 __pycache__/
 *.pyc
+
+# نتائج اختبارات المتصفح (Playwright)
+playwright-report/
+test-results/

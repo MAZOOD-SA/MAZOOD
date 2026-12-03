@@ -10,7 +10,7 @@
     "tokens": "node packages/brand/scripts/build-tokens.mjs",
     "check:colors": "node scripts/check-no-hex-colors.mjs",
     "typecheck": "pnpm --filter @mazood/app typecheck && pnpm --filter @mazood/api typecheck",
-    "test": "pnpm tokens && pnpm check:colors && pnpm format:check && pnpm typecheck && vitest run",
+    "test": "pnpm tokens && pnpm check:colors && pnpm format:check && pnpm lint && pnpm typecheck && vitest run",
     "web": "pnpm --filter @mazood/app web",
     "start": "pnpm --filter @mazood/app start",
     "build:web": "pnpm --filter @mazood/app build:web",
@@ -22,11 +22,19 @@
     "api:eval": "pnpm --filter @mazood/api eval",
     "screens": "node scripts/screens.mjs",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs}\"",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,cjs}\""
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,cjs}\"",
+    "lint": "eslint .",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
     "prettier": "3.6.2",
     "typescript": "~5.9.2",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^3.2.4"
   }
 }

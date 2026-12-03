@@ -42,6 +42,9 @@
 | الأيقونات | Tabler Icons (react-native) | 3.19.0 |
 | الخط | IBM Plex Sans Arabic (عبر @expo-google-fonts) | 0.4.2 |
 | الاختبارات | Vitest | 3.2 |
+| اختبارات المتصفح (`e2e/`) | Playwright | 1.65 |
+| المدقق (`eslint.config.mjs`) | ESLint + typescript-eslint | 9 |
+| الفحص التلقائي (`.github/workflows/ci.yml`) | GitHub Actions | |
 | إدارة الحزم | pnpm workspaces | 10 |
 
 ## الخادم (apps/api)

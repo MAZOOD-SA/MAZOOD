@@ -80,9 +80,9 @@ export const UPLOAD_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"] 
 const freeText = (min: number, max: number) =>
   z
     .string()
-    // eslint-disable-next-line no-control-regex
     .transform((v) =>
       v
+        // eslint-disable-next-line no-control-regex -- نشيل رموز التحكم المخفية من النص عمدًا
         .replace(/[\u0000-\u001F\u007F]/g, " ")
         .replace(/\s+/g, " ")
         .trim(),

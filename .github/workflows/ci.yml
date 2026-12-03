@@ -1,0 +1,61 @@
+# الفحص التلقائي: يشتغل مع كل رفع على main ومع كل طلب دمج (Pull Request).
+# لو فشل أي جزء، يطلع ✗ أحمر جنب الكومت في GitHub، وما يندمج شي وهو أحمر.
+# نفس الأوامر تشتغل على جهاز المبرمج (README.md، قسم «الاختبارات»).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# رفعتين ورا بعض على نفس الفرع: نوقف القديم ونفحص الأحدث بس (توفير دقائق GitHub).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# أقل صلاحية: الفحص يقرأ الكود بس، وما يكتب في المستودع.
+permissions:
+  contents: read
+
+jobs:
+  # ١. الفحوص السريعة: التوكنز، والألوان، والتنسيق، والأنواع، والمدقق، واختبارات الوحدات والخادم.
+  checks:
+    name: الفحوص والاختبارات
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # نفس الأمر الواحد اللي يشغّله المبرمج على جهازه (فيه المدقق والأنواع والاختبارات).
+      - run: pnpm test
+
+  # ٢. الحلقة الأساسية من أولها لآخرها في متصفح حقيقي، على النسخة التجريبية المبنية.
+  e2e:
+    name: الحلقة الأساسية في المتصفح
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:web
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      # لو فشل: التقرير فيه صورة وتسجيل لآخر لحظة، ينزل من صفحة الفحص في GitHub.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

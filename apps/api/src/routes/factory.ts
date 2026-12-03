@@ -9,7 +9,6 @@ import {
   offerWindowFor,
   parseCancellationPolicy,
   priceForFactory,
-  rateOrderBody,
   uuidSchema,
   type RequestStatus,
 } from "@mazood/shared";
@@ -28,7 +27,7 @@ import { cancelBeforeStart, disputeForParty, feeFor, latestCancellationRequest, 
 import { executionDetails } from "../execution.ts";
 import { publicUser } from "./auth.ts";
 import { identityStatus, profileComplete, type CustomerRow } from "../identity.ts";
-import { providerRating, rateOrder, ratingForRequest } from "../ratings.ts";
+import { providerRating, ratingForRequest } from "../ratings.ts";
 import { providerCommitment } from "../commitment.ts";
 import { assertDirectProvider, myProviders } from "../direct.ts";
 import { providerResponseMinutes } from "../response-time.ts";

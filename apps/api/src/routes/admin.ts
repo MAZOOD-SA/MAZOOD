@@ -10,7 +10,6 @@ import {
   providerDecisionBody,
   reasonBody,
   uuidSchema,
-  type Permission,
   type StaffRole,
 } from "@mazood/shared";
 import type { FastifyInstance } from "fastify";

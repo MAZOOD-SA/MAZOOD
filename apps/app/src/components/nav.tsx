@@ -23,7 +23,6 @@ import {
   IconClipboardList,
   IconHourglass,
   IconLink,
-  IconFileInvoice,
   IconHistory,
   IconHome,
   IconListDetails,

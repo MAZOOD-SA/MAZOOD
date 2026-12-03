@@ -82,7 +82,7 @@ const browser = await chromium.launch();
 async function shoot(page, size, route, label) {
   await page.goto(`${base}${route}`);
   await page.waitForTimeout(1200);
-  const name = `${label}-${route.replace(/[\/?=]/g, "_").replace(/^_/, "") || "root"}-${size.name}`;
+  const name = `${label}-${route.replace(/[/?=]/g, "_").replace(/^_/, "") || "root"}-${size.name}`;
   await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: true });
   const r = await page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
