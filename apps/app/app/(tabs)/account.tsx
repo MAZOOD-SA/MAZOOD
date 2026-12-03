@@ -8,6 +8,7 @@ import { ApiClientError, LIVE } from "@/api/client";
 import { errorKey } from "@/api/mapping";
 import { DeleteAccountSection, NotificationPrefsSection, PreferencesSection, SignOutButton } from "@/components/account";
 import { Field } from "@/components/Field";
+import { ProviderInviteCard } from "@/components/invites";
 import { IconFileInvoice, IconHelpCircle, IconInfoCircle, IconUsers } from "@/components/icons";
 import { useSellerEnabled } from "@/components/market";
 import { Screen, SectionTitle, TwoColumn } from "@/components/layout";
@@ -69,6 +70,8 @@ export default function Account() {
           </AppText>
         </Card>
       )}
+      {/* «ادعُ مزوّدك» (القرار ٦٦): للمدير، أو الفرد صاحب الحساب. */}
+      {profileComplete && factoryRole !== "member" && <ProviderInviteCard />}
       {FACTORY.kind === "business" && <Members manager={factoryRole !== "member"} />}
     </>
   );

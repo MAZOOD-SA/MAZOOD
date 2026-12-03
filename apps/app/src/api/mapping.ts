@@ -152,7 +152,8 @@ export type ErrorKey =
   | "errOwnerOnly"
   | "errPermissionLocked"
   | "errDeletionActive"
-  | "errInclusions";
+  | "errInclusions"
+  | "errInviteInvalid";
 
 export function errorKey(code: string): ErrorKey {
   switch (code) {
@@ -182,6 +183,8 @@ export function errorKey(code: string): ErrorKey {
       return "otpRateLimited";
     case "otp_invalid":
       return "otpInvalid";
+    case "invite_invalid":
+      return "errInviteInvalid";
     case "validation":
       return "errValidation";
     case "contact_info_not_allowed":

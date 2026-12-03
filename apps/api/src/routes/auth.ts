@@ -19,8 +19,8 @@ export function authRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
   });
 
   app.post("/v1/auth/otp/verify", authLimit(30), async (req, reply) => {
-    const { phone, code, as, channel } = parse(verifyOtpBody, req.body);
-    const { token, user } = await verifyOtp(ctx.db, ctx.config.authSecret, phone, code, ctx.now(), as);
+    const { phone, code, as, channel, invite } = parse(verifyOtpBody, req.body);
+    const { token, user } = await verifyOtp(ctx.db, ctx.config.authSecret, phone, code, ctx.now(), as, invite);
     if (channel === "web") {
       // الموقع: الرمز في كوكي محمي بس، وما يرجع في الرد (كود الصفحة ما يشوفه أبدًا).
       reply.setCookie(SESSION_COOKIE, token, sessionCookieOptions(ctx.config.env, SESSION_TTL_MS));

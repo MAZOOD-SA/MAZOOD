@@ -3,6 +3,7 @@ import type { StaffRole } from "@mazood/shared";
 import { audit } from "./audit.ts";
 import type { Db } from "./db.ts";
 import { ApiError } from "./errors.ts";
+import { activeInvite, roleForInvite } from "./invites.ts";
 import { generateOtp, generateSessionToken, hashOtp, hashSessionToken, safeEqualHex } from "./security.ts";
 import type { SmsSender } from "./sms.ts";
 
@@ -70,6 +71,8 @@ export async function verifyOtp(
   now: Date = new Date(),
   /** نوع الحساب لو الرقم جديد. */
   as: "factory" | "provider" = "factory",
+  /** رمز رابط الدعوة (القرار ٦٦): ينحسب للحساب الجديد بس، ونوعه يحدد نوع الحساب. */
+  inviteCode?: string,
 ): Promise<{ token: string; user: SessionUser }> {
   const result = await db.tx(async (t) => {
     const rows = await t.query<{ id: string; code_hash: string; attempts: number }>(
@@ -95,12 +98,18 @@ export async function verifyOtp(
     const used = await t.query("UPDATE otp_codes SET consumed_at = $2 WHERE id = $1 AND consumed_at IS NULL RETURNING id", [otp.id, now]);
     if (used.length === 0) return { ok: false as const };
 
-    const [user] = await t.query<{ id: string; role: SessionUser["role"]; status: string }>(
-      `INSERT INTO users (phone, last_login_at, role) VALUES ($1, $2, $3)
+    // رابط دعوة فعّال: الحساب الجديد ياخذ نوعه منه، وينحفظ عليه الرابط. الرابط الموقوف أو الغلط
+    // ما يوقف الدخول، بس ما ينحسب. والحساب الموجود ما يتغيّر فيه شي (ON CONFLICT يحدّث وقت الدخول بس).
+    const invite = inviteCode ? await activeInvite(t, inviteCode) : null;
+    const role = invite ? roleForInvite(invite.kind) : as;
+    const [user] = await t.query<{ id: string; role: SessionUser["role"]; status: string; inserted: boolean }>(
+      `INSERT INTO users (phone, last_login_at, role, invite_link_id) VALUES ($1, $2, $3, $4)
        ON CONFLICT (phone) DO UPDATE SET last_login_at = EXCLUDED.last_login_at
-       RETURNING id, role, status`,
-      [phone, now, as],
+       RETURNING id, role, status, (xmax = 0) AS inserted`,
+      [phone, now, role, invite?.id ?? null],
     );
+    if (invite && user.inserted)
+      await audit(t, { id: user.id, role: user.role }, "invite.signup", { type: "invite_link", id: invite.id }, { kind: invite.kind });
     if (user.status !== "active") return { ok: false as const, suspended: true };
     if (user.role === "staff") {
       // موظف أُوقف من الإدارة: ما يدخل.

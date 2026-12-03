@@ -28,6 +28,7 @@ import { offerRoutes } from "./routes/offers.ts";
 import { executionRoutes } from "./routes/execution.ts";
 import { requestPhotoRoutes } from "./routes/request-photos.ts";
 import { providerRoutes } from "./routes/provider.ts";
+import { inviteRoutes } from "./routes/invites.ts";
 import { providerFromConfig } from "./agents/index.ts";
 import type { ModelProvider } from "./agents/model.ts";
 import type { SmsSender } from "./sms.ts";
@@ -134,6 +135,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const guards = makeGuards(ctx);
   authRoutes(app, ctx, guards);
+  inviteRoutes(app, ctx, guards);
   factoryRoutes(app, ctx, guards);
   providerRoutes(app, ctx, guards);
   offerRoutes(app, ctx, guards);

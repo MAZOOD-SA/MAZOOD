@@ -45,6 +45,8 @@ export const PERMISSIONS = {
   "permissions.manage": ["owner"],
   /** يشوف أرقام المنصة شهر بشهر (الخدمات والسوق). قرار المالك: الثلاثة الحين، وقابل للتغيير */
   "reports.view": ["owner", "general_manager", "finance"],
+  /** ينشئ روابط الدعوة ويوقفها، ويشوف أرقامها لكل مصدر (القرار ٦٦) */
+  "invites.manage": ["owner", "general_manager"],
 } as const satisfies Record<string, readonly StaffRole[]>;
 export type Permission = keyof typeof PERMISSIONS;
 export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as Permission[];

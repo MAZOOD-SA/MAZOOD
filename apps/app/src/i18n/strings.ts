@@ -7,6 +7,7 @@ import { customerAr, customerEn } from "./strings-customer";
 import { adminAr, adminEn } from "./strings-admin";
 import { landingAr, landingEn } from "./strings-landing";
 import { coreAr, coreEn } from "./strings-core";
+import { invitesAr, invitesEn } from "./strings-invites";
 
 const ar = {
   appName: "مزوّد",
@@ -296,6 +297,7 @@ const ar = {
   ...adminAr,
   ...landingAr,
   ...coreAr,
+  ...invitesAr,
 };
 
 export type StringKey = keyof typeof ar;
@@ -576,6 +578,7 @@ const en: Record<StringKey, string> = {
   ...adminEn,
   ...landingEn,
   ...coreEn,
+  ...invitesEn,
 };
 
 export const strings = { ar, en };

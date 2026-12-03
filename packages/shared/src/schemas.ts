@@ -27,6 +27,11 @@ export const verifyOtpBody = z
     code: otpCodeSchema,
     as: z.enum(["factory", "provider"]).optional(),
     channel: z.enum(["web", "app"]).optional(),
+    /** رمز رابط الدعوة (القرار ٦٦). ينحسب للحساب الجديد بس، والرمز الغلط ما يوقف الدخول. */
+    invite: z
+      .string()
+      .regex(/^[A-Za-z0-9]{8,32}$/)
+      .optional(),
   })
   .strict();
 

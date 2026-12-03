@@ -171,7 +171,17 @@ type Db = {
   session: string | null;
   /** مستندات المزوّد التجريبي القريبة من الانتهاء (فاضية إلا في بيانات «أسوأ حالة»). */
   demoExpiring?: { docType: DocType; expiresOn: string; expired: boolean }[];
+  /** روابط الدعوة (القرار ٦٦). اختيارية عشان النسخة المحفوظة القديمة تشتغل. */
+  invites?: DemoInvite[];
 };
+
+type DemoInvite = { id: string; code: string; kind: "customer" | "provider"; source: string; factoryId: string | null; opens: number };
+/** رابط عميل ثابت في النسخة التجريبية، عشان المالك والشريك يجرّبون: /i/DemoWave1 */
+export const DEMO_INVITE_CODE = "DemoWave1";
+function invites(): DemoInvite[] {
+  db.invites ??= [{ id: "inv-demo", code: DEMO_INVITE_CODE, kind: "customer", source: "الشريك، الموجة ١", factoryId: null, opens: 0 }];
+  return db.invites;
+}
 
 const CITY = "sudair";
 const HOUR = 3600_000;
@@ -861,13 +871,16 @@ const on = (method: string, pattern: string, h: Handler) => routes.push([method,
 // الدخول: أي ٦ أرقام تمشي. رقم جديد ينشئ حساب مصنع، أو مزوّد موثّق لو اختار «مزوّد خدمة».
 on("POST", "/v1/auth/otp/request", () => ({ ok: true, retryAfterSeconds: 60 }));
 on("POST", "/v1/auth/otp/verify", ({ body }) => {
-  const b = body as { phone?: string; code?: string; as?: string; channel?: string };
+  const b = body as { phone?: string; code?: string; as?: string; channel?: string; invite?: string };
   const phone = normalizeSaudiMobile(b.phone ?? "") ?? fail(400, "validation");
   if (!/^\d{6}$/.test(b.code ?? "")) fail(400, "otp_invalid");
   let u = db.users.find((x) => x.phone === phone);
   if (!u) {
     const uid = id("u");
-    if (b.as === "provider") {
+    // رابط الدعوة يحدد نوع الحساب الجديد، مثل الخادم الحقيقي.
+    const inv = invites().find((x) => x.code === b.invite);
+    const asProvider = inv ? inv.kind === "provider" : b.as === "provider";
+    if (asProvider) {
       const pid = id("p");
       db.providers.push({ id: pid, userId: uid, tradeName: "مؤسسة تجريبية", categories: [...CATEGORY_IDS], withdrawals: 0, history: 0 });
       u = { id: uid, phone, role: "provider", factoryId: null, providerId: pid };
@@ -1142,6 +1155,44 @@ on("POST", "/v1/factory/members", ({ u, body }) => {
   return { member: { userId: nu.id, phone, role: b.role === "manager" ? "manager" : "member", active: true, joined: false } };
 });
 on("POST", "/v1/factory/members/:userId/:action", () => ({ ok: true }));
+
+// روابط الدعوة (القرار ٦٦). الأرقام هنا تقريبية: «سجّل» و«توثّق» ما تنحسب في النسخة التجريبية.
+on("POST", "/v1/invites/:code/open", ({ params }) => {
+  const inv = invites().find((x) => x.code === params[0]) ?? fail(404, "invite_invalid");
+  inv.opens += 1;
+  const f = inv.factoryId ? db.factories.find((x) => x.id === inv.factoryId) : null;
+  return { invite: { kind: inv.kind, fromFactory: f?.name ?? null } };
+});
+on("GET", "/v1/factory/provider-invite", ({ u }) => {
+  const f = factoryOf(u());
+  let inv = invites().find((x) => x.factoryId === f && x.kind === "provider");
+  if (!inv) {
+    inv = {
+      id: id("inv"),
+      code: `Demo${Math.random()
+        .toString(36)
+        .slice(2, 10)
+        .replace(/[^a-z0-9]/gi, "")}x`,
+      kind: "provider",
+      source: "دعوة من عميل",
+      factoryId: f,
+      opens: 0,
+    };
+    invites().push(inv);
+  }
+  return {
+    invite: {
+      id: inv.id,
+      code: inv.code,
+      kind: inv.kind,
+      source: inv.source,
+      fromFactory: null,
+      createdAt: iso(now()),
+      revokedAt: null,
+      counts: { opens: inv.opens, signups: 0, activated: 0 },
+    },
+  };
+});
 
 on("GET", "/v1/provider/me", ({ u }) => providerMe(u()));
 on("GET", "/v1/provider/requests", ({ u, query }) => ({ requests: openRequests(providerOf(u()), undefined, query.get("category") ?? undefined) }));

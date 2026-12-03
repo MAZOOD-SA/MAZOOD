@@ -1,5 +1,6 @@
 // إدخال رمز التحقق. في النسخة التجريبية: أي ٦ أرقام تمشي.
 import { spacing } from "@mazood/brand";
+import { INVITE_CODE_RE } from "@mazood/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -15,7 +16,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 export default function Verify() {
   const { t, digits } = useI18n();
   const { startSession } = useStore();
-  const { phone, as } = useLocalSearchParams<{ phone: string; as?: string }>();
+  const { phone, as, invite } = useLocalSearchParams<{ phone: string; as?: string; invite?: string }>();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,13 @@ export default function Verify() {
       // في النسخة التجريبية نفس الطلب يروح للخادم التجريبي داخل المتصفح (أي ٦ أرقام تمشي).
       const res = await api<{ token?: string }>("/v1/auth/otp/verify", {
         method: "POST",
-        body: { phone, code: latin, ...(as === "provider" ? { as: "provider" } : {}), ...(IS_WEB ? { channel: "web" } : {}) },
+        body: {
+          phone,
+          code: latin,
+          ...(as === "provider" ? { as: "provider" } : {}),
+          ...(invite && INVITE_CODE_RE.test(invite) ? { invite } : {}),
+          ...(IS_WEB ? { channel: "web" } : {}),
+        },
       });
       const role = await startSession(res.token ?? null, phone ?? "");
       setBusy(false);

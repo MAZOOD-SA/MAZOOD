@@ -81,6 +81,7 @@
 | `src/audit.ts` | كتابة سجل الإجراءات |
 | `src/db.ts`, `src/migrate.ts` | الاتصال بقاعدة البيانات وتطبيق ملفات `migrations/` |
 | `migrations/*.sql` | شكل قاعدة البيانات، ملف لكل تغيير، تتطبّق بالترتيب مرة وحدة |
+| `src/invites.ts`, `src/routes/invites.ts` | روابط الدعوة (القرار ٦٦): الرمز، والربط بالحساب الجديد وقت التحقق، والأرقام لكل رابط ومصدر |
 | `src/agents/` | **الوكلاء** (القرار ٦٤ و٦٥). التفاصيل تحت في «الوكلاء» |
 
 ### الوكلاء (`src/agents/`)
@@ -106,7 +107,7 @@
 | المسار | من يقدر | وظيفته |
 | --- | --- | --- |
 | `POST /v1/auth/otp/request` | أي أحد | يرسل رمز تحقق للجوال |
-| `POST /v1/auth/otp/verify` | أي أحد | يتحقق من الرمز ويرجّع توكن الجلسة |
+| `POST /v1/auth/otp/verify` | أي أحد | يتحقق من الرمز ويرجّع توكن الجلسة. `invite` اختياري: رمز رابط الدعوة، ينحسب للحساب الجديد بس (القرار ٦٦) |
 | `POST /v1/auth/logout` | داخل | يلغي الجلسة |
 | `GET /v1/me` | داخل | المستخدم وحساب العميل: `kind` (منشأة أو فرد أو فاضي)، و`idNumberMasked` (آخر ٤ أرقام)، و`identity.status`، و`profileComplete` |
 | `PUT /v1/factory` | مدير حساب العميل | يحفظ البيانات حسب النوع: `{ kind: "business", name, commercialRegister, vatNumber }` أو `{ kind: "individual", name, idType, idNumber }`. بدون `kind` = منشأة. تغيير النوع بعد أول طلب `409 kind_locked` |
@@ -190,6 +191,9 @@
 | `GET/POST /v1/provider/jobs/:orderId/messages` | المزوّد | نفس المحادثة من جهة المزوّد |
 | `GET /v1/admin/disputes/:id/messages` | `disputes.manage` | المحادثة لطلب فيه بلاغ، وكل قراءة تنسجل |
 | `POST /v1/push-tokens`, `/push-tokens/revoke` | داخل | رمز إشعارات Expo للجهاز |
+| `POST /v1/invites/:code/open` | أي أحد | فتح رابط الدعوة: نوعه، واسم المصنع اللي دعا المزوّد. يزيد «انفتح». الموقوف أو الغلط 404 `invite_invalid` |
+| `GET /v1/factory/provider-invite` | مدير حساب العميل | رابط «ادعُ مزوّدك» (ينشئه أول مرة، واحد فعّال لكل عميل) وأرقامه |
+| `GET/POST /v1/admin/invites`, `POST /invites/:id/revoke` | `invites.manage` | الروابط وأرقامها لكل مصدر، وإنشاء رابط `{ kind, source }`، وإيقافه |
 | `GET /health` | أي أحد | فحص إن الخادم شغّال |
 
 جدول الصلاحيات لكل دور في `packages/shared/src/staff.ts`، وبالكلام في `docs/admin/admin-guide.md`.
@@ -251,6 +255,8 @@
 | `admin/provider/[id].tsx` | `/admin/provider/:id` | مراجعة مزوّد وقائمة التحقق |
 | `admin/staff.tsx` | `/admin/staff` | الموظفين |
 | `admin/audit.tsx` | `/admin/audit` | سجل الإجراءات |
+| `admin/invites.tsx` | `/admin/invites` | روابط الدعوة: إنشاء رابط بمصدر، ونسخه، وإيقافه، والأرقام لكل مصدر (القرار ٦٦) |
+| `i/[code].tsx` | `/i/:code` | **صفحة رابط الدعوة** (بدون دخول): للعميل أو للمزوّد، و«سجّل الحين» يودّي للدخول ومعه الرمز |
 
 كل مجموعة (`provider/`, `admin/`, `(tabs)/`) لها `_layout.tsx` يحوّل المستخدم لشاشاته حسب نوع حسابه (`src/lib/home-route.ts`).
 | `request/new.tsx` | `/request/new` | طلب جديد |
@@ -290,7 +296,7 @@
 
 ## قاعدة البيانات
 
-PostgreSQL. الشكل الكامل المخطط في `PLAN.md` (القسم ٣) و`docs/plans/phase-4.md` (القسم ٥). المبني للحين (`migrations/001` إلى `016`):
+PostgreSQL. الشكل الكامل المخطط في `PLAN.md` (القسم ٣) و`docs/plans/phase-4.md` (القسم ٥). المبني للحين (`migrations/001` إلى `021`):
 
 | الجدول | وش يحفظ |
 | --- | --- |
@@ -324,6 +330,7 @@ PostgreSQL. الشكل الكامل المخطط في `PLAN.md` (القسم ٣) 
 | `staff` | موظفين الإدارة ودورهم وهل هم فعّالين. مالك واحد فعّال (فهرس فريد) |
 | `providers` | المزوّد: الاسم، ورقم الهوية **مشفّر** مع آخر ٤ أرقام، والسجل، والأقسام، والحالة |
 | `provider_documents` | المستندات: النوع، ومكان الملف في التخزين الخاص، والنوع الفعلي، وتاريخ الانتهاء، والحالة، وقائمة التحقق، وسبب الرفض |
+| `invite_links` | روابط الدعوة (القرار ٦٦): الرمز، والنوع (عميل أو مزوّد)، والمصدر، والمصنع اللي دعا (لرابط المزوّد)، وعدد مرات الفتح، والإيقاف. و`users.invite_link_id` = الرابط اللي سجّل منه الحساب الجديد |
 | `audit_log` | سجل الإجراءات. **إضافة فقط:** trigger في القاعدة يمنع UPDATE وDELETE وTRUNCATE |
 
 **الانتقال لقاعدة جديدة:** ملف جديد في `apps/api/migrations/` باسم بالترتيب (`002_...sql`)، ويتطبّق تلقائيًا عند تشغيل الخادم أو بالأمر `pnpm api:migrate`. ممنوع تعدّل ملف migration انطبق قبل.

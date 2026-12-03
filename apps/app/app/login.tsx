@@ -24,9 +24,13 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // as=provider: التسجيل كمزوّد خدمة (يأثر بس على الحسابات الجديدة).
-  const { as } = useLocalSearchParams<{ as?: string }>();
+  // invite: رمز رابط الدعوة (القرار ٦٦) يمشي مع الدخول للتحقق، والخادم يربطه بالحساب الجديد.
+  const { as, invite } = useLocalSearchParams<{ as?: string; invite?: string }>();
   const asProvider = as === "provider";
-  const next = (phone: string) => ({ pathname: "/verify" as const, params: { phone, ...(asProvider ? { as: "provider" } : {}) } });
+  const next = (phone: string) => ({
+    pathname: "/verify" as const,
+    params: { phone, ...(asProvider ? { as: "provider" } : {}), ...(invite ? { invite } : {}) },
+  });
 
   async function submit() {
     if (busy) return;

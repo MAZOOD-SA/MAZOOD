@@ -71,3 +71,6 @@ export { default as IconMoon } from "@tabler/icons-react-native/icons/IconMoon";
 export { default as IconSun } from "@tabler/icons-react-native/icons/IconSun";
 export { default as IconChevronDown } from "@tabler/icons-react-native/icons/IconChevronDown";
 export { default as IconMessageCircle } from "@tabler/icons-react-native/icons/IconMessageCircle";
+export { default as IconShare } from "@tabler/icons-react-native/icons/IconShare";
+export { default as IconCopy } from "@tabler/icons-react-native/icons/IconCopy";
+export { default as IconLink } from "@tabler/icons-react-native/icons/IconLink";
