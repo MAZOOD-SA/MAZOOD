@@ -20,12 +20,20 @@ export const SETTINGS_SCHEMA = z
     /** أقصى عدد عروض على الطلب، وبعدها يختفي من الطلبات المتاحة. سؤال ٤-٣. */
     maxOffersPerRequest: z.number().int().min(1).max(50),
     /** «اطلب من نفس المزوّد» (القرار ٦٧): كم دقيقة يبقى الطلب عند المزوّد المختار بس، وبعدها ينفتح للكل. */
-    directRequestMinutes: z.number().int().min(15).max(24 * 60),
+    directRequestMinutes: z
+      .number()
+      .int()
+      .min(15)
+      .max(24 * 60),
     /**
      * تنبيه الفريق لما يتأخر أول عرض (القرار ٦٩): بعد كم دقيقة دوام بدون أي عرض. صفر = مقفول.
      * والدوام من workStartHour إلى workEndHour بتوقيت الرياض (كل الأيام).
      */
-    firstOfferAlertMinutes: z.number().int().min(0).max(24 * 60),
+    firstOfferAlertMinutes: z
+      .number()
+      .int()
+      .min(0)
+      .max(24 * 60),
     workStartHour: z.number().int().min(0).max(23),
     workEndHour: z.number().int().min(1).max(24),
     /**

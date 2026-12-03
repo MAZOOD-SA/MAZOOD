@@ -12,7 +12,16 @@ import { categoryById, type CategoryId } from "@/data/categories";
 import { useCan, useLoad } from "@/data/useAdmin";
 import { useI18n } from "@/i18n/I18nProvider";
 
-type Late = { id: string; category: CategoryId; typeId: string; details: string; factoryId: string; factoryName: string | null; createdAt: string; lateSince: string };
+type Late = {
+  id: string;
+  category: CategoryId;
+  typeId: string;
+  details: string;
+  factoryId: string;
+  factoryName: string | null;
+  createdAt: string;
+  lateSince: string;
+};
 
 export default function LateRequestsScreen() {
   const { t, tl, relative } = useI18n();

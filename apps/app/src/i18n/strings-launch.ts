@@ -50,7 +50,8 @@ export const launchEn: Record<keyof typeof launchAr, string> = {
 
   navLate: "Awaiting first offer",
   "perm.requests.followup": "Follow up requests with no offers",
-  lateHint: "Requests past the working-hours window with no offers. Call the customer, find a provider and get them signed up. A request leaves this list as soon as it gets an offer.",
+  lateHint:
+    "Requests past the working-hours window with no offers. Call the customer, find a provider and get them signed up. A request leaves this list as soon as it gets an offer.",
   lateEmpty: "Nothing waiting. Every request has an offer.",
   lateCustomer: "Customer: {name}",
   lateSince: "Late since {when}",

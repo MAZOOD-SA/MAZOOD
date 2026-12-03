@@ -723,45 +723,42 @@ function simulateOffers(requestId: string) {
 
 function openRequests(p: Provider, onlyId?: string, category?: string) {
   const t = now();
-  return db.requests
-    .filter((r) => effectiveStatus(r) === "awaiting_offers")
-    // «اطلب من نفس المزوّد»: المختار يشوفه دائمًا، والباقين بعد ما تخلص مدته.
-    .filter((r) =>
-      r.directProviderId === p.id
-        ? true
-        : (!r.directUntil || Date.parse(r.directUntil) <= t) && p.categories.includes(r.category) && r.cityId === CITY,
-    )
-    .filter((r) => !db.orders.some((o) => o.requestId === r.id && o.providerId === p.id && o.state === "withdrawn"))
-    .filter((r) => (!onlyId || r.id === onlyId) && (!category || r.category === category))
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-    .map((r) => {
-      const offerCount = db.offers.filter((o) => o.requestId === r.id && live(o, t)).length;
-      const mine = db.offers.find((o) => o.requestId === r.id && o.providerId === p.id && o.status === "active");
-      const customerKind = db.factories.find((f) => f.id === r.factoryId)?.kind ?? "business";
-      const photoCount = (db.requestPhotos ?? []).filter((x) => x.requestId === r.id).length;
-      return {
-        id: r.id,
-        category: r.category,
-        typeId: r.typeId,
-        details: r.details,
-        area: r.area,
-        cityId: r.cityId,
-        when: r.when,
-        createdAt: r.createdAt,
-        expiresAt: r.expiresAt,
-        customerKind,
-        offerCount,
-        photoCount,
-        myOffer: mine ? { id: mine.id } : null,
-        forYouUntil: r.directProviderId === p.id && r.directUntil && Date.parse(r.directUntil) > t ? r.directUntil : null,
-        offersUntil: r.offersUntil ?? null,
-        offerLimit: r.offerLimit ?? null,
-      };
-    })
-    .filter(
-      (r) =>
-        (r.offerCount < SETTING_DEFAULTS.maxOffersPerRequest && !offersClosed(r, r.offerCount, new Date(t))) || r.myOffer,
-    );
+  return (
+    db.requests
+      .filter((r) => effectiveStatus(r) === "awaiting_offers")
+      // «اطلب من نفس المزوّد»: المختار يشوفه دائمًا، والباقين بعد ما تخلص مدته.
+      .filter((r) =>
+        r.directProviderId === p.id ? true : (!r.directUntil || Date.parse(r.directUntil) <= t) && p.categories.includes(r.category) && r.cityId === CITY,
+      )
+      .filter((r) => !db.orders.some((o) => o.requestId === r.id && o.providerId === p.id && o.state === "withdrawn"))
+      .filter((r) => (!onlyId || r.id === onlyId) && (!category || r.category === category))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .map((r) => {
+        const offerCount = db.offers.filter((o) => o.requestId === r.id && live(o, t)).length;
+        const mine = db.offers.find((o) => o.requestId === r.id && o.providerId === p.id && o.status === "active");
+        const customerKind = db.factories.find((f) => f.id === r.factoryId)?.kind ?? "business";
+        const photoCount = (db.requestPhotos ?? []).filter((x) => x.requestId === r.id).length;
+        return {
+          id: r.id,
+          category: r.category,
+          typeId: r.typeId,
+          details: r.details,
+          area: r.area,
+          cityId: r.cityId,
+          when: r.when,
+          createdAt: r.createdAt,
+          expiresAt: r.expiresAt,
+          customerKind,
+          offerCount,
+          photoCount,
+          myOffer: mine ? { id: mine.id } : null,
+          forYouUntil: r.directProviderId === p.id && r.directUntil && Date.parse(r.directUntil) > t ? r.directUntil : null,
+          offersUntil: r.offersUntil ?? null,
+          offerLimit: r.offerLimit ?? null,
+        };
+      })
+      .filter((r) => (r.offerCount < SETTING_DEFAULTS.maxOffersPerRequest && !offersClosed(r, r.offerCount, new Date(t))) || r.myOffer)
+  );
 }
 
 function myOfferView(o: Offer) {

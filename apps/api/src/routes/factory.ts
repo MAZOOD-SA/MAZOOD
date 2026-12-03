@@ -118,13 +118,34 @@ export function factoryRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       `INSERT INTO requests (factory_id, category, type_id, details, area, location, needed_when, city_id, expires_at, created_at, updated_at,
                              direct_provider_id, direct_until, offers_until, offer_limit)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11,$12,$13,$14) RETURNING ${REQUEST_COLUMNS}`,
-      [factoryId, body.category, body.typeId, body.details, body.area, body.location, body.when, cityId, expiresAt, now, direct, directUntil, win.offersUntil, win.offerLimit],
+      [
+        factoryId,
+        body.category,
+        body.typeId,
+        body.details,
+        body.area,
+        body.location,
+        body.when,
+        cityId,
+        expiresAt,
+        now,
+        direct,
+        directUntil,
+        win.offersUntil,
+        win.offerLimit,
+      ],
     );
-    await audit(db, actorOf(user), "request.created", { type: "request", id: String(row.id) }, {
-      category: body.category,
-      direct: !!direct,
-      offerWindow: body.offerWindow ?? "open",
-    });
+    await audit(
+      db,
+      actorOf(user),
+      "request.created",
+      { type: "request", id: String(row.id) },
+      {
+        category: body.category,
+        direct: !!direct,
+        offerWindow: body.offerWindow ?? "open",
+      },
+    );
     await events.requestCreated(db, String(row.id), now);
     // المكافأة الفورية: كم مزوّد موثّق وصله الطلب (رقم حقيقي، docs/product.md القسم ٢). المباشر: واحد.
     return reply.status(201).send({ request: row, reach: direct ? 1 : await reachFor(db, body.category, cityId, now) });

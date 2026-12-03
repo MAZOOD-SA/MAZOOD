@@ -201,10 +201,9 @@ export function offerRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
         direct_until: Date | null;
         offers_until: Date | null;
         offer_limit: number | null;
-      }>(
-        "SELECT category, city_id, status, expires_at, direct_provider_id, direct_until, offers_until, offer_limit FROM requests WHERE id=$1 FOR UPDATE",
-        [id],
-      );
+      }>("SELECT category, city_id, status, expires_at, direct_provider_id, direct_until, offers_until, offer_limit FROM requests WHERE id=$1 FOR UPDATE", [
+        id,
+      ]);
       const visible = r && r.status === "awaiting_offers" && new Date(r.expires_at) > now && directVisible(r, p, now);
       if (!visible) throw new ApiError(404, "not_found");
       checkInclusions(r.category, body.inclusions);

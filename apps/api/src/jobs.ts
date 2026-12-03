@@ -34,7 +34,15 @@ export async function runScheduledJobs(db: Db, now: Date, deps?: JobDeps) {
   const reminders = await remindersDue(db, now);
   // الإرسال آخر شي، عشان يلحق التنبيهات اللي انكتبت في نفس الدورة.
   const delivered = deps ? await deliverPending(db, deps, now) : { processed: 0, sent: 0 };
-  return { expired: expired.length, directOpened: directOpened.length, lateAlerted, autoConfirmed: autoConfirmed.length, cancellationTimeouts: cancellationTimeouts.length, reminders, delivered };
+  return {
+    expired: expired.length,
+    directOpened: directOpened.length,
+    lateAlerted,
+    autoConfirmed: autoConfirmed.length,
+    cancellationTimeouts: cancellationTimeouts.length,
+    reminders,
+    delivered,
+  };
 }
 
 /** يشغّل المهام كل دقيقة. الخطأ ينكتب في السجل وما يوقف الخادم. يرجّع دالة توقفها. */
