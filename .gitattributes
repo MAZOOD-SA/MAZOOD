@@ -1,0 +1,2 @@
+# نخلي نهايات الأسطر LF على كل الأجهزة (ومنها Windows)، عشان Prettier وسكربتات bash ما تفشل.
+* text=auto eol=lf
