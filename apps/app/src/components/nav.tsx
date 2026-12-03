@@ -21,6 +21,7 @@ import {
   IconBuildingStore,
   IconShoppingBag,
   IconClipboardList,
+  IconHourglass,
   IconLink,
   IconFileInvoice,
   IconHistory,
@@ -420,6 +421,7 @@ export function navItemsFor(
       ...(allowed("customers.view")
         ? [{ href: "/admin/customers" as const, label: t("navCustomers"), icon: IconBuildingFactory2, also: ["/admin/customer"] }]
         : []),
+      ...(allowed("requests.followup") ? [{ href: "/admin/late" as const, label: t("navLate"), icon: IconHourglass }] : []),
       ...(allowed("invites.manage") ? [{ href: "/admin/invites" as const, label: t("navInvites"), icon: IconLink }] : []),
       ...(allowed("disputes.manage") ? [{ href: "/admin/disputes" as const, label: t("navDisputes"), icon: IconFlag, also: ["/admin/dispute"] }] : []),
       ...(allowed("market.moderate") || allowed("subscriptions.manage")

@@ -47,6 +47,8 @@ export const PERMISSIONS = {
   "reports.view": ["owner", "general_manager", "finance"],
   /** ينشئ روابط الدعوة ويوقفها، ويشوف أرقامها لكل مصدر (القرار ٦٦) */
   "invites.manage": ["owner", "general_manager"],
+  /** ينبلّغ لما يتأخر أول عرض على طلب، ويشوف قائمة الطلبات اللي تنتظر أول عرض (القرار ٦٩) */
+  "requests.followup": ["owner", "general_manager", "support"],
 } as const satisfies Record<string, readonly StaffRole[]>;
 export type Permission = keyof typeof PERMISSIONS;
 export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as Permission[];

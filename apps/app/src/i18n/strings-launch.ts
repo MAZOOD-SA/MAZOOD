@@ -12,6 +12,18 @@ export const launchAr = {
   offerLimitLabel: "يستقبل عروض",
   offerLimitValue: "أول {n} عروض",
   errOffersClosed: "العميل قفل استقبال العروض على هذا الطلب.",
+
+  // تأخر أول عرض (القرار ٦٩)
+  navLate: "تنتظر أول عرض",
+  "perm.requests.followup": "متابعة الطلبات بدون عروض",
+  lateHint: "طلبات عدّت عليها مدة الدوام بدون أي عرض. اتصل بالعميل، ودوّر مزوّد وخلّه يسجّل. الطلب يطلع من هنا أول ما يوصله عرض.",
+  lateEmpty: "ما فيه طلب ينتظر. كل الطلبات جاها عرض.",
+  lateCustomer: "العميل: {name}",
+  lateSince: "متأخر من {when}",
+  lateOpenCustomer: "افتح العميل",
+  setFirstOfferAlert: "تنبيه الفريق لو ما جا عرض بعد (دقيقة دوام، صفر = مقفول)",
+  setWorkStart: "بداية الدوام (الساعة، توقيت الرياض)",
+  setWorkEnd: "نهاية الدوام (الساعة، توقيت الرياض)",
 };
 
 export const launchEn: Record<keyof typeof launchAr, string> = {
@@ -25,4 +37,15 @@ export const launchEn: Record<keyof typeof launchAr, string> = {
   offerLimitLabel: "Taking offers",
   offerLimitValue: "First {n} offers",
   errOffersClosed: "The customer has stopped taking offers on this request.",
+
+  navLate: "Awaiting first offer",
+  "perm.requests.followup": "Follow up requests with no offers",
+  lateHint: "Requests past the working-hours window with no offers. Call the customer, find a provider and get them signed up. A request leaves this list as soon as it gets an offer.",
+  lateEmpty: "Nothing waiting. Every request has an offer.",
+  lateCustomer: "Customer: {name}",
+  lateSince: "Late since {when}",
+  lateOpenCustomer: "Open customer",
+  setFirstOfferAlert: "Alert the team if no offer after (working minutes, 0 = off)",
+  setWorkStart: "Working day starts (hour, Riyadh time)",
+  setWorkEnd: "Working day ends (hour, Riyadh time)",
 };

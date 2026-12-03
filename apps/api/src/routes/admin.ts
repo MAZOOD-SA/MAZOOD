@@ -15,6 +15,7 @@ import {
 } from "@mazood/shared";
 import type { FastifyInstance } from "fastify";
 import { audit } from "../audit.ts";
+import { lateRequests } from "../late-requests.ts";
 import { providerReliability } from "../cancellations.ts";
 import { ApiError } from "../errors.ts";
 import { signFileLink, verifyFileLink } from "../files.ts";
@@ -28,6 +29,12 @@ const idParam = (req: { params: unknown }) => {
 };
 
 export function adminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
+  // الطلبات اللي تنتظر أول عرض بعد مدة الدوام (القرار ٦٩): الفريق يتصل بالعميل ويدوّر مزوّد.
+  app.get("/v1/admin/late-requests", async (req) => {
+    await g.requireStaff(req, "requests.followup");
+    return { requests: await lateRequests(ctx.db, ctx.now()) };
+  });
+
   const { db } = ctx;
   const today = () => todayRiyadh(ctx.now());
 

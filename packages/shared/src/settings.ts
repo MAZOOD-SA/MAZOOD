@@ -20,6 +20,13 @@ export const SETTINGS_SCHEMA = z
     maxOffersPerRequest: z.number().int().min(1).max(50),
     /** «اطلب من نفس المزوّد» (القرار ٦٧): كم دقيقة يبقى الطلب عند المزوّد المختار بس، وبعدها ينفتح للكل. */
     directRequestMinutes: z.number().int().min(15).max(24 * 60),
+    /**
+     * تنبيه الفريق لما يتأخر أول عرض (القرار ٦٩): بعد كم دقيقة دوام بدون أي عرض. صفر = مقفول.
+     * والدوام من workStartHour إلى workEndHour بتوقيت الرياض (كل الأيام).
+     */
+    firstOfferAlertMinutes: z.number().int().min(0).max(24 * 60),
+    workStartHour: z.number().int().min(0).max(23),
+    workEndHour: z.number().int().min(1).max(24),
     /** بعد «تم التنفيذ» بكم ساعة يكتمل الطلب تلقائيًا لو المصنع ما أكّد ولا فتح بلاغ. سؤال ١٨. */
     autoConfirmHours: hours(24 * 14),
     /** تذكير المصنع بتأكيد الاستلام (ساعات بعد «تم التنفيذ»). */
@@ -61,6 +68,9 @@ export const SETTING_DEFAULTS: Settings = {
   requestOpenDays: 7,
   maxOffersPerRequest: 10,
   directRequestMinutes: 60,
+  firstOfferAlertMinutes: 120,
+  workStartHour: 8,
+  workEndHour: 20,
   autoConfirmHours: 72,
   confirmReminderHours: [24, 48],
   cancellation: DEFAULT_CANCELLATION_POLICY,

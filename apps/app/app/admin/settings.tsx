@@ -66,6 +66,9 @@ export default function SettingsScreen() {
       requestOpenDays: String(s.requestOpenDays),
       maxOffersPerRequest: String(s.maxOffersPerRequest),
       directRequestMinutes: String(s.directRequestMinutes),
+      firstOfferAlertMinutes: String(s.firstOfferAlertMinutes),
+      workStartHour: String(s.workStartHour),
+      workEndHour: String(s.workEndHour),
       autoConfirmHours: String(s.autoConfirmHours),
       trialDays: String(s.market.trialDays),
       publicMinProducts: String(s.market.publicMinProducts),
@@ -100,7 +103,15 @@ export default function SettingsScreen() {
 
   /** حقل رقم مع زر حفظ لإعداد رقمي واحد. (دالة مو مكوّن، عشان الحقل ما يفقد التركيز مع كل حرف.) */
   const numberSetting = (
-    k: "offerValidityHours" | "requestOpenDays" | "maxOffersPerRequest" | "autoConfirmHours" | "directRequestMinutes",
+    k:
+      | "offerValidityHours"
+      | "requestOpenDays"
+      | "maxOffersPerRequest"
+      | "autoConfirmHours"
+      | "directRequestMinutes"
+      | "firstOfferAlertMinutes"
+      | "workStartHour"
+      | "workEndHour",
     label: StringKey,
   ) => (
     <View key={k} style={{ gap: spacing["1"] }}>
@@ -158,6 +169,9 @@ export default function SettingsScreen() {
             {numberSetting("requestOpenDays", "setRequestOpen")}
             {numberSetting("maxOffersPerRequest", "setMaxOffers")}
             {numberSetting("directRequestMinutes", "setDirectMinutes")}
+            {numberSetting("firstOfferAlertMinutes", "setFirstOfferAlert")}
+            {numberSetting("workStartHour", "setWorkStart")}
+            {numberSetting("workEndHour", "setWorkEnd")}
             {numberSetting("autoConfirmHours", "setAutoConfirm")}
             <AppText variant="label">{t("setIndividualIdentity")}</AppText>
             <Chips value={identity} onChange={setIdentity} options={onOff} />

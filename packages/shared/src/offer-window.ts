@@ -39,3 +39,29 @@ export function offersClosed(r: { offersUntil?: Date | string | null; offerLimit
   if (r.offerLimit != null && liveOffers >= r.offerLimit) return true;
   return r.offersUntil != null && new Date(r.offersUntil).getTime() <= now.getTime();
 }
+
+/**
+ * تنبيه الفريق لما يتأخر أول عرض (القرار ٦٩، البند ج٤): «ساعتين في الدوام».
+ * يضيف دقائق دوام بس (من startHour إلى endHour بتوقيت الرياض، كل الأيام) على وقت رفع الطلب.
+ * مثال: طلب الساعة ٧ المساء والدوام لين ٨: ساعة اليوم، وساعة بكرة من ٨ الصبح، فالتنبيه ٩ الصبح.
+ */
+export function addWorkingMinutes(from: Date, minutes: number, startHour: number, endHour: number): Date {
+  let t = from.getTime();
+  let left = minutes * 60_000;
+  for (let guard = 0; guard < 400 && left > 0; guard++) {
+    const local = new Date(t + RIYADH_OFFSET);
+    const day = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - RIYADH_OFFSET;
+    const open = day + startHour * HOUR;
+    const close = day + endHour * HOUR;
+    if (t < open) t = open;
+    if (t >= close) {
+      t = day + 24 * HOUR + startHour * HOUR;
+      continue;
+    }
+    const step = Math.min(left, close - t);
+    t += step;
+    left -= step;
+    if (left > 0) t = day + 24 * HOUR + startHour * HOUR;
+  }
+  return new Date(t);
+}

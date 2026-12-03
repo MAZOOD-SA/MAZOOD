@@ -75,6 +75,8 @@ export function notificationHref(link: NotificationLink | undefined): string | u
       return "/store";
     case "provider_account":
       return "/provider/account";
+    case "admin_late":
+      return "/admin/late";
   }
 }
 

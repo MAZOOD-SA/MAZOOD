@@ -30,6 +30,7 @@ export const NOTIFICATION_EVENTS = {
   purchase_accepted: { push: true, sms: null },
   subscription_ending: { push: true, sms: null },
   new_message: { push: true, sms: null },
+  first_offer_late: { push: true, sms: null },
 } as const satisfies Record<string, { push: boolean; sms: "first_offer" | "offer_accepted" | "cancellation_requested" | null }>;
 export type NotificationEvent = keyof typeof NOTIFICATION_EVENTS;
 export const NOTIFICATION_EVENT_IDS = Object.keys(NOTIFICATION_EVENTS) as NotificationEvent[];
@@ -42,7 +43,8 @@ export type NotificationLink =
   | { screen: "purchase"; id: string }
   | { screen: "seller_purchase"; id: string }
   | { screen: "store" }
-  | { screen: "provider_account" };
+  | { screen: "provider_account" }
+  | { screen: "admin_late" };
 
 /** النص بالعربي والإنجليزي. {n} و{title} تتعبّى من بيانات التنبيه. نبرة BRAND.md: مختصرة ومحددة. */
 export const NOTIFICATION_TEXT: Record<NotificationEvent, { ar: string; en: string }> = {
@@ -78,6 +80,7 @@ export const NOTIFICATION_TEXT: Record<NotificationEvent, { ar: string; en: stri
   },
   // بدون نص الرسالة نفسها: التنبيه يظهر على قفل الشاشة، والمحادثة خاصة.
   new_message: { ar: "رسالة جديدة في طلب {title}", en: "New message on {title}" },
+  first_offer_late: { ar: "ما وصل أي عرض على طلب {title}. تواصل مع العميل.", en: "No offers yet on {title}. Contact the customer." },
 };
 
 /** نص التنبيه بالبيانات. */

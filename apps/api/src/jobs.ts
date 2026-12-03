@@ -11,6 +11,7 @@ import type { SmsSender } from "./sms.ts";
 import { cancellationTimeoutsDue } from "./cancellations.ts";
 import { autoConfirmDue } from "./execution.ts";
 import { openDirectRequestsDue } from "./direct.ts";
+import { alertLateRequests } from "./late-requests.ts";
 
 export const JOBS_INTERVAL_MS = 60_000;
 
@@ -25,13 +26,15 @@ export async function runScheduledJobs(db: Db, now: Date, deps?: JobDeps) {
   // «اطلب من نفس المزوّد»: خلصت مدة المزوّد المختار، فينفتح الطلب للكل وينبلّغون.
   const directOpened = await openDirectRequestsDue(db, now);
   for (const requestId of directOpened) await events.directOpened(db, requestId, now);
+  // تأخر أول عرض (القرار ٦٩): تنبيه الفريق مرة وحدة لكل طلب.
+  const lateAlerted = await alertLateRequests(db, now);
   const autoConfirmed = await autoConfirmDue(db, now);
   for (const requestId of autoConfirmed) await events.toCustomer(db, requestId, "rate_provider", now);
   const cancellationTimeouts = await cancellationTimeoutsDue(db, now);
   const reminders = await remindersDue(db, now);
   // الإرسال آخر شي، عشان يلحق التنبيهات اللي انكتبت في نفس الدورة.
   const delivered = deps ? await deliverPending(db, deps, now) : { processed: 0, sent: 0 };
-  return { expired: expired.length, directOpened: directOpened.length, autoConfirmed: autoConfirmed.length, cancellationTimeouts: cancellationTimeouts.length, reminders, delivered };
+  return { expired: expired.length, directOpened: directOpened.length, lateAlerted, autoConfirmed: autoConfirmed.length, cancellationTimeouts: cancellationTimeouts.length, reminders, delivered };
 }
 
 /** يشغّل المهام كل دقيقة. الخطأ ينكتب في السجل وما يوقف الخادم. يرجّع دالة توقفها. */
