@@ -14,6 +14,7 @@ import { PartTitle, Screen, SectionTitle } from "@/components/layout";
 import { imageForm, pickImages, PhotoPicker, type PickedImage } from "@/components/request-photos";
 import { AppText, Button, Chips, Notice, OptionTiles } from "@/components/ui";
 import { CATEGORIES, categoryById, type CategoryId } from "@/data/categories";
+import { SoonCategories, useOpenCategories } from "@/data/open-categories";
 import { useStore } from "@/data/store";
 import type { When } from "@/data/types";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -30,6 +31,7 @@ const DEFAULT_AREA = { ar: "المرحلة الثانية", en: "Phase 2" };
 export default function NewRequest() {
   const { t, tl, num } = useI18n();
   const { split } = useLayout();
+  const cats = useOpenCategories();
   const { createRequest, profileComplete, factory, upload, authed } = useStore();
   // الفرد في بيته: «المنطقة» تصير «الحي»، وما نعبّي له عنوان افتراضي (القرار ٤١).
   const individual = factory.kind === "individual";
@@ -207,7 +209,11 @@ export default function NewRequest() {
         <CategoryTile category={cat} onPress={() => setCategory(null)} />
       ) : (
         // نفس جدول الأقسام اللي في الرئيسية: عمودين في الجوال وأربعة في الكمبيوتر، بدون قسم يطلع لحاله بعرض الصف.
-        <CategoryGrid categories={CATEGORIES} columns={split ? 4 : 2} onPick={(c) => pickCategory(c.id)} />
+        <>
+          {/* وضع التجربة (القرار ٧١): الأقسام المفتوحة بس، والباقي «قريبًا». */}
+          <CategoryGrid categories={cats.open} columns={split ? 4 : 2} onPick={(c) => pickCategory(c.id)} />
+          <SoonCategories soon={cats.soon} />
+        </>
       )}
       {errors.category && (
         <AppText variant="bodySm" color="danger">

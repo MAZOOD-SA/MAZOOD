@@ -28,6 +28,12 @@ export const launchAr = {
   // «يرد عادةً خلال» (القرار ٧٠)
   respondsInMinutes: "يرد عادةً خلال {n} دقيقة",
   respondsInHours: "يرد عادةً خلال {n} ساعة",
+
+  // وضع التجربة (القرار ٧١)
+  categoriesSoon: "قريبًا: {list}",
+  errCategoryClosed: "هذا القسم مو مفتوح للحين. اختر قسم ثاني.",
+  setOpenCategories: "الأقسام المفتوحة للطلبات (وضع التجربة)",
+  setOpenCategoriesHint: "الأقسام اللي تشيلها تظهر للعملاء «قريبًا»، وما يقدرون يرفعون فيها طلب جديد. الطلبات القديمة تكمل عادي.",
 };
 
 export const launchEn: Record<keyof typeof launchAr, string> = {
@@ -55,4 +61,9 @@ export const launchEn: Record<keyof typeof launchAr, string> = {
 
   respondsInMinutes: "Usually replies within {n} min",
   respondsInHours: "Usually replies within {n} h",
+
+  categoriesSoon: "Coming soon: {list}",
+  errCategoryClosed: "This category isn't open yet. Pick another one.",
+  setOpenCategories: "Categories open for requests (trial mode)",
+  setOpenCategoriesHint: "Categories you remove show as “coming soon” and can't take new requests. Existing requests carry on.",
 };

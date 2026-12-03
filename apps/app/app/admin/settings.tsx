@@ -10,6 +10,7 @@ import { ActionNotices } from "@/components/admin";
 import { Field } from "@/components/Field";
 import { Screen, SectionTitle } from "@/components/layout";
 import { AppText, Button, Card, Chips } from "@/components/ui";
+import { CATEGORIES } from "@/data/categories";
 import { useStore } from "@/data/store";
 import { useAction, useLoad } from "@/data/useAdmin";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -47,12 +48,13 @@ function MultiChips<T extends string>({ options, value, onChange }: { options: {
 }
 
 export default function SettingsScreen() {
-  const { t } = useI18n();
+  const { t, tl } = useI18n();
   const { authed } = useStore();
   const { data, error, reload } = useLoad<{ settings: Editable; canEditCommission: boolean }>("/v1/admin/settings");
   const { busy, failure, done, run } = useAction(reload);
   const [form, setForm] = useState<Record<string, string>>({});
   const [sms, setSms] = useState<SmsEvent[]>([]);
+  const [openCats, setOpenCats] = useState<Editable["openCategories"]>([]);
   const [buyers, setBuyers] = useState<Buyer[]>([]);
   const [identity, setIdentity] = useState<"on" | "off">("off");
   const [commitOn, setCommitOn] = useState<"on" | "off">("on");
@@ -88,6 +90,7 @@ export default function SettingsScreen() {
       minOrders: String(s.commitment.minOrders),
     });
     setSms(s.smsEvents);
+    setOpenCats(s.openCategories);
     setBuyers(s.market.buyerKinds);
     setIdentity(s.individualRequiresVerifiedIdentity ? "on" : "off");
     setCommitOn(s.commitment.enabled ? "on" : "off");
@@ -181,6 +184,16 @@ export default function SettingsScreen() {
               disabled={busy || (identity === "on") === s.individualRequiresVerifiedIdentity}
               onPress={() => save("individualRequiresVerifiedIdentity", identity === "on")}
             />
+          </Card>
+
+          {/* وضع التجربة (القرار ٧١): الأقسام المفتوحة للطلبات الجديدة. قسم واحد بالأقل. */}
+          <SectionTitle title={t("setOpenCategories")} />
+          <Card style={{ gap: spacing["3"] }}>
+            <AppText variant="bodySm" color="inkMuted">
+              {t("setOpenCategoriesHint")}
+            </AppText>
+            <MultiChips value={openCats} onChange={setOpenCats} options={CATEGORIES.map((c) => ({ value: c.id, label: tl(c.name) }))} />
+            <Button label={t("saveSetting")} variant="secondary" disabled={busy || openCats.length === 0} onPress={() => save("openCategories", openCats)} />
           </Card>
 
           <SectionTitle title={t("setSms")} />

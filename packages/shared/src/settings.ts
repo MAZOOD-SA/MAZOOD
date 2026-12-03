@@ -7,6 +7,7 @@ import { cancellationPolicySchema, DEFAULT_CANCELLATION_POLICY, upgradeCancellat
 import { commitmentSettingsSchema, DEFAULT_COMMITMENT_SETTINGS } from "./commitment.ts";
 import { rolePermissionsSchema } from "./staff.ts";
 import { aiSettingsSchema, DEFAULT_AI_SETTINGS } from "./ai.ts";
+import { CATEGORY_IDS } from "./categories.ts";
 
 const hours = (max: number) => z.number().int().min(1).max(max);
 
@@ -27,6 +28,15 @@ export const SETTINGS_SCHEMA = z
     firstOfferAlertMinutes: z.number().int().min(0).max(24 * 60),
     workStartHour: z.number().int().min(0).max(23),
     workEndHour: z.number().int().min(1).max(24),
+    /**
+     * وضع التجربة (القرار ٧١): الأقسام المفتوحة للطلبات الجديدة. الباقي يظهر «قريبًا».
+     * الافتراضي كلها، وفي التجربة قسم واحد (توصية المجلس: النقل والمعدات). قسم واحد بالأقل.
+     */
+    openCategories: z
+      .array(z.enum(CATEGORY_IDS as [string, ...string[]]))
+      .min(1)
+      .max(CATEGORY_IDS.length)
+      .refine((a) => new Set(a).size === a.length, "duplicate_category"),
     /** بعد «تم التنفيذ» بكم ساعة يكتمل الطلب تلقائيًا لو المصنع ما أكّد ولا فتح بلاغ. سؤال ١٨. */
     autoConfirmHours: hours(24 * 14),
     /** تذكير المصنع بتأكيد الاستلام (ساعات بعد «تم التنفيذ»). */
@@ -71,6 +81,7 @@ export const SETTING_DEFAULTS: Settings = {
   firstOfferAlertMinutes: 120,
   workStartHour: 8,
   workEndHour: 20,
+  openCategories: [...CATEGORY_IDS],
   autoConfirmHours: 72,
   confirmReminderHours: [24, 48],
   cancellation: DEFAULT_CANCELLATION_POLICY,

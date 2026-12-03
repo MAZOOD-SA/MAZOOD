@@ -116,6 +116,7 @@
 | `PUT /v1/factory` | مدير حساب العميل | يحفظ البيانات حسب النوع: `{ kind: "business", name, commercialRegister, vatNumber }` أو `{ kind: "individual", name, idType, idNumber }`. بدون `kind` = منشأة. تغيير النوع بعد أول طلب `409 kind_locked` |
 | `POST /v1/requests` | عميل بياناته مكتملة | يرفع طلب (`409 profile_incomplete` قبل اكتمال البيانات، و`identity_unverified` لو الإعداد مفعّل). الرد فيه `reach`: كم مزوّد موثّق وصله (القرار ٤٠). `offerWindow` اختياري (`2h` أو `today` أو `first3`، القرار ٦٨). `directProviderId` اختياري: «اطلب من نفس المزوّد» (القرار ٦٧، `400 direct_provider_unavailable` لو مو من مزوّدينه) |
 | `GET /v1/admin/late-requests` | موظف بصلاحية `requests.followup` | الطلبات اللي تنتظر أول عرض بعد مدة الدوام (القرار ٦٩) |
+| `GET /v1/categories/open` | عام | الأقسام المفتوحة للطلبات الجديدة (وضع التجربة، القرار ٧١). `POST /v1/requests` يرفض المقفول بـ `400 category_closed` |
 | `GET /v1/factory/providers` | عميل | «مزوّديني»: اللي اشتغلوا عنده أو سجّلوا من رابط دعوته (القرار ٦٧) |
 | `GET /v1/requests`, `GET /v1/requests/:id` | مصنع | طلبات مصنعه فقط. القائمة فيها `offerCount` و`newOfferCount`، والتفاصيل فيها `reach` |
 | `GET /v1/account/deletion`, `POST /v1/account/deletion` | مصنع أو مزوّد | حالة «طلب حذف الحساب»، وإرساله (السبب اختياري). ما ينمسح شي تلقائيًا (القرار ٣٩) |

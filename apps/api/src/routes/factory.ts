@@ -43,6 +43,8 @@ export function factoryRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
 
   // المدن الفعّالة (عامة: ما فيها بيانات شخصية). الواجهة تبيّن اختيار المدينة لو صارت أكثر من وحدة.
   app.get("/v1/cities", async () => ({ cities: await activeCities(db) }));
+  // الأقسام المفتوحة للطلبات (وضع التجربة، القرار ٧١). عامة: ما فيها بيانات شخصية.
+  app.get("/v1/categories/open", async () => ({ open: (await getSettings(db)).openCategories }));
 
   app.get("/v1/me", async (req) => {
     const user = await g.authenticate(req);
@@ -96,6 +98,8 @@ export function factoryRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const { user, factoryId } = await g.requireFactory(req);
     const body = parse(createRequestBody, req.body);
     await assertCanRequest(db, factoryId);
+    // وضع التجربة (القرار ٧١): الطلبات الجديدة في الأقسام المفتوحة بس.
+    if (!(await getSettings(db)).openCategories.includes(body.category)) throw new ApiError(400, "category_closed");
     // التفاصيل والمنطقة تظهر للمزوّدين قبل القبول: ممنوع فيها أرقام أو روابط (الإضافة ٨).
     rejectContactInfo({ details: body.details, area: body.area });
     // المدينة: المطلوبة، أو مدينة المصنع، أو المدينة الوحيدة الفعّالة.

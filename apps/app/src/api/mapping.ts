@@ -164,7 +164,8 @@ export type ErrorKey =
   | "errInclusions"
   | "errInviteInvalid"
   | "errDirectUnavailable"
-  | "errOffersClosed";
+  | "errOffersClosed"
+  | "errCategoryClosed";
 
 export function errorKey(code: string): ErrorKey {
   switch (code) {
@@ -200,6 +201,8 @@ export function errorKey(code: string): ErrorKey {
       return "errDirectUnavailable";
     case "offers_closed":
       return "errOffersClosed";
+    case "category_closed":
+      return "errCategoryClosed";
     case "validation":
       return "errValidation";
     case "contact_info_not_allowed":

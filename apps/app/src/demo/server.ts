@@ -1049,6 +1049,7 @@ on("POST", "/v1/requests", ({ u, body }) => {
   simulateOffers(r.id);
   return { request: reqView(r), reach: r.directProviderId ? 1 : reach(r.category) };
 });
+on("GET", "/v1/categories/open", () => ({ open: [...CATEGORY_IDS] }));
 on("GET", "/v1/factory/providers", ({ u }) => ({ providers: myProvidersOf(factoryOf(u())) }));
 on("GET", "/v1/requests", ({ u }) => {
   const f = factoryOf(u());

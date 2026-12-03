@@ -12,7 +12,7 @@ import { isolate } from "@/lib/format";
 import { useLayout } from "@/lib/layout";
 import { LogoMark } from "@/components/Logo";
 import { AppText, Button, Card, PromiseStrip, Row } from "@/components/ui";
-import { CATEGORIES } from "@/data/categories";
+import { SoonCategories, useOpenCategories } from "@/data/open-categories";
 import { useStore } from "@/data/store";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -26,6 +26,7 @@ export default function Home() {
   const recent = sortRequests(state.requests).slice(0, 6);
   const width = useContentFrame("page");
   const { split } = useLayout();
+  const cats = useOpenCategories();
   useAutoRefresh(refreshRequests);
   const Chevron = isRTL ? IconChevronLeft : IconChevronRight;
 
@@ -91,7 +92,9 @@ export default function Home() {
           </Card>
         )}
         <SectionTitle title={t("categories")} />
-        <CategoryGrid categories={CATEGORIES} columns={split ? 4 : 2} onPick={(c) => router.push({ pathname: "/request/new", params: { category: c.id } })} />
+        {/* وضع التجربة (القرار ٧١): الأقسام المفتوحة بس، والباقي «قريبًا». */}
+        <CategoryGrid categories={cats.open} columns={split ? 4 : 2} onPick={(c) => router.push({ pathname: "/request/new", params: { category: c.id } })} />
+        <SoonCategories soon={cats.soon} />
 
         {/* مدخل السوق من الرئيسية (خطة السوق، القسم ٥): صف واضح إنه ينضغط (أيقونة وسهم)، مو صندوق فاضي. */}
         <ListFrame>
