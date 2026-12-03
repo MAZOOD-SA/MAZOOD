@@ -420,6 +420,10 @@ export default function RequestDetails() {
         <Fact label={t("locationLabel")} value={request.location} />
         <Fact label={t("whenLabel")} value={t(request.when === "today" ? "whenToday" : request.when === "tomorrow" ? "whenTomorrow" : "whenThisWeek")} />
         {status === "awaiting_offers" && <Fact label={t("openUntil")} value={until(request.expiresAt)} />}
+        {status === "awaiting_offers" && request.offersUntil && <Fact label={t("offersUntilLabel")} value={until(request.offersUntil)} />}
+        {status === "awaiting_offers" && request.offerLimit && (
+          <Fact label={t("offerLimitLabel")} value={t("offerLimitValue", { n: num(request.offerLimit) })} />
+        )}
       </SideCard>
       {/* صور الطلب (القرار ٦٢): تنضاف وتنحذف ما دام الطلب مفتوح للعروض، وبعدها للعرض بس. */}
       {(status === "awaiting_offers" || (view.photos?.length ?? 0) > 0) && (

@@ -21,6 +21,8 @@ export type ServerRequest = {
   /** «اطلب من نفس المزوّد»: اسم المزوّد المختار، ولين متى الطلب عنده بس. */
   directProvider?: string | null;
   directUntil?: string | null;
+  offersUntil?: string | null;
+  offerLimit?: number | null;
 };
 
 export function fromServerRequest(r: ServerRequest): ServiceRequest {
@@ -159,7 +161,8 @@ export type ErrorKey =
   | "errDeletionActive"
   | "errInclusions"
   | "errInviteInvalid"
-  | "errDirectUnavailable";
+  | "errDirectUnavailable"
+  | "errOffersClosed";
 
 export function errorKey(code: string): ErrorKey {
   switch (code) {
@@ -193,6 +196,8 @@ export function errorKey(code: string): ErrorKey {
       return "errInviteInvalid";
     case "direct_provider_unavailable":
       return "errDirectUnavailable";
+    case "offers_closed":
+      return "errOffersClosed";
     case "validation":
       return "errValidation";
     case "contact_info_not_allowed":

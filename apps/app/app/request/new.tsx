@@ -18,7 +18,7 @@ import { useStore } from "@/data/store";
 import type { When } from "@/data/types";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useLayout } from "@/lib/layout";
-import { containsContactInfo, REQUEST_PHOTOS_MAX } from "@mazood/shared";
+import { containsContactInfo, REQUEST_PHOTOS_MAX, type OfferWindow } from "@mazood/shared";
 import type { MyProvider } from "@/api/types";
 
 /** أقل طول للتفاصيل: نفس الشرط اللي في الإرسال، والتلميح يعدّ الباقي وأنت تكتب. */
@@ -56,6 +56,7 @@ export default function NewRequest() {
   const [area, setArea] = useState(params.area ?? defaultArea);
   const [location, setLocation] = useState(params.location ?? defaultLocation);
   const [when, setWhen] = useState<When>(params.when === "today" || params.when === "this_week" ? params.when : "tomorrow");
+  const [offerWindow, setOfferWindow] = useState<OfferWindow>("open");
   const [errors, setErrors] = useState<{ category?: string; details?: string; area?: string }>({});
   const [busy, setBusy] = useState(false);
   // الصور تبقى على الجهاز لين ينحفظ الطلب، وبعدها ترتفع واحدة واحدة (القرار ٦٢).
@@ -151,6 +152,7 @@ export default function NewRequest() {
         location: { ar: location.trim(), en: location.trim() },
         when,
         ...(directId ? { directProviderId: directId } : {}),
+        offerWindow,
       });
     } catch (e) {
       setSubmitError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
@@ -288,6 +290,22 @@ export default function NewRequest() {
           { value: "this_week", label: t("whenThisWeek") },
         ]}
       />
+
+      {/* مدة استقبال العروض (القرار ٦٨). */}
+      <SectionTitle title={t("offerWindowTitle")} />
+      <Chips<OfferWindow>
+        value={offerWindow}
+        onChange={setOfferWindow}
+        options={[
+          { value: "open", label: t("offerWindowOpen") },
+          { value: "2h", label: t("offerWindow2h") },
+          { value: "today", label: t("offerWindowToday") },
+          { value: "first3", label: t("offerWindowFirst3") },
+        ]}
+      />
+      <AppText variant="caption" color="inkMuted">
+        {t("offerWindowHint")}
+      </AppText>
 
       {/* «اطلب من نفس المزوّد»: يطلع بس لو عنده مزوّد يغطي القسم. */}
       {directOptions.length > 0 && (

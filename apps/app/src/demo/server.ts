@@ -15,6 +15,8 @@ import {
   commitmentView,
   containsContactInfo,
   createRequestBody,
+  offerWindowFor,
+  offersClosed,
   factoryProfileBody,
   DEFAULT_CANCELLATION_POLICY,
   DEFAULT_COMMITMENT_SETTINGS,
@@ -78,6 +80,9 @@ type Req = {
   /** «اطلب من نفس المزوّد» (القرار ٦٧). */
   directProviderId?: string;
   directUntil?: string;
+  /** مدة استقبال العروض (القرار ٦٨). */
+  offersUntil?: string | null;
+  offerLimit?: number | null;
 };
 type Offer = {
   id: string;
@@ -550,6 +555,8 @@ const reqView = ({ directProviderId, ...r }: Req) => ({
   status: effectiveStatus(r as Req),
   directProvider: directProviderId ? (db.providers.find((p) => p.id === directProviderId)?.tradeName ?? null) : null,
   directUntil: r.directUntil ?? null,
+  offersUntil: r.offersUntil ?? null,
+  offerLimit: r.offerLimit ?? null,
 });
 
 /** «مزوّديني» في التجربة: اللي انقبل لهم عرض عند هذا العميل (القرار ٦٧). */
@@ -745,9 +752,14 @@ function openRequests(p: Provider, onlyId?: string, category?: string) {
         photoCount,
         myOffer: mine ? { id: mine.id } : null,
         forYouUntil: r.directProviderId === p.id && r.directUntil && Date.parse(r.directUntil) > t ? r.directUntil : null,
+        offersUntil: r.offersUntil ?? null,
+        offerLimit: r.offerLimit ?? null,
       };
     })
-    .filter((r) => r.offerCount < SETTING_DEFAULTS.maxOffersPerRequest || r.myOffer);
+    .filter(
+      (r) =>
+        (r.offerCount < SETTING_DEFAULTS.maxOffersPerRequest && !offersClosed(r, r.offerCount, new Date(t))) || r.myOffer,
+    );
 }
 
 function myOfferView(o: Offer) {
@@ -1025,6 +1037,10 @@ on("POST", "/v1/requests", ({ u, body }) => {
     createdAt: iso(t),
     expiresAt: iso(t + SETTING_DEFAULTS.requestOpenDays * 24 * HOUR),
     ...(b.directProviderId ? { directProviderId: b.directProviderId, directUntil: iso(t + SETTING_DEFAULTS.directRequestMinutes * 60_000) } : {}),
+    ...(() => {
+      const w = offerWindowFor(b.offerWindow, new Date(t));
+      return { offersUntil: w.offersUntil ? w.offersUntil.toISOString() : null, offerLimit: w.offerLimit };
+    })(),
   };
   db.requests.push(r);
   event(r.id, "factory", "created");

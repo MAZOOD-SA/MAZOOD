@@ -5,7 +5,7 @@
 //  - يشوف الطلبات المفتوحة في أقسامه ومدنه بس. كل مزوّد مؤهّل يشوف الطلب بنفس اللحظة (عدالة: ما نبيع أولوية).
 //  - قبل القبول: القسم والنوع والتفاصيل والمدينة والمنطقة والموعد. **ما يطلع اسم المصنع ولا الموقع بالضبط**.
 //  - يشوف **عدد** العروض بس، مو أسعار غيره (سؤال ٤-٢).
-import { CATEGORY_IDS, containsContactInfo, inclusionsError, offerBody, uuidSchema, type OfferBody, type OfferStatus } from "@mazood/shared";
+import { CATEGORY_IDS, containsContactInfo, inclusionsError, offerBody, offersClosed, uuidSchema, type OfferBody, type OfferStatus } from "@mazood/shared";
 import { events } from "../events.ts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -28,7 +28,9 @@ const OPEN_REQUEST_COLUMNS = `r.id, r.category, r.type_id AS "typeId", r.details
   COALESCE((SELECT f.kind FROM factories f WHERE f.id = r.factory_id), 'business') AS "customerKind",
   (SELECT count(*)::int FROM request_photos rp WHERE rp.request_id = r.id) AS "photoCount",
   -- «طلب لك» (القرار ٦٧): العميل اختار هذا المزوّد، والطلب عنده بس لين هذا الوقت.
-  CASE WHEN r.direct_provider_id = $2 AND r.direct_until > $1 THEN r.direct_until END AS "forYouUntil"`;
+  CASE WHEN r.direct_provider_id = $2 AND r.direct_until > $1 THEN r.direct_until END AS "forYouUntil",
+  -- مدة استقبال العروض (القرار ٦٨): المزوّد يشوف متى يقفل، عشان يرد أسرع.
+  r.offers_until AS "offersUntil", r.offer_limit AS "offerLimit"`;
 
 /** شرط SQL للعروض اللي تنحسب: فعّالة وصلاحيتها ما انتهت. nowParam: رقم المعامل اللي فيه الوقت (مثل $1). */
 export const liveOffer = (nowParam: string) => `o.status = 'active' AND o.valid_until > ${nowParam}`;
@@ -54,12 +56,19 @@ export async function openRequestsFor(db: Db, p: ActiveProvider, now: Date, maxO
     )
     .then((rows) =>
       rows
-        // بعد ما يكتمل العدد (الافتراضي ١٠) الطلب يختفي، إلا عن المزوّد اللي عنده عرض عليه.
-        .filter((r) => (r.offerCount as number) < maxOffers || r.myOfferId)
+        // بعد ما يكتمل العدد (الافتراضي ١٠)، أو تخلص مدة استقبال العروض اللي اختارها العميل (القرار ٦٨)،
+        // الطلب يختفي، إلا عن المزوّد اللي عنده عرض عليه.
+        .filter(
+          (r) =>
+            ((r.offerCount as number) < maxOffers &&
+              !offersClosed({ offersUntil: r.offersUntil as Date | null, offerLimit: r.offerLimit as number | null }, r.offerCount as number, now)) ||
+            r.myOfferId,
+        )
         .map(({ myOfferId, forYouUntil, ...r }) => ({
           ...r,
           myOffer: myOfferId ? { id: myOfferId } : null,
           forYouUntil: forYouUntil ? new Date(forYouUntil as string).toISOString() : null,
+          offersUntil: r.offersUntil ? new Date(r.offersUntil as string).toISOString() : null,
         })),
     );
 }
@@ -183,8 +192,17 @@ export function offerRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const { maxOffersPerRequest } = await getSettings(db);
 
     const row = await db.tx(async (t) => {
-      const [r] = await t.query<{ category: string; city_id: string; status: string; expires_at: Date; direct_provider_id: string | null; direct_until: Date | null }>(
-        "SELECT category, city_id, status, expires_at, direct_provider_id, direct_until FROM requests WHERE id=$1 FOR UPDATE",
+      const [r] = await t.query<{
+        category: string;
+        city_id: string;
+        status: string;
+        expires_at: Date;
+        direct_provider_id: string | null;
+        direct_until: Date | null;
+        offers_until: Date | null;
+        offer_limit: number | null;
+      }>(
+        "SELECT category, city_id, status, expires_at, direct_provider_id, direct_until, offers_until, offer_limit FROM requests WHERE id=$1 FOR UPDATE",
         [id],
       );
       const visible = r && r.status === "awaiting_offers" && new Date(r.expires_at) > now && directVisible(r, p, now);
@@ -202,6 +220,8 @@ export function offerRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       if (mine.length) throw new ApiError(409, "offer_exists");
       const [{ n }] = await t.query<{ n: number }>(`SELECT count(*)::int AS n FROM offers o WHERE o.request_id=$1 AND ${liveOffer("$2")}`, [id, now]);
       if (n >= maxOffersPerRequest) throw new ApiError(409, "offers_full");
+      // مدة استقبال العروض اللي اختارها العميل خلصت (القرار ٦٨).
+      if (offersClosed({ offersUntil: r.offers_until, offerLimit: r.offer_limit }, n, now)) throw new ApiError(409, "offers_closed");
       const [o] = await t.query<OfferRow>(
         `INSERT INTO offers (request_id, provider_id, price_halalas, duration_hours, note, valid_until, created_at, updated_at, inclusions)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8) RETURNING *`,

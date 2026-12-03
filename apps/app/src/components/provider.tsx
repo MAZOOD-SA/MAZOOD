@@ -99,7 +99,7 @@ export function OpenRequestCard({ request, selected, onPress }: { request: OpenR
  * في الجوال يظهر في شاشة لحاله (app/provider/request/[id].tsx).
  */
 export function ProviderRequestPanel({ requestId, onChanged }: { requestId: string; onChanged?: () => void }) {
-  const { t, tl, until, money, duration } = useI18n();
+  const { t, tl, until, money, duration, num } = useI18n();
   const { authed } = useStore();
   const [req, setReq] = useState<OpenRequest | null | undefined>(undefined);
   const [mine, setMine] = useState<MyOffer | null>(null);
@@ -139,6 +139,9 @@ export function ProviderRequestPanel({ requestId, onChanged }: { requestId: stri
         {!!req.area && <Fact label={t("areaLabel")} value={req.area} />}
         <Fact label={t("whenLabel")} value={t(req.when === "today" ? "whenToday" : req.when === "tomorrow" ? "whenTomorrow" : "whenThisWeek")} />
         <Fact label={t("openUntil")} value={until(req.expiresAt)} />
+        {/* مدة استقبال العروض اللي اختارها العميل (القرار ٦٨): يعرف إن لازم يرد بسرعة. */}
+        {req.offersUntil && <Fact label={t("offersUntilLabel")} value={until(req.offersUntil)} />}
+        {req.offerLimit && <Fact label={t("offerLimitLabel")} value={t("offerLimitValue", { n: num(req.offerLimit) })} />}
         {/* صور العميل (القرار ٦٢): الموقع المخفي فيها منشال قبل الحفظ. */}
         <RequestPhotos photos={req.photos} />
         <AppText variant="caption" color="inkMuted">

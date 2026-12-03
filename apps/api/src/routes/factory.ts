@@ -6,6 +6,7 @@ import {
   createRequestBody,
   factoryActions,
   factoryProfileBody,
+  offerWindowFor,
   parseCancellationPolicy,
   priceForFactory,
   rateOrderBody,
@@ -33,7 +34,7 @@ import { assertDirectProvider, myProviders } from "../direct.ts";
 
 export const REQUEST_COLUMNS = `id, category, type_id AS "typeId", details, area, location, city_id AS "cityId",
   needed_when AS "when", status, created_at AS "createdAt", expires_at AS "expiresAt",
-  direct_until AS "directUntil",
+  direct_until AS "directUntil", offers_until AS "offersUntil", offer_limit AS "offerLimit",
   (SELECT dp.trade_name FROM providers dp WHERE dp.id = requests.direct_provider_id) AS "directProvider"`;
 
 export function factoryRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
@@ -107,13 +108,19 @@ export function factoryRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const direct = body.directProviderId ?? null;
     if (direct) await assertDirectProvider(db, factoryId, direct, body.category, now);
     const directUntil = direct ? new Date(now.getTime() + directRequestMinutes * 60_000) : null;
+    // مدة استقبال العروض (القرار ٦٨): ساعتين، أو لين آخر اليوم، أو أول ٣ عروض.
+    const win = offerWindowFor(body.offerWindow, now);
     const [row] = await db.query(
       `INSERT INTO requests (factory_id, category, type_id, details, area, location, needed_when, city_id, expires_at, created_at, updated_at,
-                             direct_provider_id, direct_until)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11,$12) RETURNING ${REQUEST_COLUMNS}`,
-      [factoryId, body.category, body.typeId, body.details, body.area, body.location, body.when, cityId, expiresAt, now, direct, directUntil],
+                             direct_provider_id, direct_until, offers_until, offer_limit)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11,$12,$13,$14) RETURNING ${REQUEST_COLUMNS}`,
+      [factoryId, body.category, body.typeId, body.details, body.area, body.location, body.when, cityId, expiresAt, now, direct, directUntil, win.offersUntil, win.offerLimit],
     );
-    await audit(db, actorOf(user), "request.created", { type: "request", id: String(row.id) }, { category: body.category, direct: !!direct });
+    await audit(db, actorOf(user), "request.created", { type: "request", id: String(row.id) }, {
+      category: body.category,
+      direct: !!direct,
+      offerWindow: body.offerWindow ?? "open",
+    });
     await events.requestCreated(db, String(row.id), now);
     // المكافأة الفورية: كم مزوّد موثّق وصله الطلب (رقم حقيقي، docs/product.md القسم ٢). المباشر: واحد.
     return reply.status(201).send({ request: row, reach: direct ? 1 : await reachFor(db, body.category, cityId, now) });

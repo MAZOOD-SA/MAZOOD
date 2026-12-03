@@ -181,6 +181,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         location: input.location.ar,
         when: input.when,
         ...(input.directProviderId ? { directProviderId: input.directProviderId } : {}),
+        ...(input.offerWindow && input.offerWindow !== "open" ? { offerWindow: input.offerWindow } : {}),
       },
     });
     dispatch({ type: "upsertRequest", request: fromServerRequest(res.request) });

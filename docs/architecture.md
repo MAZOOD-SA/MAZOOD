@@ -112,7 +112,7 @@
 | `POST /v1/auth/logout` | داخل | يلغي الجلسة |
 | `GET /v1/me` | داخل | المستخدم وحساب العميل: `kind` (منشأة أو فرد أو فاضي)، و`idNumberMasked` (آخر ٤ أرقام)، و`identity.status`، و`profileComplete` |
 | `PUT /v1/factory` | مدير حساب العميل | يحفظ البيانات حسب النوع: `{ kind: "business", name, commercialRegister, vatNumber }` أو `{ kind: "individual", name, idType, idNumber }`. بدون `kind` = منشأة. تغيير النوع بعد أول طلب `409 kind_locked` |
-| `POST /v1/requests` | عميل بياناته مكتملة | يرفع طلب (`409 profile_incomplete` قبل اكتمال البيانات، و`identity_unverified` لو الإعداد مفعّل). الرد فيه `reach`: كم مزوّد موثّق وصله (القرار ٤٠). `directProviderId` اختياري: «اطلب من نفس المزوّد» (القرار ٦٧، `400 direct_provider_unavailable` لو مو من مزوّدينه) |
+| `POST /v1/requests` | عميل بياناته مكتملة | يرفع طلب (`409 profile_incomplete` قبل اكتمال البيانات، و`identity_unverified` لو الإعداد مفعّل). الرد فيه `reach`: كم مزوّد موثّق وصله (القرار ٤٠). `offerWindow` اختياري (`2h` أو `today` أو `first3`، القرار ٦٨). `directProviderId` اختياري: «اطلب من نفس المزوّد» (القرار ٦٧، `400 direct_provider_unavailable` لو مو من مزوّدينه) |
 | `GET /v1/factory/providers` | عميل | «مزوّديني»: اللي اشتغلوا عنده أو سجّلوا من رابط دعوته (القرار ٦٧) |
 | `GET /v1/requests`, `GET /v1/requests/:id` | مصنع | طلبات مصنعه فقط. القائمة فيها `offerCount` و`newOfferCount`، والتفاصيل فيها `reach` |
 | `GET /v1/account/deletion`, `POST /v1/account/deletion` | مصنع أو مزوّد | حالة «طلب حذف الحساب»، وإرساله (السبب اختياري). ما ينمسح شي تلقائيًا (القرار ٣٩) |
@@ -298,7 +298,7 @@
 
 ## قاعدة البيانات
 
-PostgreSQL. الشكل الكامل المخطط في `PLAN.md` (القسم ٣) و`docs/plans/phase-4.md` (القسم ٥). المبني للحين (`migrations/001` إلى `022`):
+PostgreSQL. الشكل الكامل المخطط في `PLAN.md` (القسم ٣) و`docs/plans/phase-4.md` (القسم ٥). المبني للحين (`migrations/001` إلى `023`):
 
 | الجدول | وش يحفظ |
 | --- | --- |
@@ -333,6 +333,7 @@ PostgreSQL. الشكل الكامل المخطط في `PLAN.md` (القسم ٣) 
 | `providers` | المزوّد: الاسم، ورقم الهوية **مشفّر** مع آخر ٤ أرقام، والسجل، والأقسام، والحالة |
 | `provider_documents` | المستندات: النوع، ومكان الملف في التخزين الخاص، والنوع الفعلي، وتاريخ الانتهاء، والحالة، وقائمة التحقق، وسبب الرفض |
 | `invite_links` | روابط الدعوة (القرار ٦٦): الرمز، والنوع (عميل أو مزوّد)، والمصدر، والمصنع اللي دعا (لرابط المزوّد)، وعدد مرات الفتح، والإيقاف. و`users.invite_link_id` = الرابط اللي سجّل منه الحساب الجديد |
+| `requests.offers_until`, `requests.offer_limit` | مدة استقبال العروض اللي اختارها العميل (القرار ٦٨، migration 023). المنطق في `packages/shared/src/offer-window.ts` |
 | `requests.direct_*` | «اطلب من نفس المزوّد» (القرار ٦٧، migration 022): المزوّد المختار، ولين متى الطلب عنده بس، ومتى انفتح للكل |
 | `audit_log` | سجل الإجراءات. **إضافة فقط:** trigger في القاعدة يمنع UPDATE وDELETE وTRUNCATE |
 

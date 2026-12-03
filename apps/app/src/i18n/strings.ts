@@ -9,6 +9,7 @@ import { landingAr, landingEn } from "./strings-landing";
 import { coreAr, coreEn } from "./strings-core";
 import { invitesAr, invitesEn } from "./strings-invites";
 import { directAr, directEn } from "./strings-direct";
+import { launchAr, launchEn } from "./strings-launch";
 
 const ar = {
   appName: "مزوّد",
@@ -300,6 +301,7 @@ const ar = {
   ...coreAr,
   ...invitesAr,
   ...directAr,
+  ...launchAr,
 };
 
 export type StringKey = keyof typeof ar;
@@ -582,6 +584,7 @@ const en: Record<StringKey, string> = {
   ...coreEn,
   ...invitesEn,
   ...directEn,
+  ...launchEn,
 };
 
 export const strings = { ar, en };

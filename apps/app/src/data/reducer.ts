@@ -1,3 +1,4 @@
+import type { OfferWindow } from "@mazood/shared";
 // منطق الطلبات والعروض في النسخة التجريبية (بدون خادم).
 // القواعد هنا هي نفس قواعد العمل اللي بتنتقل للخادم في المرحلة ٢ و٤:
 //   - المصنع يقبل عرض واحد بس، وباقي العروض تُرفض تلقائيًا.
@@ -31,6 +32,8 @@ export type NewRequestInput = {
   now: string;
   /** «اطلب من نفس المزوّد» (القرار ٦٧): الطلب يروح له أول. */
   directProviderId?: string;
+  /** مدة استقبال العروض (القرار ٦٨). */
+  offerWindow?: OfferWindow;
 };
 
 export type Action =

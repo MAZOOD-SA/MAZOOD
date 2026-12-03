@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { CATEGORY_IDS, CITY_ID_PATTERN, isValidCategoryType } from "./categories.ts";
 import { normalizeSaudiMobile } from "./phone.ts";
+import { offerWindowSchema } from "./offer-window.ts";
 
 export const phoneSchema = z
   .string()
@@ -64,6 +65,8 @@ export const createRequestBody = z
     cityId: cityIdSchema.optional(),
     /** «اطلب من نفس المزوّد» (القرار ٦٧): مزوّد تعامل معه العميل قبل. الخادم يتأكد منه. */
     directProviderId: z.string().uuid().optional(),
+    /** مدة استقبال العروض (القرار ٦٨). بدونها: لين تخلص مدة الطلب. */
+    offerWindow: offerWindowSchema.optional(),
   })
   .strict()
   .refine((v) => isValidCategoryType(v.category, v.typeId), { path: ["typeId"], message: "type_not_in_category" });

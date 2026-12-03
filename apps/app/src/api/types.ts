@@ -23,6 +23,9 @@ export type ApiRequest = {
   /** «اطلب من نفس المزوّد» (القرار ٦٧): اسم المزوّد المختار، ولين متى الطلب عنده بس. */
   directProvider?: string | null;
   directUntil?: string | null;
+  /** مدة استقبال العروض (القرار ٦٨). */
+  offersUntil?: string | null;
+  offerLimit?: number | null;
 };
 
 /** مزوّد من «مزوّديني» (/v1/factory/providers). */
@@ -147,6 +150,9 @@ export type OpenRequest = {
   myOffer: { id: string } | null;
   /** «طلب لك» (القرار ٦٧): العميل اختار هذا المزوّد، والطلب عنده بس لين هذا الوقت. */
   forYouUntil?: string | null;
+  /** مدة استقبال العروض اللي اختارها العميل (القرار ٦٨). */
+  offersUntil?: string | null;
+  offerLimit?: number | null;
 };
 
 export type MyOffer = {
