@@ -31,7 +31,14 @@ export type ApiRequest = {
 /** مزوّد من «مزوّديني» (/v1/factory/providers). */
 export type MyProvider = { id: string; name: string; categories: CategoryId[]; active: boolean; jobs: number; invited: boolean };
 
-export type ProviderCard = { tradeName: string; verified: boolean; rating: RatingSummary; commitment: CommitmentView };
+export type ProviderCard = {
+  tradeName: string;
+  verified: boolean;
+  rating: RatingSummary;
+  commitment: CommitmentView;
+  /** «يرد عادةً خلال X» بالدقائق (القرار ٧٠). null: عينة صغيرة أو مزوّد جديد. */
+  responseMinutes?: number | null;
+};
 
 export type FactoryOffer = {
   id: string;

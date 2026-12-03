@@ -214,6 +214,15 @@ export function ProviderLine({ provider, large, nameOnly }: { provider: Provider
               · {c.kind === "new" ? t("commitmentNew") : t("commitmentCount", { kept: num(c.kept), total: num(c.total) })}
             </AppText>
           )}
+          {/* «يرد عادةً خلال X» (القرار ٧٠): أقل من ساعة بالدقائق، وفوقها بالساعات. */}
+          {provider.responseMinutes != null && (
+            <AppText variant="caption" color="inkMuted">
+              ·{" "}
+              {provider.responseMinutes < 60
+                ? t("respondsInMinutes", { n: num(provider.responseMinutes) })
+                : t("respondsInHours", { n: num(Math.round(provider.responseMinutes / 60)) })}
+            </AppText>
+          )}
         </Row>
       )}
     </View>

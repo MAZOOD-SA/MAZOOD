@@ -545,7 +545,9 @@ function commitment(p: Provider) {
 
 const providerCard = (providerId: string) => {
   const p = db.providers.find((x) => x.id === providerId)!;
-  return { tradeName: p.tradeName, verified: true, rating: rating(p.id), commitment: commitment(p) };
+  // «يرد عادةً خلال» (القرار ٧٠): أرقام ثابتة للتجربة، والجديد بدون رقم.
+  const responseMinutes = ({ p1: 25, p2: 12, p4: 140 } as Record<string, number>)[p.id] ?? null;
+  return { tradeName: p.tradeName, verified: true, rating: rating(p.id), commitment: commitment(p), responseMinutes };
 };
 
 const reach = (category: string) => db.providers.filter((p) => p.categories.includes(category)).length;

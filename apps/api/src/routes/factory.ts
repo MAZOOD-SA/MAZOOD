@@ -31,6 +31,7 @@ import { identityStatus, profileComplete, type CustomerRow } from "../identity.t
 import { providerRating, rateOrder, ratingForRequest } from "../ratings.ts";
 import { providerCommitment } from "../commitment.ts";
 import { assertDirectProvider, myProviders } from "../direct.ts";
+import { providerResponseMinutes } from "../response-time.ts";
 
 export const REQUEST_COLUMNS = `id, category, type_id AS "typeId", details, area, location, city_id AS "cityId",
   needed_when AS "when", status, created_at AS "createdAt", expires_at AS "expiresAt",
@@ -375,6 +376,8 @@ async function requestDetails(db: Db, requestId: string, now: Date) {
         rating: await providerRating(db, o.provider_id),
         // «التزم بـ X من Y طلب» أو «جديد على المنصة»، وnull لو الميزة موقوفة (القرار ٣٣).
         commitment: await providerCommitment(db, o.provider_id, commitmentSettings, now),
+        // «يرد عادةً خلال X دقيقة» (القرار ٧٠): الوسيط، وnull لو العينة صغيرة.
+        responseMinutes: await providerResponseMinutes(db, o.provider_id, now),
       },
       price: priceForFactory(Number(o.price_halalas)),
       durationHours: o.duration_hours,

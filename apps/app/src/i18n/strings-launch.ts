@@ -24,6 +24,10 @@ export const launchAr = {
   setFirstOfferAlert: "تنبيه الفريق لو ما جا عرض بعد (دقيقة دوام، صفر = مقفول)",
   setWorkStart: "بداية الدوام (الساعة، توقيت الرياض)",
   setWorkEnd: "نهاية الدوام (الساعة، توقيت الرياض)",
+
+  // «يرد عادةً خلال» (القرار ٧٠)
+  respondsInMinutes: "يرد عادةً خلال {n} دقيقة",
+  respondsInHours: "يرد عادةً خلال {n} ساعة",
 };
 
 export const launchEn: Record<keyof typeof launchAr, string> = {
@@ -48,4 +52,7 @@ export const launchEn: Record<keyof typeof launchAr, string> = {
   setFirstOfferAlert: "Alert the team if no offer after (working minutes, 0 = off)",
   setWorkStart: "Working day starts (hour, Riyadh time)",
   setWorkEnd: "Working day ends (hour, Riyadh time)",
+
+  respondsInMinutes: "Usually replies within {n} min",
+  respondsInHours: "Usually replies within {n} h",
 };
