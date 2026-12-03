@@ -168,6 +168,8 @@ export default function RequestDetails() {
         area: request.area ?? "",
         location: request.location,
         when: request.when,
+        // «اطلب من نفس المزوّد» (القرار ٦٧): الطلب الجديد يجي والمزوّد نفسه مختار (والعميل يقدر يغيّره).
+        ...(order?.provider.id ? { provider: order.provider.id } : {}),
       },
     });
 
@@ -190,7 +192,7 @@ export default function RequestDetails() {
       primary = { label: t("republish"), onPress: () => open({ kind: "republish" }) };
       break;
     case "reorder":
-      primary = { label: t("reorder"), onPress: reorder };
+      primary = { label: order?.provider ? t("reorderFrom", { provider: order.provider.tradeName }) : t("reorder"), onPress: reorder };
       break;
   }
 
@@ -584,6 +586,14 @@ function StatusText({ view, offers, animate, reachHint }: { view: FactoryRequest
   const reach = view.reach || reachHint || 0;
   switch (request.status) {
     case "awaiting_offers":
+      // «اطلب من نفس المزوّد»: الطلب عند المختار بس لين الوقت، فنقول كذا بدل «وصل لـ ١ مزوّد».
+      if (offers === 0 && request.directProvider && request.directUntil && new Date(request.directUntil).getTime() > Date.now()) {
+        return (
+          <AppText variant="bodySm" color="inkMuted">
+            {t("directPending", { provider: request.directProvider, until: until(request.directUntil) })}
+          </AppText>
+        );
+      }
       if (offers === 0) {
         // لحظة المكافأة: «وصل طلبك لـ ٨ مزوّدين موثّقين»، والرقم يعدّ لين يوقف. رقم حقيقي من الخادم.
         return (

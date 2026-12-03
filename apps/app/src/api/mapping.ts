@@ -18,6 +18,9 @@ export type ServerRequest = {
   offerCount?: number;
   newOfferCount?: number;
   unreadMessages?: number;
+  /** «اطلب من نفس المزوّد»: اسم المزوّد المختار، ولين متى الطلب عنده بس. */
+  directProvider?: string | null;
+  directUntil?: string | null;
 };
 
 export function fromServerRequest(r: ServerRequest): ServiceRequest {
@@ -38,6 +41,8 @@ export function fromServerRequest(r: ServerRequest): ServiceRequest {
     offerCount: r.offerCount,
     newOfferCount: r.newOfferCount,
     unreadMessages: r.unreadMessages,
+    directProvider: r.directProvider ?? undefined,
+    directUntil: r.directUntil ? new Date(r.directUntil).toISOString() : undefined,
   };
 }
 
@@ -153,7 +158,8 @@ export type ErrorKey =
   | "errPermissionLocked"
   | "errDeletionActive"
   | "errInclusions"
-  | "errInviteInvalid";
+  | "errInviteInvalid"
+  | "errDirectUnavailable";
 
 export function errorKey(code: string): ErrorKey {
   switch (code) {
@@ -185,6 +191,8 @@ export function errorKey(code: string): ErrorKey {
       return "otpInvalid";
     case "invite_invalid":
       return "errInviteInvalid";
+    case "direct_provider_unavailable":
+      return "errDirectUnavailable";
     case "validation":
       return "errValidation";
     case "contact_info_not_allowed":

@@ -20,7 +20,13 @@ export type ApiRequest = {
   status: RequestStatus;
   createdAt: string;
   expiresAt: string;
+  /** «اطلب من نفس المزوّد» (القرار ٦٧): اسم المزوّد المختار، ولين متى الطلب عنده بس. */
+  directProvider?: string | null;
+  directUntil?: string | null;
 };
+
+/** مزوّد من «مزوّديني» (/v1/factory/providers). */
+export type MyProvider = { id: string; name: string; categories: CategoryId[]; active: boolean; jobs: number; invited: boolean };
 
 export type ProviderCard = { tradeName: string; verified: boolean; rating: RatingSummary; commitment: CommitmentView };
 
@@ -48,7 +54,7 @@ export type ApiOrder = {
   confirmedAt: string | null;
   cancellationPolicy: CancellationPolicy;
   /** بدون رقم الجوال (القرار ٣٥): التواصل من غرفة الصفقة. */
-  provider: { tradeName: string; verified: boolean };
+  provider: { id: string; tradeName: string; verified: boolean };
 };
 
 export type PriceChange = {
@@ -139,6 +145,8 @@ export type OpenRequest = {
   photoCount?: number;
   photos?: RequestPhoto[];
   myOffer: { id: string } | null;
+  /** «طلب لك» (القرار ٦٧): العميل اختار هذا المزوّد، والطلب عنده بس لين هذا الوقت. */
+  forYouUntil?: string | null;
 };
 
 export type MyOffer = {

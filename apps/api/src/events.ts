@@ -20,8 +20,8 @@ async function safe(name: string, fn: () => Promise<void>) {
 }
 
 async function requestInfo(db: Db, requestId: string) {
-  const [r] = await db.query<{ id: string; details: string; factory_id: string; category: string; city_id: string }>(
-    "SELECT id, details, factory_id, category, city_id FROM requests WHERE id=$1",
+  const [r] = await db.query<{ id: string; details: string; factory_id: string; category: string; city_id: string; direct_provider_id: string | null }>(
+    "SELECT id, details, factory_id, category, city_id, direct_provider_id FROM requests WHERE id=$1",
     [requestId],
   );
   return r;
@@ -46,7 +46,22 @@ export const events = {
   requestCreated: (db: Db, requestId: string, now: Date) =>
     safe("requestCreated", async () => {
       const r = await requestInfo(db, requestId);
+      const link = { screen: "provider_request" as const, id: r.id };
+      // «اطلب من نفس المزوّد» (القرار ٦٧): المختار بس الحين، والباقين لما تخلص المدة (directOpened).
+      if (r.direct_provider_id) {
+        await notify(db, [await providerUser(db, r.direct_provider_id)], "direct_request", { title: titleOf(r.details), link }, now);
+        return;
+      }
       const providers = await eligibleProviderIds(db, r.category, r.city_id, now);
+      const users = await Promise.all(providers.map((p) => providerUser(db, p)));
+      await notify(db, users, "new_request", { title: titleOf(r.details), link }, now);
+    }),
+
+  /** خلصت مدة المزوّد المختار: الطلب انفتح للكل، فنبلّغ المؤهّلين ما عدا المختار (انبلّغ من قبل). */
+  directOpened: (db: Db, requestId: string, now: Date) =>
+    safe("directOpened", async () => {
+      const r = await requestInfo(db, requestId);
+      const providers = (await eligibleProviderIds(db, r.category, r.city_id, now)).filter((p) => p !== r.direct_provider_id);
       const users = await Promise.all(providers.map((p) => providerUser(db, p)));
       await notify(db, users, "new_request", { title: titleOf(r.details), link: { screen: "provider_request", id: r.id } }, now);
     }),

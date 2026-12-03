@@ -18,6 +18,8 @@ export const SETTINGS_SCHEMA = z
     requestOpenDays: z.number().int().min(1).max(60),
     /** أقصى عدد عروض على الطلب، وبعدها يختفي من الطلبات المتاحة. سؤال ٤-٣. */
     maxOffersPerRequest: z.number().int().min(1).max(50),
+    /** «اطلب من نفس المزوّد» (القرار ٦٧): كم دقيقة يبقى الطلب عند المزوّد المختار بس، وبعدها ينفتح للكل. */
+    directRequestMinutes: z.number().int().min(15).max(24 * 60),
     /** بعد «تم التنفيذ» بكم ساعة يكتمل الطلب تلقائيًا لو المصنع ما أكّد ولا فتح بلاغ. سؤال ١٨. */
     autoConfirmHours: hours(24 * 14),
     /** تذكير المصنع بتأكيد الاستلام (ساعات بعد «تم التنفيذ»). */
@@ -58,6 +60,7 @@ export const SETTING_DEFAULTS: Settings = {
   offerValidityHours: 48,
   requestOpenDays: 7,
   maxOffersPerRequest: 10,
+  directRequestMinutes: 60,
   autoConfirmHours: 72,
   confirmReminderHours: [24, 48],
   cancellation: DEFAULT_CANCELLATION_POLICY,

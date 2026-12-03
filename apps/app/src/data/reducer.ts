@@ -29,6 +29,8 @@ export type NewRequestInput = {
   location: Localized;
   when: When;
   now: string;
+  /** «اطلب من نفس المزوّد» (القرار ٦٧): الطلب يروح له أول. */
+  directProviderId?: string;
 };
 
 export type Action =

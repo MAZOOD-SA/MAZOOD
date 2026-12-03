@@ -65,6 +65,7 @@ export default function SettingsScreen() {
       offerValidityHours: String(s.offerValidityHours),
       requestOpenDays: String(s.requestOpenDays),
       maxOffersPerRequest: String(s.maxOffersPerRequest),
+      directRequestMinutes: String(s.directRequestMinutes),
       autoConfirmHours: String(s.autoConfirmHours),
       trialDays: String(s.market.trialDays),
       publicMinProducts: String(s.market.publicMinProducts),
@@ -98,7 +99,10 @@ export default function SettingsScreen() {
   ];
 
   /** حقل رقم مع زر حفظ لإعداد رقمي واحد. (دالة مو مكوّن، عشان الحقل ما يفقد التركيز مع كل حرف.) */
-  const numberSetting = (k: "offerValidityHours" | "requestOpenDays" | "maxOffersPerRequest" | "autoConfirmHours", label: StringKey) => (
+  const numberSetting = (
+    k: "offerValidityHours" | "requestOpenDays" | "maxOffersPerRequest" | "autoConfirmHours" | "directRequestMinutes",
+    label: StringKey,
+  ) => (
     <View key={k} style={{ gap: spacing["1"] }}>
       <Field label={t(label)} value={f(k)} onChangeText={setF(k)} keyboardType="number-pad" maxLength={4} ltr />
       <Button
@@ -153,6 +157,7 @@ export default function SettingsScreen() {
             {numberSetting("offerValidityHours", "setOfferValidity")}
             {numberSetting("requestOpenDays", "setRequestOpen")}
             {numberSetting("maxOffersPerRequest", "setMaxOffers")}
+            {numberSetting("directRequestMinutes", "setDirectMinutes")}
             {numberSetting("autoConfirmHours", "setAutoConfirm")}
             <AppText variant="label">{t("setIndividualIdentity")}</AppText>
             <Chips value={identity} onChange={setIdentity} options={onOff} />

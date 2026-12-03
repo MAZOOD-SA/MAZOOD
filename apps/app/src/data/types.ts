@@ -28,6 +28,9 @@ export type ServiceRequest = {
   newOfferCount?: number;
   /** رسائل من المزوّد ما انقرت (غرفة الصفقة). */
   unreadMessages?: number;
+  /** «اطلب من نفس المزوّد» (القرار ٦٧): الطلب عند هذا المزوّد بس لين directUntil، وبعدها للكل. */
+  directProvider?: string;
+  directUntil?: string;
 };
 
 export type Provider = {

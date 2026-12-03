@@ -26,7 +26,9 @@ const listQuery = z.object({ category: z.enum(CATEGORY_IDS as [string, ...string
 const OPEN_REQUEST_COLUMNS = `r.id, r.category, r.type_id AS "typeId", r.details, r.area, r.city_id AS "cityId",
   r.needed_when AS "when", r.created_at AS "createdAt", r.expires_at AS "expiresAt",
   COALESCE((SELECT f.kind FROM factories f WHERE f.id = r.factory_id), 'business') AS "customerKind",
-  (SELECT count(*)::int FROM request_photos rp WHERE rp.request_id = r.id) AS "photoCount"`;
+  (SELECT count(*)::int FROM request_photos rp WHERE rp.request_id = r.id) AS "photoCount",
+  -- «طلب لك» (القرار ٦٧): العميل اختار هذا المزوّد، والطلب عنده بس لين هذا الوقت.
+  CASE WHEN r.direct_provider_id = $2 AND r.direct_until > $1 THEN r.direct_until END AS "forYouUntil"`;
 
 /** شرط SQL للعروض اللي تنحسب: فعّالة وصلاحيتها ما انتهت. nowParam: رقم المعامل اللي فيه الوقت (مثل $1). */
 export const liveOffer = (nowParam: string) => `o.status = 'active' AND o.valid_until > ${nowParam}`;
@@ -39,7 +41,9 @@ export async function openRequestsFor(db: Db, p: ActiveProvider, now: Date, maxO
             (SELECT o.id FROM offers o WHERE o.request_id = r.id AND o.provider_id = $2 AND o.status = 'active' LIMIT 1) AS "myOfferId"
        FROM requests r
       WHERE r.status = 'awaiting_offers' AND r.expires_at > $1
-        AND r.category = ANY($3::text[]) AND r.city_id = ANY($4::text[])
+        -- «اطلب من نفس المزوّد»: المختار يشوفه دائمًا، والباقين بعد ما تخلص مدته (directVisible تحت).
+        AND (r.direct_provider_id = $2
+             OR ((r.direct_until IS NULL OR r.direct_until <= $1) AND r.category = ANY($3::text[]) AND r.city_id = ANY($4::text[])))
         -- المزوّد اللي اعتذر عن الطلب ما يشوفه مرة ثانية (عشان ما يعتذر ويرجع بسعر أعلى).
         AND NOT EXISTS (SELECT 1 FROM orders w WHERE w.request_id = r.id AND w.provider_id = $2 AND w.state = 'withdrawn')
         AND ($5::uuid IS NULL OR r.id = $5::uuid)
@@ -52,8 +56,26 @@ export async function openRequestsFor(db: Db, p: ActiveProvider, now: Date, maxO
       rows
         // بعد ما يكتمل العدد (الافتراضي ١٠) الطلب يختفي، إلا عن المزوّد اللي عنده عرض عليه.
         .filter((r) => (r.offerCount as number) < maxOffers || r.myOfferId)
-        .map(({ myOfferId, ...r }) => ({ ...r, myOffer: myOfferId ? { id: myOfferId } : null })),
+        .map(({ myOfferId, forYouUntil, ...r }) => ({
+          ...r,
+          myOffer: myOfferId ? { id: myOfferId } : null,
+          forYouUntil: forYouUntil ? new Date(forYouUntil as string).toISOString() : null,
+        })),
     );
+}
+
+/**
+ * نفس شرط openRequestsFor بالكود (لإرسال العرض داخل المعاملة): المزوّد المختار يشوف الطلب دائمًا،
+ * والباقين بعد ما تخلص مدة المختار، وبشرط القسم والمدينة.
+ */
+export function directVisible(
+  r: { category: string; city_id: string; direct_provider_id: string | null; direct_until: Date | null },
+  p: ActiveProvider,
+  now: Date,
+): boolean {
+  if (r.direct_provider_id === p.id) return true;
+  if (r.direct_until && new Date(r.direct_until) > now) return false;
+  return p.categories.includes(r.category) && p.cityIds.includes(r.city_id);
 }
 
 type OfferRow = {
@@ -161,11 +183,11 @@ export function offerRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const { maxOffersPerRequest } = await getSettings(db);
 
     const row = await db.tx(async (t) => {
-      const [r] = await t.query<{ category: string; city_id: string; status: string; expires_at: Date }>(
-        "SELECT category, city_id, status, expires_at FROM requests WHERE id=$1 FOR UPDATE",
+      const [r] = await t.query<{ category: string; city_id: string; status: string; expires_at: Date; direct_provider_id: string | null; direct_until: Date | null }>(
+        "SELECT category, city_id, status, expires_at, direct_provider_id, direct_until FROM requests WHERE id=$1 FOR UPDATE",
         [id],
       );
-      const visible = r && r.status === "awaiting_offers" && new Date(r.expires_at) > now && p.categories.includes(r.category) && p.cityIds.includes(r.city_id);
+      const visible = r && r.status === "awaiting_offers" && new Date(r.expires_at) > now && directVisible(r, p, now);
       if (!visible) throw new ApiError(404, "not_found");
       checkInclusions(r.category, body.inclusions);
       const withdrew = await t.query("SELECT 1 FROM orders WHERE request_id=$1 AND provider_id=$2 AND state='withdrawn'", [id, p.id]);

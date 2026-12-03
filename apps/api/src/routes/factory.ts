@@ -29,9 +29,12 @@ import { publicUser } from "./auth.ts";
 import { identityStatus, profileComplete, type CustomerRow } from "../identity.ts";
 import { providerRating, rateOrder, ratingForRequest } from "../ratings.ts";
 import { providerCommitment } from "../commitment.ts";
+import { assertDirectProvider, myProviders } from "../direct.ts";
 
 export const REQUEST_COLUMNS = `id, category, type_id AS "typeId", details, area, location, city_id AS "cityId",
-  needed_when AS "when", status, created_at AS "createdAt", expires_at AS "expiresAt"`;
+  needed_when AS "when", status, created_at AS "createdAt", expires_at AS "expiresAt",
+  direct_until AS "directUntil",
+  (SELECT dp.trade_name FROM providers dp WHERE dp.id = requests.direct_provider_id) AS "directProvider"`;
 
 export function factoryRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
   const { db } = ctx;
@@ -97,17 +100,29 @@ export function factoryRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const [f] = await db.query<{ city_id: string | null }>("SELECT city_id FROM factories WHERE id=$1", [factoryId]);
     const cityId = await resolveCityId(db, body.cityId ?? f.city_id);
     // الطلب يبقى مفتوح للعروض مدة محددة (إعداد requestOpenDays)، وبعدها «انتهى بدون عروض».
-    const { requestOpenDays } = await getSettings(db);
-    const expiresAt = new Date(ctx.now().getTime() + requestOpenDays * 86400_000);
+    const { requestOpenDays, directRequestMinutes } = await getSettings(db);
+    const now = ctx.now();
+    const expiresAt = new Date(now.getTime() + requestOpenDays * 86400_000);
+    // «اطلب من نفس المزوّد» (القرار ٦٧): يروح للمختار أول، وبعد المدة ينفتح للكل (jobs.ts).
+    const direct = body.directProviderId ?? null;
+    if (direct) await assertDirectProvider(db, factoryId, direct, body.category, now);
+    const directUntil = direct ? new Date(now.getTime() + directRequestMinutes * 60_000) : null;
     const [row] = await db.query(
-      `INSERT INTO requests (factory_id, category, type_id, details, area, location, needed_when, city_id, expires_at, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10) RETURNING ${REQUEST_COLUMNS}`,
-      [factoryId, body.category, body.typeId, body.details, body.area, body.location, body.when, cityId, expiresAt, ctx.now()],
+      `INSERT INTO requests (factory_id, category, type_id, details, area, location, needed_when, city_id, expires_at, created_at, updated_at,
+                             direct_provider_id, direct_until)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11,$12) RETURNING ${REQUEST_COLUMNS}`,
+      [factoryId, body.category, body.typeId, body.details, body.area, body.location, body.when, cityId, expiresAt, now, direct, directUntil],
     );
-    await audit(db, actorOf(user), "request.created", { type: "request", id: String(row.id) }, { category: body.category });
-    await events.requestCreated(db, String(row.id), ctx.now());
-    // المكافأة الفورية: كم مزوّد موثّق وصله الطلب (رقم حقيقي، docs/product.md القسم ٢).
-    return reply.status(201).send({ request: row, reach: await reachFor(db, body.category, cityId, ctx.now()) });
+    await audit(db, actorOf(user), "request.created", { type: "request", id: String(row.id) }, { category: body.category, direct: !!direct });
+    await events.requestCreated(db, String(row.id), now);
+    // المكافأة الفورية: كم مزوّد موثّق وصله الطلب (رقم حقيقي، docs/product.md القسم ٢). المباشر: واحد.
+    return reply.status(201).send({ request: row, reach: direct ? 1 : await reachFor(db, body.category, cityId, now) });
+  });
+
+  // «مزوّديني»: اللي اشتغلوا عند العميل، أو سجّلوا من رابط دعوته (لـ «اطلب من نفس المزوّد»).
+  app.get("/v1/factory/providers", async (req) => {
+    const { factoryId } = await g.requireFactory(req);
+    return { providers: await myProviders(db, factoryId, ctx.now()) };
   });
 
   app.get("/v1/requests", async (req) => {
@@ -401,7 +416,7 @@ async function requestDetails(db: Db, requestId: string, now: Date) {
           deliveredAt: order.delivered_at && new Date(order.delivered_at).toISOString(),
           confirmedAt: order.confirmed_at && new Date(order.confirmed_at).toISOString(),
           cancellationPolicy: parseCancellationPolicy(order.cancellation_policy),
-          provider: { tradeName: order.trade_name, verified: await providerIsActive(db, order.provider_id, now) },
+          provider: { id: order.provider_id, tradeName: order.trade_name, verified: await providerIsActive(db, order.provider_id, now) },
         }
       : null,
   };

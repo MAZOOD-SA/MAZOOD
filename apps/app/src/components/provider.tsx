@@ -52,6 +52,8 @@ export function OpenRequestCard({ request, selected, onPress }: { request: OpenR
         {/* الوقت نص ثانوي، والكبسولة للحالة بس («عرضك مرسل»). */}
         {request.myOffer ? (
           <Badge label={t("offerSent")} tone="ok" />
+        ) : request.forYouUntil ? (
+          <Badge label={t("forYou")} tone="new" />
         ) : (
           <AppText variant="caption" color="inkMuted" style={{ flexShrink: 0 }}>
             {relative(request.createdAt)}
@@ -144,6 +146,7 @@ export function ProviderRequestPanel({ requestId, onChanged }: { requestId: stri
         </AppText>
       </SideCard>
 
+      {req.forYouUntil && !mine && <Notice text={t("forYouHint", { until: until(req.forYouUntil) })} />}
       {sent && <Notice icon={IconCircleCheck} text={t("offerSentNotice")} />}
 
       {mine && !editing ? (

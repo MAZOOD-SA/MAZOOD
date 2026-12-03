@@ -75,6 +75,9 @@ type Req = {
   status: RequestStatus;
   createdAt: string;
   expiresAt: string;
+  /** «اطلب من نفس المزوّد» (القرار ٦٧). */
+  directProviderId?: string;
+  directUntil?: string;
 };
 type Offer = {
   id: string;
@@ -542,7 +545,28 @@ const providerCard = (providerId: string) => {
 
 const reach = (category: string) => db.providers.filter((p) => p.categories.includes(category)).length;
 const orderOf = (requestId: string) => db.orders.filter((o) => o.requestId === requestId && o.state !== "withdrawn").at(-1) ?? null;
-const reqView = (r: Req) => ({ ...r, status: effectiveStatus(r) });
+const reqView = ({ directProviderId, ...r }: Req) => ({
+  ...r,
+  status: effectiveStatus(r as Req),
+  directProvider: directProviderId ? (db.providers.find((p) => p.id === directProviderId)?.tradeName ?? null) : null,
+  directUntil: r.directUntil ?? null,
+});
+
+/** «مزوّديني» في التجربة: اللي انقبل لهم عرض عند هذا العميل (القرار ٦٧). */
+function myProvidersOf(factoryId: string) {
+  const ids = [...new Set(db.orders.filter((o) => o.factoryId === factoryId && o.state !== "withdrawn").map((o) => o.providerId))];
+  return ids
+    .map((pid) => db.providers.find((p) => p.id === pid))
+    .filter((p): p is Provider => !!p)
+    .map((p) => ({
+      id: p.id,
+      name: p.tradeName,
+      categories: p.categories,
+      active: true,
+      jobs: db.orders.filter((o) => o.factoryId === factoryId && o.providerId === p.id && o.state !== "withdrawn").length,
+      invited: false,
+    }));
+}
 
 function cancellationView(c: Cancellation | undefined) {
   if (!c) return null;
@@ -632,7 +656,7 @@ function factoryView(u: User, requestId: string) {
             deliveredAt: order.deliveredAt,
             confirmedAt: order.confirmedAt,
             cancellationPolicy: order.policy,
-            provider: { tradeName: p.tradeName, verified: true },
+            provider: { id: p.id, tradeName: p.tradeName, verified: true },
           }
         : null,
     execution: order ? execution(order) : null,
@@ -661,10 +685,12 @@ function simulateOffers(requestId: string) {
     if (!r || effectiveStatus(r) !== "awaiting_offers") return;
     const t = now();
     const base = 800 + Math.round(Math.random() * 20) * 100;
-    for (const [providerId, delta, hours] of [
+    // الطلب المباشر: المزوّد المختار بس يرد في التجربة.
+    const simulated = [
       ["p2", 150, 8],
       ["p1", 0, 10],
-    ] as const) {
+    ] as const;
+    for (const [providerId, delta, hours] of simulated.filter(([pid]) => !r.directProviderId || pid === r.directProviderId)) {
       db.offers.push({
         id: id("o"),
         requestId,
@@ -689,7 +715,13 @@ function simulateOffers(requestId: string) {
 function openRequests(p: Provider, onlyId?: string, category?: string) {
   const t = now();
   return db.requests
-    .filter((r) => effectiveStatus(r) === "awaiting_offers" && p.categories.includes(r.category) && r.cityId === CITY)
+    .filter((r) => effectiveStatus(r) === "awaiting_offers")
+    // «اطلب من نفس المزوّد»: المختار يشوفه دائمًا، والباقين بعد ما تخلص مدته.
+    .filter((r) =>
+      r.directProviderId === p.id
+        ? true
+        : (!r.directUntil || Date.parse(r.directUntil) <= t) && p.categories.includes(r.category) && r.cityId === CITY,
+    )
     .filter((r) => !db.orders.some((o) => o.requestId === r.id && o.providerId === p.id && o.state === "withdrawn"))
     .filter((r) => (!onlyId || r.id === onlyId) && (!category || r.category === category))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
@@ -712,6 +744,7 @@ function openRequests(p: Provider, onlyId?: string, category?: string) {
         offerCount,
         photoCount,
         myOffer: mine ? { id: mine.id } : null,
+        forYouUntil: r.directProviderId === p.id && r.directUntil && Date.parse(r.directUntil) > t ? r.directUntil : null,
       };
     })
     .filter((r) => r.offerCount < SETTING_DEFAULTS.maxOffersPerRequest || r.myOffer);
@@ -976,6 +1009,8 @@ on("POST", "/v1/requests", ({ u, body }) => {
   if (!customerView(db.factories.find((x) => x.id === f)!).profileComplete) fail(409, "profile_incomplete");
   noContact(b.details, b.area);
   const t = now();
+  if (b.directProviderId && !myProvidersOf(f).some((p) => p.id === b.directProviderId && p.categories.includes(b.category)))
+    fail(400, "direct_provider_unavailable");
   const r: Req = {
     id: id("r"),
     factoryId: f,
@@ -989,12 +1024,14 @@ on("POST", "/v1/requests", ({ u, body }) => {
     status: "awaiting_offers",
     createdAt: iso(t),
     expiresAt: iso(t + SETTING_DEFAULTS.requestOpenDays * 24 * HOUR),
+    ...(b.directProviderId ? { directProviderId: b.directProviderId, directUntil: iso(t + SETTING_DEFAULTS.directRequestMinutes * 60_000) } : {}),
   };
   db.requests.push(r);
   event(r.id, "factory", "created");
   simulateOffers(r.id);
-  return { request: reqView(r), reach: reach(r.category) };
+  return { request: reqView(r), reach: r.directProviderId ? 1 : reach(r.category) };
 });
+on("GET", "/v1/factory/providers", ({ u }) => ({ providers: myProvidersOf(factoryOf(u())) }));
 on("GET", "/v1/requests", ({ u }) => {
   const f = factoryOf(u());
   const t = now();

@@ -62,6 +62,8 @@ export const createRequestBody = z
     location: freeText(2, 200),
     when: whenSchema,
     cityId: cityIdSchema.optional(),
+    /** «اطلب من نفس المزوّد» (القرار ٦٧): مزوّد تعامل معه العميل قبل. الخادم يتأكد منه. */
+    directProviderId: z.string().uuid().optional(),
   })
   .strict()
   .refine((v) => isValidCategoryType(v.category, v.typeId), { path: ["typeId"], message: "type_not_in_category" });

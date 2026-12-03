@@ -180,6 +180,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         area: input.area,
         location: input.location.ar,
         when: input.when,
+        ...(input.directProviderId ? { directProviderId: input.directProviderId } : {}),
       },
     });
     dispatch({ type: "upsertRequest", request: fromServerRequest(res.request) });

@@ -9,6 +9,7 @@ import { z } from "zod";
  */
 export const NOTIFICATION_EVENTS = {
   new_request: { push: true, sms: null },
+  direct_request: { push: true, sms: null },
   first_offer: { push: true, sms: "first_offer" },
   more_offers: { push: true, sms: null },
   approval_needed: { push: true, sms: null },
@@ -46,6 +47,10 @@ export type NotificationLink =
 /** النص بالعربي والإنجليزي. {n} و{title} تتعبّى من بيانات التنبيه. نبرة BRAND.md: مختصرة ومحددة. */
 export const NOTIFICATION_TEXT: Record<NotificationEvent, { ar: string; en: string }> = {
   new_request: { ar: "طلب جديد في قسمك: {title}", en: "New request in your category: {title}" },
+  direct_request: {
+    ar: "عميل تعاملت معه يطلبك أنت: {title}. أرسل عرضك قبل ما ينفتح للكل.",
+    en: "A customer you've worked with asked for you: {title}. Send your offer before it opens to everyone.",
+  },
   first_offer: { ar: "وصلك أول عرض على طلب {title}", en: "First offer on your {title} request" },
   more_offers: { ar: "وصلتك عروض جديدة على طلب {title}", en: "New offers on your {title} request" },
   approval_needed: { ar: "عرض مرشّح ينتظر موافقتك على طلب {title}", en: "A nominated offer awaits your approval: {title}" },

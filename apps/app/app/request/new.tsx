@@ -19,6 +19,7 @@ import type { When } from "@/data/types";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useLayout } from "@/lib/layout";
 import { containsContactInfo, REQUEST_PHOTOS_MAX } from "@mazood/shared";
+import type { MyProvider } from "@/api/types";
 
 /** أقل طول للتفاصيل: نفس الشرط اللي في الإرسال، والتلميح يعدّ الباقي وأنت تكتب. */
 const MIN_DETAILS = 10;
@@ -29,13 +30,22 @@ const DEFAULT_AREA = { ar: "المرحلة الثانية", en: "Phase 2" };
 export default function NewRequest() {
   const { t, tl, num } = useI18n();
   const { split } = useLayout();
-  const { createRequest, profileComplete, factory, upload } = useStore();
+  const { createRequest, profileComplete, factory, upload, authed } = useStore();
   // الفرد في بيته: «المنطقة» تصير «الحي»، وما نعبّي له عنوان افتراضي (القرار ٤١).
   const individual = factory.kind === "individual";
   const defaultArea = individual ? "" : tl(DEFAULT_AREA);
   const defaultLocation = individual ? "" : tl(DEFAULT_LOCATION);
   // «اطلب مرة ثانية»: الطلب الجديد يجي معبّى بنفس تفاصيل الطلب القديم (docs/product.md، القسم ٢).
-  const params = useLocalSearchParams<{ category?: string; typeId?: string; details?: string; area?: string; location?: string; when?: string }>();
+  const params = useLocalSearchParams<{
+    category?: string;
+    typeId?: string;
+    details?: string;
+    area?: string;
+    location?: string;
+    when?: string;
+    /** «اطلب من نفس المزوّد» (القرار ٦٧): من «اطلب من X مرة ثانية». */
+    provider?: string;
+  }>();
   const initial = CATEGORIES.some((c) => c.id === params.category) ? (params.category as CategoryId) : null;
   const initialType =
     initial && categoryById(initial).types.some((x) => x.id === params.typeId) ? params.typeId! : initial ? categoryById(initial).types[0].id : null;
@@ -52,6 +62,18 @@ export default function NewRequest() {
   const [photos, setPhotos] = useState<PickedImage[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // «مزوّديني»: اللي اشتغلوا عندك أو سجّلوا من رابط دعوتك. «all» = كل المزوّدين (الافتراضي).
+  const [myProviders, setMyProviders] = useState<MyProvider[]>([]);
+  const [direct, setDirect] = useState<string>(params.provider ?? "all");
+  useEffect(() => {
+    if (!profileComplete) return;
+    authed<{ providers: MyProvider[] }>("/v1/factory/providers")
+      .then((r) => setMyProviders(r.providers))
+      .catch(() => setMyProviders([]));
+  }, [authed, profileComplete]);
+  // اللي يقدر يستقبل هذا القسم بس. لو تغيّر القسم والمختار ما يغطيه: يرجع «كل المزوّدين».
+  const directOptions = myProviders.filter((p) => p.active && category && p.categories.includes(category));
+  const directId = directOptions.some((p) => p.id === direct) ? direct : null;
 
   // لو وصلت بيانات الحساب بعد فتح الشاشة (تحديث الصفحة) والعميل فرد: نشيل عنوان المنشأة الافتراضي.
   useEffect(() => {
@@ -128,6 +150,7 @@ export default function NewRequest() {
         area: area.trim(),
         location: { ar: location.trim(), en: location.trim() },
         when,
+        ...(directId ? { directProviderId: directId } : {}),
       });
     } catch (e) {
       setSubmitError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
@@ -265,6 +288,21 @@ export default function NewRequest() {
           { value: "this_week", label: t("whenThisWeek") },
         ]}
       />
+
+      {/* «اطلب من نفس المزوّد»: يطلع بس لو عنده مزوّد يغطي القسم. */}
+      {directOptions.length > 0 && (
+        <>
+          <SectionTitle title={t("directSection")} />
+          <Chips<string>
+            value={directId ?? "all"}
+            onChange={setDirect}
+            options={[{ value: "all", label: t("directAll") }, ...directOptions.map((p) => ({ value: p.id, label: p.name }))]}
+          />
+          <AppText variant="caption" color="inkMuted">
+            {t("directHint")}
+          </AppText>
+        </>
+      )}
 
       {submitError && (
         <AppText variant="bodySm" color="danger">
