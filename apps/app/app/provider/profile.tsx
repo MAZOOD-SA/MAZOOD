@@ -5,8 +5,7 @@ import { providerProfileBody } from "@mazood/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import { Field } from "@/components/Field";
 import { Screen, SectionTitle } from "@/components/layout";
 import { AppText, Button, Chips, Notice } from "@/components/ui";
@@ -72,7 +71,7 @@ export default function ProviderProfile() {
       await authed("/v1/provider/profile", { method: "PUT", body: parsed.data });
       router.back();
     } catch (e) {
-      setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setFailure(errorText(t, e));
       setBusy(false);
     }
   }

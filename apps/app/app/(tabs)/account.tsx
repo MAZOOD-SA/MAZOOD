@@ -4,8 +4,8 @@ import { normalizeSaudiMobile } from "@mazood/shared";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
-import { ApiClientError, LIVE } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { LIVE } from "@/api/client";
+import { errorText } from "@/api/mapping";
 import { DeleteAccountSection, NotificationPrefsSection, PreferencesSection, SignOutButton } from "@/components/account";
 import { Field } from "@/components/Field";
 import { ProviderInviteCard } from "@/components/invites";
@@ -123,7 +123,7 @@ function Members({ manager }: { manager: boolean }) {
       setAdding(false);
       load();
     } catch (e) {
-      setError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setError(errorText(t, e));
     }
     setBusy(false);
   }

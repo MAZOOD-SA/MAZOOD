@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { OfflineBanner, PrototypeBanner } from "@/components/layout";
+import { CrashBoundary, RootCrashScreen } from "@/components/CrashBoundary";
 import { DataVariantToggle } from "@/components/DataVariantToggle";
 import { AccountCard, LanguageThemeTools, NavShell, SidebarTool, navItemsFor } from "@/components/nav";
 import { useSellerEnabled } from "@/components/market";
@@ -22,12 +23,18 @@ import { categoryById, type CategoryId } from "@/data/categories";
 import type { ProviderView } from "@/data/provider-types";
 import type { OpenRequest } from "@/api/types";
 import { useLayout } from "@/lib/layout";
+import { installGlobalErrorReporting } from "@/lib/report-error";
 import { localIso, nextStep } from "@/lib/next-step";
 import { StoreProvider, useStore } from "@/data/store";
 import { I18nProvider, useI18n } from "@/i18n/I18nProvider";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// بلاغ الأخطاء اللي ما تمر على حدود الشاشات (القرار ٧٣، src/lib/report-error.ts).
+installGlobalErrorReporting();
+
+/** لو انهار غلاف التطبيق نفسه: شاشة «صار خلل» بزر إعادة المحاولة (src/components/CrashBoundary.tsx). */
+export const ErrorBoundary = RootCrashScreen;
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -147,7 +154,9 @@ function Shell() {
             />
           }
         >
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
+          <CrashBoundary resetKey={pathname}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
+          </CrashBoundary>
         </NavShell>
       </View>
       <DataVariantToggle />

@@ -3,8 +3,7 @@ import { spacing } from "@mazood/brand";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import type { DeletionRequest } from "@/api/types";
 import { useStore } from "@/data/store";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -91,7 +90,7 @@ export function DeleteAccountSection() {
             setRequest(r.request);
             setOpen(false);
           } catch (e) {
-            setError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+            setError(errorText(t, e));
           }
           setBusy(false);
         }}

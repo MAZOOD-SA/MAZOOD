@@ -2,6 +2,8 @@
 import { categoryById, type CategoryId } from "@/data/categories";
 import type { AppNotification, RequestStatus, ServiceRequest, When } from "@/data/types";
 import { notificationText, type NotificationEvent, type NotificationLink } from "@mazood/shared";
+import type { StringKey } from "@/i18n/strings";
+import { ApiClientError } from "./errors";
 
 export type ServerRequest = {
   id: string;
@@ -294,4 +296,13 @@ export function errorKey(code: string): ErrorKey {
     default:
       return "serverError";
   }
+}
+
+/**
+ * رسالة الخطأ اللي تطلع للمستخدم من أي شي انرمى. لو الخلل من الخادم ومعه رقم مرجعي (القرار ٧٣)
+ * نضيفه للرسالة، عشان العميل يعطيه لخدمة العملاء ويلقونه في صفحة «الأخطاء».
+ */
+export function errorText(t: (key: StringKey, vars?: Record<string, string | number>) => string, e: unknown): string {
+  const message = t(errorKey(e instanceof ApiClientError ? e.code : "server"));
+  return e instanceof ApiClientError && e.ref ? `${message} ${t("errorRef", { ref: e.ref })}` : message;
 }

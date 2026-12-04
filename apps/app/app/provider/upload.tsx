@@ -5,8 +5,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Platform } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import { IconFileUpload, IconPaperclip } from "@/components/icons";
 import { Field } from "@/components/Field";
 import { Screen } from "@/components/layout";
@@ -66,7 +65,7 @@ export default function UploadDocument() {
       await upload("/v1/provider/documents", form);
       router.back();
     } catch (e) {
-      setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setFailure(errorText(t, e));
       setBusy(false);
     }
   }

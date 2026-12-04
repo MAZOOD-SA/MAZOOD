@@ -12,8 +12,7 @@ import { DISPUTE_REASONS, REQUEST_PHOTOS_MAX, type FactoryUiAction } from "@mazo
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Platform, View } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import type { FactoryOffer, FactoryRequestView } from "@/api/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Field } from "@/components/Field";
@@ -70,7 +69,7 @@ export default function RequestDetails() {
       setView(await authed<FactoryRequestView>(`/v1/requests/${id}`));
       setLoadError(null);
     } catch (e) {
-      setLoadError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setLoadError(errorText(t, e));
     }
   }, [authed, id, t]);
   useAutoRefresh(load);
@@ -121,7 +120,7 @@ export default function RequestDetails() {
       setText("");
       refreshRequests();
     } catch (e) {
-      setActionError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setActionError(errorText(t, e));
     }
     setBusy(false);
   }
@@ -136,7 +135,7 @@ export default function RequestDetails() {
       try {
         setView(await upload<FactoryRequestView>(`/v1/requests/${id}/photos`, imageForm(img)));
       } catch (e) {
-        setPhotoError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+        setPhotoError(errorText(t, e));
         break;
       }
     }
@@ -148,7 +147,7 @@ export default function RequestDetails() {
     try {
       setView(await authed<FactoryRequestView>(`/v1/requests/${id}/photos/${photoId}/remove`, { method: "POST" }));
     } catch (e) {
-      setPhotoError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setPhotoError(errorText(t, e));
     }
   }
 

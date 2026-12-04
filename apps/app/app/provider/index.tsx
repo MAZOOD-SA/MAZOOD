@@ -6,8 +6,7 @@ import { IconAlertTriangle, IconLogout, IconSend, IconUpload } from "@/component
 import { Redirect, router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import { DocSlotCard, dayIso, slotState } from "@/components/DocSlotCard";
 import { Screen, SectionTitle } from "@/components/layout";
 import { AppText, Badge, Button, Card, Notice, Row, VerifiedBadge } from "@/components/ui";
@@ -68,7 +67,7 @@ export default function ProviderHome() {
       const r = await authed<{ provider: ProviderView }>("/v1/provider/submit", { method: "POST" });
       setProvider(r.provider);
     } catch (e) {
-      setSubmitError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setSubmitError(errorText(t, e));
     }
     setBusy(false);
   }

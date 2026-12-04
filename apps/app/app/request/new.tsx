@@ -3,8 +3,7 @@
 import { spacing } from "@mazood/brand";
 import { IconAlertTriangle, IconSend } from "@/components/icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import { useEffect, useRef, useState } from "react";
 import { clearDraft, loadDraft, saveDraft } from "@/api/draft";
 import { View } from "react-native";
@@ -157,7 +156,7 @@ export default function NewRequest() {
         offerWindow,
       });
     } catch (e) {
-      setSubmitError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setSubmitError(errorText(t, e));
       setBusy(false);
       return;
     }

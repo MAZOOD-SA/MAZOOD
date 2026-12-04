@@ -6,8 +6,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Platform, View } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import type { MarketProduct, PurchaseRequest, SellerResponse } from "@/api/market-types";
 import { useAutoRefresh } from "@/components/flow";
 import { Field } from "@/components/Field";
@@ -51,7 +50,7 @@ export default function Store() {
       await fn();
       await load();
     } catch (e) {
-      setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setFailure(errorText(t, e));
     }
     setBusy(false);
   }

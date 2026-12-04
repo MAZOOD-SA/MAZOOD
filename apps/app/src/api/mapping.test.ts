@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORY_TYPES } from "@mazood/shared";
 import { CATEGORIES } from "@/data/categories";
-import { errorKey, fromServerRequest } from "./mapping";
+import { strings } from "@/i18n/strings";
+import { ApiClientError } from "./errors";
+import { errorKey, errorText, fromServerRequest } from "./mapping";
 
 describe("fromServerRequest", () => {
   it("يبني العنوان من نوع الطلب ويحفظ نص المستخدم", () => {
@@ -35,5 +37,17 @@ describe("errorKey", () => {
     expect(errorKey("otp_cooldown")).toBe("otpCooldown");
     expect(errorKey("network")).toBe("networkError");
     expect(errorKey("whatever")).toBe("serverError");
+  });
+});
+
+describe("errorText", () => {
+  const t = (key: keyof typeof strings.ar, vars?: Record<string, string | number>) =>
+    strings.ar[key].replace(/\{(\w+)\}/g, (_m, k: string) => String(vars?.[k] ?? ""));
+  it("خلل الخادم: الرسالة ومعها الرقم المرجعي", () => {
+    expect(errorText(t, new ApiClientError(500, "internal", undefined, "K7PQ2MXA"))).toBe(`${strings.ar.serverError} الرقم المرجعي: K7PQ2MXA`);
+  });
+  it("الرفض المعروف بدون رقم، وأي خطأ ثاني رسالة عامة", () => {
+    expect(errorText(t, new ApiClientError(429, "rate_limited"))).toBe(strings.ar.otpRateLimited);
+    expect(errorText(t, new Error("boom"))).toBe(strings.ar.serverError);
   });
 });

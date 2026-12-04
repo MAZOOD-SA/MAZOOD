@@ -5,8 +5,7 @@ import { purchaseQuoteBody } from "@mazood/shared";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Switch, View } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import type { PurchaseRequest } from "@/api/market-types";
 import { useAutoRefresh } from "@/components/flow";
 import { Field } from "@/components/Field";
@@ -54,7 +53,7 @@ export default function SellerPurchase() {
       const r = await authed<{ purchaseRequest: PurchaseRequest }>(`/v1/market/seller/purchase-requests/${id}/${path}`, { method: "POST", body });
       setP(r.purchaseRequest);
     } catch (e) {
-      setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setFailure(errorText(t, e));
     }
     setBusy(false);
   }

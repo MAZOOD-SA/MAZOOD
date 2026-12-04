@@ -22,6 +22,7 @@ import {
   IconShoppingBag,
   IconClipboardList,
   IconHourglass,
+  IconBug,
   IconLink,
   IconHistory,
   IconHome,
@@ -432,6 +433,7 @@ export function navItemsFor(
       ...(allowed("settings.manage") ? [{ href: "/admin/settings" as const, label: t("navSettings"), icon: IconSettings }] : []),
       ...(allowed("permissions.manage") ? [{ href: "/admin/permissions" as const, label: t("navPermissions"), icon: IconKey }] : []),
       ...(allowed("audit.view") ? [{ href: "/admin/audit" as const, label: t("auditTitle"), icon: IconHistory }] : []),
+      ...(allowed("errors.view") ? [{ href: "/admin/errors" as const, label: t("navErrors"), icon: IconBug }] : []),
     ];
   return [];
 }

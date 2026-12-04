@@ -5,8 +5,8 @@ import type { DocType, ProviderStatus } from "@mazood/shared";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Linking, Platform, Pressable, View } from "react-native";
-import { API_URL, ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { API_URL } from "@/api/client";
+import { errorText } from "@/api/mapping";
 import { DocSlotCard } from "@/components/DocSlotCard";
 import { Field } from "@/components/Field";
 import { IconBan, IconCheck, IconExternalLink, IconRosetteDiscountCheck, IconX } from "@/components/icons";
@@ -59,7 +59,7 @@ export default function AdminProvider() {
       setDecisionReason("");
       setSuspendReason("");
     } catch (e) {
-      setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setFailure(errorText(t, e));
     }
     setBusy(false);
   }
@@ -200,7 +200,7 @@ function OpenDoc({ doc, label }: { doc: DocView; label: string }) {
             } else await Linking.openURL(url);
           } catch (e) {
             tab?.close();
-            setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+            setFailure(errorText(t, e));
           }
         }}
       />

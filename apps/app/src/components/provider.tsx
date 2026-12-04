@@ -5,8 +5,7 @@ import { containsContactInfo, SETTING_DEFAULTS, type InclusionValue, type Inclus
 import { inclusionItems } from "@/data/inclusions";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import type { JobSummary, MyOffer, OpenRequest } from "@/api/types";
 import { categoryById, type CategoryId } from "@/data/categories";
 import { useStore } from "@/data/store";
@@ -266,7 +265,7 @@ export function OfferComposer({
       else await authed(`/v1/provider/requests/${requestId}/offers`, { method: "POST", body });
       onDone();
     } catch (e) {
-      setError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setError(errorText(t, e));
     }
     setBusy(false);
   }

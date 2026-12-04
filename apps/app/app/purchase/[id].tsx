@@ -6,8 +6,7 @@ import type { BuyerPurchaseAction } from "@mazood/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import type { PurchaseRequest } from "@/api/market-types";
 import { useAutoRefresh, Stars } from "@/components/flow";
 import { Field } from "@/components/Field";
@@ -74,7 +73,7 @@ export default function BuyerPurchase() {
       setAsking(null);
       setNote("");
     } catch (e) {
-      setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setFailure(errorText(t, e));
     }
     setBusy(false);
   }

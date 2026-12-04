@@ -4,7 +4,7 @@ import { can } from "@mazood/shared";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ApiClientError } from "@/api/client";
-import { errorKey, type ErrorKey } from "@/api/mapping";
+import { errorKey, type ErrorKey, errorText } from "@/api/mapping";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useStore } from "./store";
 
@@ -58,7 +58,7 @@ export function useAction(after?: () => Promise<unknown> | void) {
         await after?.();
         return true;
       } catch (e) {
-        setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+        setFailure(errorText(t, e));
         return false;
       } finally {
         setBusy(false);

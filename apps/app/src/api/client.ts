@@ -38,8 +38,8 @@ export async function apiUpload<T = unknown>(path: string, form: FormData, token
     throw new ApiClientError(0, "network");
   }
   setServerReachable(true);
-  const json = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
-  if (!res.ok) throw new ApiClientError(res.status, json?.error?.code ?? "server");
+  const json = (await res.json().catch(() => null)) as { error?: { code?: string; ref?: string } } | null;
+  if (!res.ok) throw new ApiClientError(res.status, json?.error?.code ?? "server", undefined, json?.error?.ref);
   return json as T;
 }
 
@@ -68,7 +68,7 @@ export async function api<T = unknown>(path: string, opts: { method?: "GET" | "P
   }
   setServerReachable(true);
   if (res.status === 204) return undefined as T;
-  const json = (await res.json().catch(() => null)) as { error?: { code?: string; retryAfterSeconds?: number } } | null;
-  if (!res.ok) throw new ApiClientError(res.status, json?.error?.code ?? "server", json?.error?.retryAfterSeconds);
+  const json = (await res.json().catch(() => null)) as { error?: { code?: string; retryAfterSeconds?: number; ref?: string } } | null;
+  if (!res.ok) throw new ApiClientError(res.status, json?.error?.code ?? "server", json?.error?.retryAfterSeconds, json?.error?.ref);
   return json as T;
 }

@@ -6,8 +6,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import type { MarketProduct } from "@/api/market-types";
 import { Field } from "@/components/Field";
 import { IconEye, IconEyeOff, IconPhoto, IconPlus, IconTrash } from "@/components/icons";
@@ -109,7 +108,7 @@ export default function ProductForm() {
       if (!product) fill(r.product);
       else router.back();
     } catch (e) {
-      setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setFailure(errorText(t, e));
     }
     setBusy(false);
   }
@@ -128,7 +127,7 @@ export default function ProductForm() {
       const res = await upload<{ image: { id: string; url: string } }>(`/v1/market/seller/products/${product.id}/images`, form);
       setProduct({ ...product, images: [...product.images, res.image] });
     } catch (e) {
-      setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setFailure(errorText(t, e));
     }
     setBusy(false);
   }
@@ -144,7 +143,7 @@ export default function ProductForm() {
     const r = await authed<{ product: MarketProduct }>(`/v1/market/seller/products/${product.id}/${product.status === "hidden" ? "show" : "hide"}`, {
       method: "POST",
     }).catch((e) => {
-      setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setFailure(errorText(t, e));
       return null;
     });
     if (r) setProduct(r.product);

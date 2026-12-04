@@ -49,6 +49,8 @@ export const PERMISSIONS = {
   "invites.manage": ["owner", "general_manager"],
   /** ينبلّغ لما يتأخر أول عرض على طلب، ويشوف قائمة الطلبات اللي تنتظر أول عرض (القرار ٦٩) */
   "requests.followup": ["owner", "general_manager", "support"],
+  /** يشوف أخطاء المنصة المجمّعة (الخادم والشاشات)، ويدوّر بالرقم المرجعي (القرار ٧٣) */
+  "errors.view": ["owner", "general_manager"],
 } as const satisfies Record<string, readonly StaffRole[]>;
 export type Permission = keyof typeof PERMISSIONS;
 export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as Permission[];

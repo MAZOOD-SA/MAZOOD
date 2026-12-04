@@ -4,8 +4,7 @@ import { spacing } from "@mazood/brand";
 import { canManageRole, normalizeSaudiMobile, STAFF_ROLES, type StaffRole } from "@mazood/shared";
 import { useState } from "react";
 import { View } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import { Field } from "@/components/Field";
 import { IconPlus } from "@/components/icons";
 import { Screen, SectionTitle } from "@/components/layout";
@@ -38,7 +37,7 @@ export default function StaffScreen() {
       setDone(ok);
       await reload();
     } catch (e) {
-      setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setFailure(errorText(t, e));
     }
     setBusy(false);
   }

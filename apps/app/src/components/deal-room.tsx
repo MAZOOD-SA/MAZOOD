@@ -7,8 +7,7 @@ import { MESSAGE_MAX_CHARS, MESSAGE_POLL_SECONDS, containsContactInfo, type Chat
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import { Field } from "@/components/Field";
 import { IconAlertTriangle, IconLock, IconMessage, IconSend } from "@/components/icons";
 import { AppText, Button, Card, Notice, Row } from "@/components/ui";
@@ -74,7 +73,7 @@ export function DealRoom({ path, viewer, onRead }: { path: string; viewer: "cust
       apply(await authed<ChatView>(path, { method: "POST", body: { body } }));
       setText("");
     } catch (e) {
-      setError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setError(errorText(t, e));
     } finally {
       setBusy(false);
     }

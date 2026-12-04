@@ -9,7 +9,7 @@ import { DEMO_PHONES } from "@/demo/server";
 import { IconBuildingFactory2, IconTruck, IconUser } from "@/components/icons";
 import { useStore } from "@/data/store";
 import { homeRouteFor } from "@/lib/home-route";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import { Screen } from "@/components/layout";
 import { LogoMark } from "@/components/Logo";
 import { Field } from "@/components/Field";
@@ -46,7 +46,7 @@ export default function Login() {
         setBusy(false);
         return router.push(next(normalized));
       }
-      setError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setError(errorText(t, e));
       setBusy(false);
       return;
     }

@@ -11,6 +11,7 @@ import type { Config } from "./config.ts";
 import { createCryptoBox } from "./crypto-box.ts";
 import type { Db } from "./db.ts";
 import { ApiError } from "./errors.ts";
+import { cleanError, describeThrown, newRequestId, recordError, scrub } from "./error-log.ts";
 import { CSRF_HEADER, CSRF_VALUE, makeGuards, readSessionToken, type Ctx } from "./http.ts";
 import { sessionUserByToken } from "./auth.ts";
 import { notificationRoutes } from "./routes/notifications.ts";
@@ -29,6 +30,7 @@ import { executionRoutes } from "./routes/execution.ts";
 import { requestPhotoRoutes } from "./routes/request-photos.ts";
 import { providerRoutes } from "./routes/provider.ts";
 import { inviteRoutes } from "./routes/invites.ts";
+import { errorRoutes } from "./routes/errors.ts";
 import { providerFromConfig } from "./agents/index.ts";
 import type { ModelProvider } from "./agents/model.ts";
 import type { SmsSender } from "./sms.ts";
@@ -61,8 +63,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ai: deps.ai !== undefined ? deps.ai : providerFromConfig(config),
   };
 
+  // السجلات (القرار ٧٣): كل طلب له رقم مرجعي (req.id) يطلع في الرأس x-request-id ومع رسالة الخطأ،
+  // فلما يتصل العميل نلقى طلبه. ما نقبل رقم من العميل (requestIdHeader: false) عشان ما يُزوَّر.
+  // وما نكتب في السجل جسم الطلب ولا الاستعلام في الرابط (ممكن فيها جوال أو رمز)، ولا الكوكي ولا الرمز.
   const app = Fastify({
-    logger: config.env === "test" ? false : { level: "info", redact: ["req.headers.authorization", "req.headers.cookie"] },
+    logger:
+      config.env === "test"
+        ? false
+        : {
+            level: "info",
+            redact: ["req.headers.authorization", "req.headers.cookie", 'res.headers["set-cookie"]'],
+            serializers: {
+              req: (req: { method: string; url: string; ip?: string }) => ({ method: req.method, url: scrub(req.url.split("?")[0]), ip: req.ip }),
+            },
+          },
+    genReqId: () => newRequestId(),
+    requestIdHeader: false,
+    requestIdLogLabel: "ref",
     trustProxy: config.trustProxy,
     bodyLimit: 100 * 1024,
   });
@@ -106,13 +123,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   await app.register(multipart, { limits: { fileSize: UPLOAD_MAX_BYTES, files: 1 } });
 
-  app.addHook("onSend", async (_req, reply) => {
+  app.addHook("onSend", async (req, reply) => {
+    reply.header("x-request-id", req.id);
     reply.header("x-content-type-options", "nosniff");
     reply.header("cache-control", "no-store");
     reply.header("referrer-policy", "no-referrer");
   });
 
-  app.setErrorHandler((err: unknown, req, reply) => {
+  app.setErrorHandler(async (err: unknown, req, reply) => {
     if (err instanceof ApiError) return reply.status(err.status).send({ error: { code: err.code, ...err.extra } });
     // انتقال حالة مو في جدول الانتقالات (packages/shared/src/order-flow.ts): غالبًا الحالة تغيّرت قبل لحظة.
     if (err instanceof OrderFlowError) return reply.status(409).send({ error: { code: "invalid_transition", from: err.from } });
@@ -125,9 +143,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (e.statusCode === 429) return reply.status(429).send({ error: { code: "rate_limited" } });
     if (e.code === "FST_REQ_FILE_TOO_LARGE") return reply.status(413).send({ error: { code: "file_too_large" } });
     if (e.statusCode && e.statusCode < 500) return reply.status(e.statusCode).send({ error: { code: "bad_request" } });
-    req.log.error(err);
-    // ما نرجّع تفاصيل الخطأ الداخلي للعميل.
-    return reply.status(500).send({ error: { code: "internal" } });
+    // خطأ ما توقعناه: نكتبه في السجل وفي جدول الأخطاء (نظيف من البيانات الشخصية، error-log.ts)،
+    // ونرجّع للعميل الرقم المرجعي بس، بدون أي تفاصيل داخلية.
+    const thrown = describeThrown(err);
+    req.log.error({ err: cleanError(thrown) }, "unhandled error");
+    await recordError(
+      ctx.db,
+      {
+        source: "server",
+        ...thrown,
+        route: `${req.method} ${req.routeOptions?.url ?? "(unknown)"}`,
+        requestId: req.id,
+        userId: req.user?.id ?? null,
+        userRole: req.user ? (req.user.staffRole ?? req.user.role) : null,
+      },
+      ctx.now(),
+    );
+    return reply.status(500).send({ error: { code: "internal", ref: req.id } });
   });
   app.setNotFoundHandler((_req, reply) => reply.status(404).send({ error: { code: "not_found" } }));
 
@@ -150,5 +182,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   notificationRoutes(app, ctx, guards);
   dealRoomRoutes(app, ctx, guards);
   accountRoutes(app, ctx, guards);
+  errorRoutes(app, ctx, guards);
   return app;
 }

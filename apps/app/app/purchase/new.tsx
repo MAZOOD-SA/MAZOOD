@@ -5,8 +5,7 @@ import { spacing } from "@mazood/brand";
 import { containsContactInfo, purchaseRequestBody, unitPriceFor } from "@mazood/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import type { MarketProduct, PurchaseRequest } from "@/api/market-types";
 import { Field } from "@/components/Field";
 import { IconAlertTriangle, IconSend } from "@/components/icons";
@@ -100,7 +99,7 @@ function PurchaseForm({ buyer = "customer" }: { buyer?: "customer" | "provider" 
       });
       router.replace({ pathname: "/purchase/[id]", params: { id: r.purchaseRequest.id, created: "1" } });
     } catch (e) {
-      setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setFailure(errorText(t, e));
       setBusy(false);
     }
   }

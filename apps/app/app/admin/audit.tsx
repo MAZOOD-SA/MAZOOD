@@ -2,8 +2,7 @@
 import { spacing } from "@mazood/brand";
 import { useState } from "react";
 import { View } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import { Screen } from "@/components/layout";
 import { AppText, Button, Card, Notice, Row } from "@/components/ui";
 import { AUDIT_ACTIONS, STAFF_ROLE_LABELS } from "@/data/labels";
@@ -85,7 +84,7 @@ export default function AuditScreen() {
               const r = await authed<{ entries: Entry[] }>(`/v1/admin/audit?before=${entries[entries.length - 1].id}`);
               setMore((m) => [...m, ...r.entries]);
             } catch (err) {
-              setFailure(t(errorKey(err instanceof ApiClientError ? err.code : "server")));
+              setFailure(errorText(t, err));
             }
           }}
         />

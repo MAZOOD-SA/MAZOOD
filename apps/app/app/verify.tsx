@@ -4,8 +4,8 @@ import { INVITE_CODE_RE } from "@mazood/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { api, ApiClientError, IS_WEB, LIVE } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { api, IS_WEB, LIVE } from "@/api/client";
+import { errorText } from "@/api/mapping";
 import { homeRouteFor } from "@/lib/home-route";
 import { Field } from "@/components/Field";
 import { Screen } from "@/components/layout";
@@ -43,7 +43,7 @@ export default function Verify() {
       setBusy(false);
       router.replace(homeRouteFor(role));
     } catch (e) {
-      setError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setError(errorText(t, e));
       setBusy(false);
     }
   }

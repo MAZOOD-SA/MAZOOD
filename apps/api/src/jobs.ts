@@ -4,6 +4,7 @@
 // (effectiveStatus في orders.ts)، والمهمة بس تثبّتها في القاعدة.
 // والتنبيهات: التذكيرات (تأكيد الاستلام، وقرب انتهاء المستند أو الاشتراك)، وإرسال اللي ينتظر (notify.ts).
 import type { Db } from "./db.ts";
+import { cleanError, describeThrown, purgeOldErrors, recordError } from "./error-log.ts";
 import { remindersDue } from "./reminders.ts";
 import { events } from "./events.ts";
 import { deliverPending, type PushSender } from "./notify.ts";
@@ -32,6 +33,8 @@ export async function runScheduledJobs(db: Db, now: Date, deps?: JobDeps) {
   for (const requestId of autoConfirmed) await events.toCustomer(db, requestId, "rate_provider", now);
   const cancellationTimeouts = await cancellationTimeoutsDue(db, now);
   const reminders = await remindersDue(db, now);
+  // سجل الأخطاء: نشيل اللي عدّى عليه ٩٠ يوم (error-log.ts).
+  const errorsPurged = await purgeOldErrors(db, now);
   // الإرسال آخر شي، عشان يلحق التنبيهات اللي انكتبت في نفس الدورة.
   const delivered = deps ? await deliverPending(db, deps, now) : { processed: 0, sent: 0 };
   return {
@@ -41,6 +44,7 @@ export async function runScheduledJobs(db: Db, now: Date, deps?: JobDeps) {
     autoConfirmed: autoConfirmed.length,
     cancellationTimeouts: cancellationTimeouts.length,
     reminders,
+    errorsPurged,
     delivered,
   };
 }
@@ -54,7 +58,9 @@ export function startScheduledJobs(db: Db, now: () => Date, log: { error(o: unkn
     try {
       await runScheduledJobs(db, now(), deps);
     } catch (err) {
-      log.error(err, "scheduled jobs failed");
+      const thrown = describeThrown(err);
+      log.error({ err: cleanError(thrown) }, "scheduled jobs failed");
+      await recordError(db, { source: "job", ...thrown, route: "scheduled-jobs" }, now());
     } finally {
       running = false;
     }

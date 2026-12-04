@@ -3,8 +3,8 @@
 import { radius, spacing } from "@mazood/brand";
 import { useState, type ReactNode } from "react";
 import { Linking, Platform, View } from "react-native";
-import { API_URL, ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { API_URL } from "@/api/client";
+import { errorText } from "@/api/mapping";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Field } from "@/components/Field";
 import { IconExternalLink } from "@/components/icons";
@@ -36,7 +36,7 @@ export function OpenFileButton({ linkPath, label }: { linkPath: string; label: s
             } else await Linking.openURL(url);
           } catch (e) {
             tab?.close();
-            setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+            setFailure(errorText(t, e));
           }
         }}
       />

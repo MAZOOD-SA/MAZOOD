@@ -85,6 +85,7 @@
 | `src/db.ts`, `src/migrate.ts` | الاتصال بقاعدة البيانات وتطبيق ملفات `migrations/` |
 | `migrations/*.sql` | شكل قاعدة البيانات، ملف لكل تغيير، تتطبّق بالترتيب مرة وحدة |
 | `src/response-time.ts` | «يرد عادةً خلال X» (القرار ٧٠): الوسيط لوقت أول عرض لكل مزوّد |
+| `src/error-log.ts`, `src/routes/errors.ts` | رصد الأخطاء (القرار ٧٣): الرقم المرجعي، وتنظيف النص من البيانات الشخصية، والبصمة والتجميع، والحذف بعد ٩٠ يوم |
 | `src/late-requests.ts` | تأخر أول عرض (القرار ٦٩): الطلبات اللي عدّت عليها مدة الدوام بدون عرض، وتنبيه الفريق مرة وحدة |
 | `src/direct.ts` | «اطلب من نفس المزوّد» (القرار ٦٧): «مزوّديني»، والتحقق من المزوّد المختار، وفتح الطلب للكل بعد المدة |
 | `src/invites.ts`, `src/routes/invites.ts` | روابط الدعوة (القرار ٦٦): الرمز، والربط بالحساب الجديد وقت التحقق، والأرقام لكل رابط ومصدر |
@@ -118,6 +119,8 @@
 | `GET /v1/me` | داخل | المستخدم وحساب العميل: `kind` (منشأة أو فرد أو فاضي)، و`idNumberMasked` (آخر ٤ أرقام)، و`identity.status`، و`profileComplete` |
 | `PUT /v1/factory` | مدير حساب العميل | يحفظ البيانات حسب النوع: `{ kind: "business", name, commercialRegister, vatNumber }` أو `{ kind: "individual", name, idType, idNumber }`. بدون `kind` = منشأة. تغيير النوع بعد أول طلب `409 kind_locked` |
 | `POST /v1/requests` | عميل بياناته مكتملة | يرفع طلب (`409 profile_incomplete` قبل اكتمال البيانات، و`identity_unverified` لو الإعداد مفعّل). الرد فيه `reach`: كم مزوّد موثّق وصله (القرار ٤٠). `offerWindow` اختياري (`2h` أو `today` أو `first3`، القرار ٦٨). `directProviderId` اختياري: «اطلب من نفس المزوّد» (القرار ٦٧، `400 direct_provider_unavailable` لو مو من مزوّدينه) |
+| `POST /v1/client-errors` | أي أحد (١٠ في الدقيقة) | بلاغ خطأ من الشاشة: `{ name, message, stack?, route?, platform, appVersion? }` (`clientErrorBody` في `@mazood/shared`). يرجّع `204` |
+| `GET /v1/admin/errors` | موظف بصلاحية `errors.view` | الأخطاء مجمّعة حسب البصمة. `days` (1 أو 7 أو 30 أو 90) و`ref` (الرقم المرجعي) اختياريين (القرار ٧٣) |
 | `GET /v1/admin/late-requests` | موظف بصلاحية `requests.followup` | الطلبات اللي تنتظر أول عرض بعد مدة الدوام (القرار ٦٩) |
 | `GET /v1/categories/open` | عام | الأقسام المفتوحة للطلبات الجديدة (وضع التجربة، القرار ٧١). `POST /v1/requests` يرفض المقفول بـ `400 category_closed` |
 | `GET /v1/factory/providers` | عميل | «مزوّديني»: اللي اشتغلوا عنده أو سجّلوا من رابط دعوته (القرار ٦٧) |
@@ -264,6 +267,7 @@
 | `admin/provider/[id].tsx` | `/admin/provider/:id` | مراجعة مزوّد وقائمة التحقق |
 | `admin/staff.tsx` | `/admin/staff` | الموظفين |
 | `admin/audit.tsx` | `/admin/audit` | سجل الإجراءات |
+| `admin/errors.tsx` | `/admin/errors` | «الأخطاء»: مجمّعة، والبحث بالرقم المرجعي (القرار ٧٣) |
 | `admin/late.tsx` | `/admin/late` | «تنتظر أول عرض»: الطلبات المتأخرة وزر «افتح العميل» (القرار ٦٩) |
 | `admin/invites.tsx` | `/admin/invites` | روابط الدعوة: إنشاء رابط بمصدر، ونسخه، وإيقافه، والأرقام لكل مصدر (القرار ٦٦) |
 | `i/[code].tsx` | `/i/:code` | **صفحة رابط الدعوة** (بدون دخول): للعميل أو للمزوّد، و«سجّل الحين» يودّي للدخول ومعه الرمز |
@@ -343,11 +347,14 @@ PostgreSQL. الشكل الكامل المخطط في `PLAN.md` (القسم ٣) 
 | `invite_links` | روابط الدعوة (القرار ٦٦): الرمز، والنوع (عميل أو مزوّد)، والمصدر، والمصنع اللي دعا (لرابط المزوّد)، وعدد مرات الفتح، والإيقاف. و`users.invite_link_id` = الرابط اللي سجّل منه الحساب الجديد |
 | `requests.offers_until`, `requests.offer_limit` | مدة استقبال العروض اللي اختارها العميل (القرار ٦٨، migration 023). المنطق في `packages/shared/src/offer-window.ts` |
 | `requests.direct_*` | «اطلب من نفس المزوّد» (القرار ٦٧، migration 022): المزوّد المختار، ولين متى الطلب عنده بس، ومتى انفتح للكل |
+| `error_events` | سجل الأخطاء (القرار ٧٣، migration 024): المصدر (خادم أو مهام أو شاشات)، والبصمة، والرسالة ومكان الكود **بعد التنظيف**، والمسار، والرقم المرجعي. ينحذف بعد ٩٠ يوم |
 | `audit_log` | سجل الإجراءات. **إضافة فقط:** trigger في القاعدة يمنع UPDATE وDELETE وTRUNCATE |
 
 **الانتقال لقاعدة جديدة:** ملف جديد في `apps/api/migrations/` باسم بالترتيب (`002_...sql`)، ويتطبّق تلقائيًا عند تشغيل الخادم أو بالأمر `pnpm api:migrate`. ممنوع تعدّل ملف migration انطبق قبل.
 
 ## ملاحظات تقنية
+
+- **الأخطاء (القرار ٧٣):** كل رد من الخادم فيه `x-request-id`، وخلل الخادم يرجّع `{ error: { code: "internal", ref } }`. الواجهة تعرض الرسالة مع الرقم المرجعي (`errorText` في `src/api/mapping.ts`). الشاشات داخل `CrashBoundary` (`src/components/CrashBoundary.tsx`)، والبلاغ للخادم من `src/lib/report-error.ts` (ما يشتغل في الوضع التجريبي).
 
 - **الأيقونات:** نستورد كل أيقونة لحالها من `src/components/icons.ts`. `metro.config.js` يحوّل `@tabler/icons-react-native/icons/IconX` لملف الأيقونة نفسه. بدون هذا كانت المكتبة كاملة (آلاف الأيقونات) تنضم للموقع وحجمه يصير ٧ ميجا بدل ٢٫٤.
 - **تقسيم الصفحات:** `asyncRoutes` مقفل في `app.json`، فالموقع ملف JavaScript واحد. هذا أبسط للنشر في هذي المرحلة.

@@ -17,3 +17,4 @@ export * from "./deal-room.ts";
 export * from "./ai.ts";
 export * from "./invites.ts";
 export * from "./offer-window.ts";
+export * from "./error-report.ts";

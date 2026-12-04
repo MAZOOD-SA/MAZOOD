@@ -4,14 +4,13 @@ import { spacing } from "@mazood/brand";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { ApiClientError } from "@/api/client";
 import type { MarketProduct } from "@/api/market-types";
 import { TwoColumn, Screen, SectionTitle } from "@/components/layout";
 import { PriceText, ProductImage, SellerLine, useUnit } from "@/components/market";
 import { AppText, Button, Card, Divider, Notice, ReadMore, Row } from "@/components/ui";
 import { useStore } from "@/data/store";
 import { useI18n } from "@/i18n/I18nProvider";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 
 export default function ProductPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,7 +25,7 @@ export default function ProductPage() {
       .then((r) => setProduct(r.product))
       .catch((e) => {
         setProduct(null);
-        setFailure(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+        setFailure(errorText(t, e));
       });
   }, [authed, id, t]);
 

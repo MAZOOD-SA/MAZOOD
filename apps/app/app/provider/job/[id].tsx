@@ -6,8 +6,7 @@ import { DISPUTE_REASONS } from "@mazood/shared";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
-import { ApiClientError } from "@/api/client";
-import { errorKey } from "@/api/mapping";
+import { errorText } from "@/api/mapping";
 import type { JobView } from "@/api/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { RequestStatusBadge } from "@/components/domain";
@@ -48,7 +47,7 @@ export default function ProviderJob() {
       setJob((await authed<{ job: JobView }>(`/v1/provider/jobs/${id}`)).job);
       setLoadError(null);
     } catch (e) {
-      setLoadError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setLoadError(errorText(t, e));
     }
   }, [authed, id, t]);
   useAutoRefresh(load);
@@ -88,7 +87,7 @@ export default function ProviderJob() {
       setText("");
       after?.();
     } catch (e) {
-      setError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setError(errorText(t, e));
     }
     setBusy(false);
   }
@@ -99,7 +98,7 @@ export default function ProviderJob() {
       const res = await pickAndUploadPhoto<{ job: JobView }>(upload, job!.orderId, stage);
       if (res) setJob(res.job);
     } catch (e) {
-      setError(t(errorKey(e instanceof ApiClientError ? e.code : "server")));
+      setError(errorText(t, e));
     }
   }
 
