@@ -22,6 +22,7 @@ import { DealRoom } from "@/components/deal-room";
 import { Grid, Screen, SectionTitle, SkeletonList, TwoColumn } from "@/components/layout";
 import { AppText, Badge, Button, Card, Chips, Divider, Notice, Row } from "@/components/ui";
 import { RequestStatusBadge } from "@/components/domain";
+import { UncoveredCard, useRequirementsText } from "@/components/UncoveredCard";
 import { categoryById } from "@/data/categories";
 import { useStore } from "@/data/store";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -85,6 +86,7 @@ export default function RequestDetails() {
   const comparison = useMemo(() => compareOffers(offers), [offers]);
   const anyHighlight = offers.some((o) => comparison[o.id]?.highlights.length);
   const anyPriceGap = offers.some((o) => (comparison[o.id]?.overCheapestHalalas ?? 0) > 0);
+  const requirementsText = useRequirementsText(view?.request.requirements);
 
   if (!view) {
     return (
@@ -237,6 +239,7 @@ export default function RequestDetails() {
   const main = (
     <>
       {headline}
+      {status === "awaiting_offers" && view.uncovered && <UncoveredCard requirements={request.requirements} />}
       {view.withdrawal && status === "awaiting_offers" && <Notice icon={IconAlertTriangle} text={t("providerWithdrewNotice")} />}
 
       {/* ── المقارنة ── */}
@@ -416,6 +419,7 @@ export default function RequestDetails() {
       <SideCard title={t("requestData")}>
         <Fact label={t("detailsLabel")} value={request.details} long />
         {!!request.area && <Fact label={t("areaLabel")} value={request.area} />}
+        {!!requirementsText && <Fact label={t("reqLabel")} value={requirementsText} />}
         <Fact label={t("locationLabel")} value={request.location} />
         <Fact label={t("whenLabel")} value={t(request.when === "today" ? "whenToday" : request.when === "tomorrow" ? "whenTomorrow" : "whenThisWeek")} />
         {status === "awaiting_offers" && <Fact label={t("openUntil")} value={until(request.expiresAt)} />}

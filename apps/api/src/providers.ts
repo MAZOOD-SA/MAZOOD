@@ -5,7 +5,7 @@
 //  - «موثّق» فعليًا = حالته verified + كل مستند مطلوب له نسخة مقبولة وما انتهت.
 //    فلو انتهى مستند، تختفي شارة «موثّق» تلقائيًا بدون ما أحد يغيّر شي.
 //  - رفع نسخة جديدة من مستند (تجديد) ما يلغي النسخة المقبولة القديمة لين تنقبل الجديدة.
-import { EXPIRY_WARNING_DAYS, requiredDocsFor, type DocStatus, type DocType, type ProviderStatus } from "@mazood/shared";
+import { EXPIRY_WARNING_DAYS, optionalDocsFor, requiredDocsFor, type DocStatus, type DocType, type ProviderStatus } from "@mazood/shared";
 import type { Db } from "./db.ts";
 import { addDays } from "./http.ts";
 
@@ -66,29 +66,39 @@ export type DocSlot = {
   expiringSoon: boolean;
 };
 
+function slotFor(docType: DocType, docs: DocRow[], today: string, warnUntil: string): DocSlot {
+  const mine = docs.filter((d) => d.doc_type === docType); // الأحدث أول
+  const approved = mine.find((d) => d.status === "approved") ?? null;
+  const pending = mine.find((d) => d.status === "pending") ?? null;
+  const lastRejected = mine.find((d) => d.status === "rejected") ?? null;
+  const rejected = lastRejected && (!pending || lastRejected.created_at > pending.created_at) ? lastRejected : null;
+  const expired = !!approved && approved.expires_on < today;
+  const expiringSoon = !!approved && !expired && approved.expires_on <= warnUntil;
+  return { docType, approved, pending, rejected, expired, expiringSoon };
+}
+
 export function summarize(provider: Pick<ProviderRow, "status" | "categories">, docs: DocRow[], today: string) {
   const required = requiredDocsFor(provider.categories);
   const warnUntil = addDays(today, EXPIRY_WARNING_DAYS);
-  const slots: DocSlot[] = required.map((docType) => {
-    const mine = docs.filter((d) => d.doc_type === docType); // الأحدث أول
-    const approved = mine.find((d) => d.status === "approved") ?? null;
-    const pending = mine.find((d) => d.status === "pending") ?? null;
-    const lastRejected = mine.find((d) => d.status === "rejected") ?? null;
-    const rejected = lastRejected && (!pending || lastRejected.created_at > pending.created_at) ? lastRejected : null;
-    const expired = !!approved && approved.expires_on < today;
-    const expiringSoon = !!approved && !expired && approved.expires_on <= warnUntil;
-    return { docType, approved, pending, rejected, expired, expiringSoon };
-  });
+  const slots: DocSlot[] = required.map((docType) => slotFor(docType, docs, today, warnUntil));
+  // مستندات اختيارية (القرار ٧٤): ما تدخل في التوثيق ولا في «جاهز للإرسال»، بس تفتح طلبات تشترطها.
+  const optionalSlots: DocSlot[] = optionalDocsFor(provider.categories).map((docType) => slotFor(docType, docs, today, warnUntil));
+  // أنواع المستندات المقبولة والسارية (اللي تغطي اشتراطات الطلبات).
+  const coveringDocs: DocType[] = [...slots, ...optionalSlots].filter((s) => s.approved && !s.expired).map((s) => s.docType);
   const allApprovedValid = slots.every((s) => s.approved && !s.expired);
   // جاهز للإرسال: كل مستند مطلوب له نسخة (تنتظر أو مقبولة) وما انتهت.
   const readyToSubmit = slots.every((s) => (s.pending && s.pending.expires_on >= today) || (s.approved && !s.expired));
   return {
     required,
     slots,
+    optionalSlots,
+    coveringDocs,
     effectiveVerified: provider.status === "verified" && allApprovedValid,
     allApprovedValid,
     readyToSubmit,
-    expiringSoon: slots.filter((s) => s.expiringSoon || s.expired).map((s) => ({ docType: s.docType, expiresOn: s.approved!.expires_on, expired: s.expired })),
+    expiringSoon: [...slots, ...optionalSlots]
+      .filter((s) => s.expiringSoon || s.expired)
+      .map((s) => ({ docType: s.docType, expiresOn: s.approved!.expires_on, expired: s.expired })),
   };
 }
 

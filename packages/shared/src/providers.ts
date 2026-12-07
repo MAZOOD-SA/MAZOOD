@@ -11,6 +11,10 @@ export const DOC_TYPES = [
   "transport_license", // رخصة نشاط النقل
   "security_license", // ترخيص الحراسات الأمنية
   "customs_broker_license", // رخصة مخلّص جمركي
+  // مستندات اختيارية (القرار ٧٤): ما تدخل في «المطلوب»، وكل واحد يفتح للمزوّد الطلبات اللي تشترطه.
+  "flatbed_registration", // استمارة سطحة
+  "cargo_insurance", // وثيقة تأمين على الحمولة
+  "heavy_driver_license", // رخصة قيادة نقل ثقيل
 ] as const;
 export type DocType = (typeof DOC_TYPES)[number];
 
@@ -27,6 +31,20 @@ const CATEGORY_DOCS: Partial<Record<CategoryId, DocType[]>> = {
 export function requiredDocsFor(categories: readonly string[]): DocType[] {
   const set = new Set<DocType>(BASE_DOCS);
   for (const c of categories) for (const d of CATEGORY_DOCS[c as CategoryId] ?? []) set.add(d);
+  return DOC_TYPES.filter((d) => set.has(d));
+}
+
+/**
+ * مستندات اختيارية حسب القسم (القرار ٧٤): المزوّد يرفعها لو يبي يوصله طلبات تشترطها.
+ * ما تأثر على التوثيق ولا على «جاهز للإرسال». نفس مراجعة الموظف وقائمة التحقق.
+ */
+const CATEGORY_OPTIONAL_DOCS: Partial<Record<CategoryId, DocType[]>> = {
+  transport: ["flatbed_registration", "cargo_insurance", "heavy_driver_license"],
+};
+
+export function optionalDocsFor(categories: readonly string[]): DocType[] {
+  const set = new Set<DocType>();
+  for (const c of categories) for (const d of CATEGORY_OPTIONAL_DOCS[c as CategoryId] ?? []) set.add(d);
   return DOC_TYPES.filter((d) => set.has(d));
 }
 
@@ -66,6 +84,24 @@ export const DOC_CHECKLISTS: Record<DocType, { id: string; ar: string; en: strin
   customs_broker_license: [
     { id: "legible", ar: "المستند واضح ومقروء", en: "Document is clear and readable" },
     { id: "name_match", ar: "صادر باسم المزوّد أو منشأته", en: "Issued to the provider or their company" },
+    { id: "valid", ar: "سارية، وتاريخ الانتهاء يطابق المدخل", en: "Valid, and expiry matches the one entered" },
+  ],
+  flatbed_registration: [
+    { id: "legible", ar: "المستند واضح ومقروء", en: "Document is clear and readable" },
+    { id: "owner_match", ar: "المالك أو المستخدم الفعلي هو المزوّد أو منشأته", en: "Owner or user is the provider or their company" },
+    { id: "vehicle_type", ar: "نوع المركبة سطحة", en: "Vehicle type is a flatbed" },
+    { id: "valid", ar: "سارية، وتاريخ الانتهاء يطابق المدخل", en: "Valid, and expiry matches the one entered" },
+  ],
+  cargo_insurance: [
+    { id: "legible", ar: "المستند واضح ومقروء", en: "Document is clear and readable" },
+    { id: "name_match", ar: "باسم المزوّد أو منشأته", en: "Issued to the provider or their company" },
+    { id: "covers_cargo", ar: "الوثيقة تغطي نقل البضائع (تأمين الحمولة)", en: "Policy covers goods in transit (cargo insurance)" },
+    { id: "valid", ar: "سارية، وتاريخ الانتهاء يطابق المدخل", en: "Valid, and expiry matches the one entered" },
+  ],
+  heavy_driver_license: [
+    { id: "legible", ar: "المستند واضح ومقروء", en: "Document is clear and readable" },
+    { id: "name_match", ar: "الاسم يطابق السائق المذكور", en: "Name matches the driver" },
+    { id: "class_heavy", ar: "الفئة نقل ثقيل", en: "Class is heavy transport" },
     { id: "valid", ar: "سارية، وتاريخ الانتهاء يطابق المدخل", en: "Valid, and expiry matches the one entered" },
   ],
 };

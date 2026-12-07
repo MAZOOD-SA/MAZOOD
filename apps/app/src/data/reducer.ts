@@ -34,6 +34,8 @@ export type NewRequestInput = {
   directProviderId?: string;
   /** مدة استقبال العروض (القرار ٦٨). */
   offerWindow?: OfferWindow;
+  /** اشتراطات الطلب (القرار ٧٤). */
+  requirements?: string[];
 };
 
 export type Action =
@@ -80,6 +82,7 @@ export function reducer(state: State, action: Action): State {
         when: input.when,
         createdAt: input.now,
         status: "awaiting_offers",
+        requirements: input.requirements?.length ? input.requirements : undefined,
       };
       return { ...state, requests: [request, ...state.requests] };
     }

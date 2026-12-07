@@ -10,6 +10,16 @@ export const DOC_LABELS: Record<DocType, Localized> = {
   transport_license: { ar: "رخصة نشاط النقل", en: "Transport license" },
   security_license: { ar: "ترخيص الحراسات الأمنية", en: "Security services license" },
   customs_broker_license: { ar: "رخصة مخلّص جمركي", en: "Customs broker license" },
+  flatbed_registration: { ar: "استمارة السطحة", en: "Flatbed registration" },
+  cargo_insurance: { ar: "تأمين على الحمولة", en: "Cargo insurance" },
+  heavy_driver_license: { ar: "رخصة قيادة نقل ثقيل", en: "Heavy transport driving license" },
+};
+
+/** اشتراطات الطلب (القرار ٧٤): المعرّفات من @mazood/shared (REQUIREMENTS). */
+export const REQUIREMENT_LABELS: Record<string, Localized> = {
+  flatbed_truck: { ar: "سطحة", en: "Flatbed truck" },
+  cargo_insurance: { ar: "تأمين على الحمولة", en: "Cargo insurance" },
+  heavy_driver: { ar: "سائق برخصة نقل ثقيل", en: "Heavy-transport licensed driver" },
 };
 
 export const PROVIDER_STATUS: Record<ProviderStatus, { label: Localized; tone: BadgeTone }> = {

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { CATEGORY_IDS, CITY_ID_PATTERN, isValidCategoryType } from "./categories.ts";
 import { normalizeSaudiMobile } from "./phone.ts";
 import { offerWindowSchema } from "./offer-window.ts";
+import { MAX_REQUIREMENTS, validRequirements } from "./requirements.ts";
 
 export const phoneSchema = z
   .string()
@@ -67,9 +68,12 @@ export const createRequestBody = z
     directProviderId: z.string().uuid().optional(),
     /** مدة استقبال العروض (القرار ٦٨). بدونها: لين تخلص مدة الطلب. */
     offerWindow: offerWindowSchema.optional(),
+    /** اشتراطات الطلب (القرار ٧٤): من القائمة الثابتة لقسم الطلب. الطلب يوصل بس للمزوّد اللي مستنداته تغطيها. */
+    requirements: z.array(z.string().max(40)).max(MAX_REQUIREMENTS).default([]),
   })
   .strict()
-  .refine((v) => isValidCategoryType(v.category, v.typeId), { path: ["typeId"], message: "type_not_in_category" });
+  .refine((v) => isValidCategoryType(v.category, v.typeId), { path: ["typeId"], message: "type_not_in_category" })
+  .refine((v) => validRequirements(v.category, v.requirements), { path: ["requirements"], message: "requirements_invalid" });
 export type CreateRequestBody = z.infer<typeof createRequestBody>;
 
 /** إعادة نشر الطلب المنتهي (بدون عروض خلال المدة): يقدر يعدّل التفاصيل والمنطقة والموقع والموعد وهو يعيد النشر. */

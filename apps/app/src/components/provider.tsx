@@ -13,6 +13,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { isolate } from "@/lib/format";
 import { useTheme } from "@/theme/ThemeProvider";
 import { RequestStatusDot } from "./domain";
+import { useRequirementsText } from "./UncoveredCard";
 import { Field } from "./Field";
 import { Fact, InclusionList, RewardCheck, SideCard } from "./flow";
 import { imageForm, pickImages, RequestPhotos } from "./request-photos";
@@ -35,6 +36,7 @@ export function OpenRequestCard({ request, selected, onPress }: { request: OpenR
   const cat = categoryById(request.category);
   const type = cat.types.find((x) => x.id === request.typeId);
   const Icon = cat.icon;
+  const requirementsText = useRequirementsText(request.requirements);
   return (
     <Card onPress={onPress} style={{ gap: spacing["2"], borderWidth: selected ? 2 : 1, borderColor: selected ? colors.ink : colors.line }}>
       <Row gap="3" style={{ alignItems: "flex-start" }}>
@@ -62,6 +64,11 @@ export function OpenRequestCard({ request, selected, onPress }: { request: OpenR
       <AppText variant="bodySm" numberOfLines={2}>
         {request.details}
       </AppText>
+      {!!requirementsText && (
+        <AppText variant="caption" color="inkMuted">
+          {t("reqCustomerWants")}: {requirementsText}
+        </AppText>
+      )}
       <Row gap="2" style={{ alignItems: "center" }}>
         <AppText variant="caption" color="inkMuted" style={{ flex: 1 }}>
           {request.offerCount === 0
@@ -124,6 +131,7 @@ export function ProviderRequestPanel({ requestId, onChanged }: { requestId: stri
     setSent(false);
     load();
   }, [load]);
+  const requirementsText = useRequirementsText(req?.requirements);
 
   if (req === undefined) return <AppText color="inkMuted">{t("loading")}</AppText>;
   if (req === null) return <Notice text={t("requestNoLongerOpen")} />;
@@ -136,6 +144,7 @@ export function ProviderRequestPanel({ requestId, onChanged }: { requestId: stri
         <AppText variant="h2">{type ? tl(type.name) : tl(cat.name)}</AppText>
         <ReadMore text={req.details} variant="body" />
         {!!req.area && <Fact label={t("areaLabel")} value={req.area} />}
+        {!!requirementsText && <Fact label={t("reqCustomerWants")} value={requirementsText} />}
         <Fact label={t("whenLabel")} value={t(req.when === "today" ? "whenToday" : req.when === "tomorrow" ? "whenTomorrow" : "whenThisWeek")} />
         <Fact label={t("openUntil")} value={until(req.expiresAt)} />
         {/* مدة استقبال العروض اللي اختارها العميل (القرار ٦٨): يعرف إن لازم يرد بسرعة. */}

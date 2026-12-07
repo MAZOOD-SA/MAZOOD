@@ -26,6 +26,8 @@ export type ApiRequest = {
   /** مدة استقبال العروض (القرار ٦٨). */
   offersUntil?: string | null;
   offerLimit?: number | null;
+  /** اشتراطات الطلب (القرار ٧٤): معرّفات من قائمة القسم. */
+  requirements?: string[];
 };
 
 /** مزوّد من «مزوّديني» (/v1/factory/providers). */
@@ -120,6 +122,8 @@ export type RequestPhoto = { id: string; createdAt: string; link: { path: string
 export type FactoryRequestView = {
   request: ApiRequest;
   reach: number;
+  /** الطلب له اشتراطات وما فيه مزوّد يغطيها الحين (القرار ٧٤). */
+  uncovered?: boolean;
   offers: FactoryOffer[];
   approval: { offerId: string; nominatedAt: string; nominatedBy: { userId: string; phone: string } } | null;
   order: ApiOrder | null;
@@ -160,6 +164,8 @@ export type OpenRequest = {
   /** مدة استقبال العروض اللي اختارها العميل (القرار ٦٨). */
   offersUntil?: string | null;
   offerLimit?: number | null;
+  /** اشتراطات العميل (القرار ٧٤): المزوّد شافه لأن مستنداته تغطيها كلها. */
+  requirements?: string[];
 };
 
 export type MyOffer = {

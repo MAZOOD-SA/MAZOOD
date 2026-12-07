@@ -34,6 +34,8 @@ import {
   ORDER_PHOTOS_PER_STAGE,
   SETTING_DEFAULTS,
   CHAT_SYSTEM_EVENTS,
+  coversAll,
+  optionalDocsFor,
   chatClosedReason,
   chatWritable,
   sendMessageBody,
@@ -63,7 +65,16 @@ type Factory = {
   idType?: "national_id" | "iqama" | null;
   idLast4?: string | null;
 };
-type Provider = { id: string; userId: string | null; tradeName: string; categories: string[]; withdrawals: number; history: number };
+type Provider = {
+  id: string;
+  userId: string | null;
+  tradeName: string;
+  categories: string[];
+  withdrawals: number;
+  history: number;
+  /** شهادات اختيارية مقبولة وسارية (القرار ٧٤): تغطي اشتراطات الطلبات. في التجربة الرفع يُقبل فورًا. */
+  docs?: DocType[];
+};
 type Req = {
   id: string;
   factoryId: string;
@@ -83,6 +94,8 @@ type Req = {
   /** مدة استقبال العروض (القرار ٦٨). */
   offersUntil?: string | null;
   offerLimit?: number | null;
+  /** اشتراطات الطلب (القرار ٧٤). */
+  requirements?: string[];
 };
 type Offer = {
   id: string;
@@ -212,8 +225,24 @@ function seed(): Db {
     users: [],
     factories: [{ id: "f1", kind: "business", name: "مصنع سدير للبلاستيك", cityId: CITY, commercialRegister: "1010123456", vatNumber: "300123456700003" }],
     providers: [
-      { id: "p1", userId: null, tradeName: "مؤسسة الثويرات للنقل", categories: [...CATEGORY_IDS], withdrawals: 0, history: 32 },
-      { id: "p2", userId: null, tradeName: "شركة سدير للخدمات اللوجستية", categories: [...CATEGORY_IDS], withdrawals: 1, history: 57 },
+      {
+        id: "p1",
+        userId: null,
+        tradeName: "مؤسسة الثويرات للنقل",
+        categories: [...CATEGORY_IDS],
+        withdrawals: 0,
+        history: 32,
+        docs: ["cargo_insurance", "flatbed_registration"],
+      },
+      {
+        id: "p2",
+        userId: null,
+        tradeName: "شركة سدير للخدمات اللوجستية",
+        categories: [...CATEGORY_IDS],
+        withdrawals: 1,
+        history: 57,
+        docs: ["cargo_insurance"],
+      },
       { id: "p3", userId: null, tradeName: "مؤسسة الطريق الصناعي", categories: [...CATEGORY_IDS], withdrawals: 0, history: 3 },
       { id: "p4", userId: null, tradeName: "ورشة الإتقان للتكييف", categories: [...CATEGORY_IDS], withdrawals: 0, history: 88 },
       { id: "pme", userId: "u2", tradeName: "مؤسسة الأمانة للخدمات", categories: [...CATEGORY_IDS], withdrawals: 0, history: 6 },
@@ -378,6 +407,9 @@ function seed(): Db {
   req("r8", "f2", "maintenance", "smith", "تركيب درابزين حديد للدرج الخارجي، طوله ١٢ متر.", "المدينة الصناعية الثانية", 8, "accepted");
   offer("o9", "r8", "pme", 2800, 16, null, 7, "accepted");
   order("d8", "r8", "o9", "pme", 2800, 1, { factoryId: "f2", acceptedBy: "u3" });
+  // طلب نقل باشتراط «تأمين على الحمولة» (القرار ٧٤): يوصل لـ p1 وp2 بس. المزوّد التجريبي يشوفه بعد ما يرفع الشهادة.
+  req("r9", "f2", "transport", "flatbed", "نقل رول حديد ١٢ طن على سطحة من سدير إلى جدة، والحمولة لازم تكون مؤمّنة.", "المدينة الصناعية الثانية", 2);
+  db.requests.find((r) => r.id === "r9")!.requirements = ["cargo_insurance"];
 
   // غرفة الصفقة: محادثة سابقة في الطلب الجاري، عشان يبان شكلها من أول ما يدخل المصنع.
   const msg = (orderId: string, senderId: string, from: Message["from"], body: string, hoursAgo: number) =>
@@ -550,11 +582,15 @@ const providerCard = (providerId: string) => {
   return { tradeName: p.tradeName, verified: true, rating: rating(p.id), commitment: commitment(p), responseMinutes };
 };
 
-const reach = (category: string) => db.providers.filter((p) => p.categories.includes(category)).length;
+/** المزوّد يغطي كل اشتراطات الطلب (القرار ٧٤): نفس قاعدة الخادم الحقيقي من @mazood/shared. */
+const covers = (p: Provider, r: { category: string; requirements?: string[] }) => coversAll(r.category, r.requirements ?? [], p.docs ?? []);
+const reach = (category: string, requirements: string[] = []) =>
+  db.providers.filter((p) => p.categories.includes(category) && covers(p, { category, requirements })).length;
 const orderOf = (requestId: string) => db.orders.filter((o) => o.requestId === requestId && o.state !== "withdrawn").at(-1) ?? null;
 const reqView = ({ directProviderId, ...r }: Req) => ({
   ...r,
   status: effectiveStatus(r as Req),
+  requirements: r.requirements ?? [],
   directProvider: directProviderId ? (db.providers.find((p) => p.id === directProviderId)?.tradeName ?? null) : null,
   directUntil: r.directUntil ?? null,
   offersUntil: r.offersUntil ?? null,
@@ -651,7 +687,8 @@ function factoryView(u: User, requestId: string) {
   const rated = db.ratings.find((x) => x.requestId === r.id);
   return {
     request: reqView(r),
-    reach: reach(r.category),
+    reach: reach(r.category, r.requirements),
+    uncovered: !!r.requirements?.length && reach(r.category, r.requirements) === 0,
     offers,
     approval: null,
     order:
@@ -730,6 +767,8 @@ function openRequests(p: Provider, onlyId?: string, category?: string) {
       .filter((r) =>
         r.directProviderId === p.id ? true : (!r.directUntil || Date.parse(r.directUntil) <= t) && p.categories.includes(r.category) && r.cityId === CITY,
       )
+      // اشتراطات الطلب (القرار ٧٤): ما يوصل إلا لمن يغطيها كلها، إلا لو عنده عرض فعّال عليه.
+      .filter((r) => covers(p, r) || db.offers.some((o) => o.requestId === r.id && o.providerId === p.id && o.status === "active"))
       .filter((r) => !db.orders.some((o) => o.requestId === r.id && o.providerId === p.id && o.state === "withdrawn"))
       .filter((r) => (!onlyId || r.id === onlyId) && (!category || r.category === category))
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
@@ -755,6 +794,7 @@ function openRequests(p: Provider, onlyId?: string, category?: string) {
           forYouUntil: r.directProviderId === p.id && r.directUntil && Date.parse(r.directUntil) > t ? r.directUntil : null,
           offersUntil: r.offersUntil ?? null,
           offerLimit: r.offerLimit ?? null,
+          requirements: r.requirements ?? [],
         };
       })
       .filter((r) => (r.offerCount < SETTING_DEFAULTS.maxOffersPerRequest && !offersClosed(r, r.offerCount, new Date(t))) || r.myOffer)
@@ -871,6 +911,28 @@ function providerMe(u: User) {
       verified: true,
       readyToSubmit: false,
       documents: docs,
+      optionalDocuments: optionalDocsFor(p.categories).map((docType) => {
+        const approved = (p.docs ?? []).includes(docType);
+        return {
+          docType,
+          approved: approved
+            ? {
+                id: `doc-${docType}`,
+                docType,
+                mimeType: "application/pdf",
+                expiresOn: iso(now() + 300 * 24 * HOUR).slice(0, 10),
+                status: "approved" as const,
+                checklist: [],
+                rejectionReason: null,
+                uploadedAt: iso(now() - 10 * 24 * HOUR),
+              }
+            : null,
+          pending: null,
+          rejected: null,
+          expired: false,
+          expiringSoon: false,
+        };
+      }),
       expiring: db.demoExpiring ?? [],
       rating: rating(p.id),
       commitment: commitment(p),
@@ -1022,6 +1084,9 @@ on("POST", "/v1/requests", ({ u, body }) => {
   const t = now();
   if (b.directProviderId && !myProvidersOf(f).some((p) => p.id === b.directProviderId && p.categories.includes(b.category)))
     fail(400, "direct_provider_unavailable");
+  // الطلب المباشر: المزوّد المختار لازم يغطي نفس الاشتراطات (القرار ٧٤).
+  const chosen = b.directProviderId ? db.providers.find((p) => p.id === b.directProviderId) : undefined;
+  if (chosen && !covers(chosen, { category: b.category, requirements: b.requirements })) fail(400, "direct_provider_requirements");
   const r: Req = {
     id: id("r"),
     factoryId: f,
@@ -1035,6 +1100,7 @@ on("POST", "/v1/requests", ({ u, body }) => {
     status: "awaiting_offers",
     createdAt: iso(t),
     expiresAt: iso(t + SETTING_DEFAULTS.requestOpenDays * 24 * HOUR),
+    ...(b.requirements.length ? { requirements: b.requirements } : {}),
     ...(b.directProviderId ? { directProviderId: b.directProviderId, directUntil: iso(t + SETTING_DEFAULTS.directRequestMinutes * 60_000) } : {}),
     ...(() => {
       const w = offerWindowFor(b.offerWindow, new Date(t));
@@ -1044,7 +1110,8 @@ on("POST", "/v1/requests", ({ u, body }) => {
   db.requests.push(r);
   event(r.id, "factory", "created");
   simulateOffers(r.id);
-  return { request: reqView(r), reach: r.directProviderId ? 1 : reach(r.category) };
+  const reached = r.directProviderId ? 1 : reach(r.category, r.requirements);
+  return { request: reqView(r), reach: reached, uncovered: !!r.requirements?.length && reached === 0 };
 });
 on("GET", "/v1/categories/open", () => ({ open: [...CATEGORY_IDS] }));
 on("GET", "/v1/factory/providers", ({ u }) => ({ providers: myProvidersOf(factoryOf(u())) }));
@@ -1560,6 +1627,18 @@ export async function demoUpload<T>(path: string, form: FormData, token: string 
     db.requestPhotos.push({ id: id("rp"), requestId: r.id, url, createdAt: iso(now()) });
     persist();
     return JSON.parse(JSON.stringify(factoryView(user, r.id))) as T;
+  }
+  // رفع شهادة اختيارية (القرار ٧٤). في التجربة ما فيه موظف توثيق، فتُقبل فورًا. المستندات المطلوبة موثّقة من البداية.
+  if (path === "/v1/provider/documents") {
+    const user = userFrom(token);
+    const p = providerOf(user);
+    const docType = String(form.get("docType") ?? "") as DocType;
+    if (!optionalDocsFor(p.categories).includes(docType)) fail(400, "doc_not_required");
+    const expiresOn = String(form.get("expiresOn") ?? "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(expiresOn) || expiresOn < iso(now()).slice(0, 10)) fail(400, "doc_expired");
+    p.docs = [...new Set([...(p.docs ?? []), docType])];
+    persist();
+    return JSON.parse(JSON.stringify({ document: { id: `doc-${docType}`, docType, status: "approved" } })) as T;
   }
   const m = path.match(/^\/v1\/provider\/jobs\/([^/]+)\/photos$/);
   if (!m) return fail(501, "demo_unsupported");

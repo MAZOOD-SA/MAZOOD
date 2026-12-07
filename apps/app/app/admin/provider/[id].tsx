@@ -35,6 +35,8 @@ type Detail = {
     verified: boolean;
     allApprovedValid: boolean;
     documents: DocSlotView[];
+    /** شهادات اختيارية (القرار ٧٤): تفتح للمزوّد طلبات باشتراطات، ومراجعتها مثل باقي المستندات. */
+    optionalDocuments?: DocSlotView[];
   };
   checklists: Record<DocType, { id: string; ar: string; en: string }[]>;
 };
@@ -113,8 +115,9 @@ export default function AdminProvider() {
       {showVerify && !p.allApprovedValid && <Notice text={t("verifyNeedsAllDocs")} />}
 
       <SectionTitle title={t("docsTitle")} />
-      {p.documents.map((slot) => (
-        <DocSlotCard key={slot.docType} slot={slot}>
+      {/* الشهادات الاختيارية (القرار ٧٤): تنعرض بس اللي انرفعت، ومراجعتها مثل باقي المستندات. */}
+      {[...p.documents, ...(p.optionalDocuments ?? []).filter((s) => s.approved || s.pending || s.rejected)].map((slot) => (
+        <DocSlotCard key={slot.docType} slot={slot} optional={!p.documents.includes(slot)}>
           {slot.approved && <OpenDoc doc={slot.approved} label={t("openApproved")} />}
           {slot.pending && (
             <PendingReview

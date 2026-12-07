@@ -118,6 +118,7 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
         verified: s.effectiveVerified,
         allApprovedValid: s.allApprovedValid,
         documents: s.slots.map(slotView),
+        optionalDocuments: s.optionalSlots.map(slotView),
         // كم مرة انقبل عرضه، وكم مرة اعتذر بعد القبول (قرار الإيقاف عند الإدارة: إجراء «إيقاف مزوّد مخالف»).
         reliability: await providerReliability(db, p.id),
       },

@@ -20,10 +20,15 @@ async function safe(name: string, fn: () => Promise<void>) {
 }
 
 async function requestInfo(db: Db, requestId: string) {
-  const [r] = await db.query<{ id: string; details: string; factory_id: string; category: string; city_id: string; direct_provider_id: string | null }>(
-    "SELECT id, details, factory_id, category, city_id, direct_provider_id FROM requests WHERE id=$1",
-    [requestId],
-  );
+  const [r] = await db.query<{
+    id: string;
+    details: string;
+    factory_id: string;
+    category: string;
+    city_id: string;
+    direct_provider_id: string | null;
+    requirements: string[];
+  }>("SELECT id, details, factory_id, category, city_id, direct_provider_id, requirements FROM requests WHERE id=$1", [requestId]);
   return r;
 }
 
@@ -52,7 +57,7 @@ export const events = {
         await notify(db, [await providerUser(db, r.direct_provider_id)], "direct_request", { title: titleOf(r.details), link }, now);
         return;
       }
-      const providers = await eligibleProviderIds(db, r.category, r.city_id, now);
+      const providers = await eligibleProviderIds(db, r.category, r.city_id, now, r.requirements);
       const users = await Promise.all(providers.map((p) => providerUser(db, p)));
       await notify(db, users, "new_request", { title: titleOf(r.details), link }, now);
     }),
@@ -61,7 +66,7 @@ export const events = {
   directOpened: (db: Db, requestId: string, now: Date) =>
     safe("directOpened", async () => {
       const r = await requestInfo(db, requestId);
-      const providers = (await eligibleProviderIds(db, r.category, r.city_id, now)).filter((p) => p !== r.direct_provider_id);
+      const providers = (await eligibleProviderIds(db, r.category, r.city_id, now, r.requirements)).filter((p) => p !== r.direct_provider_id);
       const users = await Promise.all(providers.map((p) => providerUser(db, p)));
       await notify(db, users, "new_request", { title: titleOf(r.details), link: { screen: "provider_request", id: r.id } }, now);
     }),

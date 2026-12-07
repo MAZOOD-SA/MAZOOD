@@ -31,6 +31,7 @@ export const NOTIFICATION_EVENTS = {
   subscription_ending: { push: true, sms: null },
   new_message: { push: true, sms: null },
   first_offer_late: { push: true, sms: null },
+  request_uncovered: { push: true, sms: null },
 } as const satisfies Record<string, { push: boolean; sms: "first_offer" | "offer_accepted" | "cancellation_requested" | null }>;
 export type NotificationEvent = keyof typeof NOTIFICATION_EVENTS;
 export const NOTIFICATION_EVENT_IDS = Object.keys(NOTIFICATION_EVENTS) as NotificationEvent[];
@@ -81,6 +82,10 @@ export const NOTIFICATION_TEXT: Record<NotificationEvent, { ar: string; en: stri
   // بدون نص الرسالة نفسها: التنبيه يظهر على قفل الشاشة، والمحادثة خاصة.
   new_message: { ar: "رسالة جديدة في طلب {title}", en: "New message on {title}" },
   first_offer_late: { ar: "ما وصل أي عرض على طلب {title}. تواصل مع العميل.", en: "No offers yet on {title}. Contact the customer." },
+  request_uncovered: {
+    ar: "طلب {title} باشتراطات ما يغطيها أي مزوّد موثّق. دوّر مزوّد أو تواصل مع العميل.",
+    en: "Request {title} has requirements no verified provider covers. Find a provider or contact the customer.",
+  },
 };
 
 /** نص التنبيه بالبيانات. */
