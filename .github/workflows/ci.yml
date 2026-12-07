@@ -90,3 +90,26 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: bash scripts/backup-restore-check.sh
+
+  # ٤. صورة الخادم (apps/api/Dockerfile، docs/deploy.md): تنبني، وتشتغل بإعدادات إنتاج على PostgreSQL حقيقي،
+  # وتطبّق التحديثات، وترد على /health/ready. ونتأكد إنها ترفض تشتغل لو نقص إعداد مهم.
+  docker:
+    name: صورة الخادم
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/api/Dockerfile -t mazood-api .
+      - run: bash scripts/docker-smoke-check.sh

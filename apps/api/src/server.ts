@@ -37,4 +37,22 @@ await app.listen({ port: config.port, host: config.host });
 // المهام الدورية (التأكيد التلقائي، وانتهاء الطلبات): كل دقيقة. شرحها في jobs.ts.
 // والتنبيهات: الرسائل النصية من نفس مزوّد رمز الدخول، وإشعارات الجوال من Expo لو مفعّلة (PUSH_PROVIDER).
 const push = config.pushProvider === "expo" ? expoPush(config.expoAccessToken) : noPush;
-startScheduledJobs(db, () => new Date(), app.log, { sms, push });
+const stopJobs = startScheduledJobs(db, () => new Date(), app.log, { sms, push });
+
+// إيقاف نظيف (docs/deploy.md): الاستضافة ترسل SIGTERM قبل ما تبدّل النسخة. نوقف استقبال الطلبات الجديدة،
+// ونخلّص اللي شغالة، ونقفل قاعدة البيانات، بدل ما ينقطع طلب في نصه.
+let stopping = false;
+async function shutdown(signal: string) {
+  if (stopping) return;
+  stopping = true;
+  app.log.info(`${signal}: إيقاف الخادم`);
+  stopJobs();
+  try {
+    await app.close();
+    await db.close();
+  } finally {
+    process.exit(0);
+  }
+}
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => void shutdown("SIGINT"));

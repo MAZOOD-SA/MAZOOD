@@ -1,0 +1,18 @@
+# ما ينرسل لبناء Docker (apps/api/Dockerfile): الأسرار أول، وبعدها اللي ما يحتاجه الخادم.
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+secrets/
+.git
+**/node_modules
+apps/app/*
+!apps/app/package.json
+docs
+e2e
+brand
+test-results
+playwright-report
+*.log
