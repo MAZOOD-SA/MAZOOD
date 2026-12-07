@@ -6,6 +6,7 @@ import {
   canManageRole,
   DOC_CHECKLISTS,
   documentReviewBody,
+  optionalDocsFor,
   permissionsOf,
   providerDecisionBody,
   reasonBody,
@@ -15,6 +16,7 @@ import {
 import type { FastifyInstance } from "fastify";
 import { audit } from "../audit.ts";
 import { lateRequests } from "../late-requests.ts";
+import { notify, providerUser } from "../notify.ts";
 import { providerReliability } from "../cancellations.ts";
 import { ApiError } from "../errors.ts";
 import { signFileLink, verifyFileLink } from "../files.ts";
@@ -202,6 +204,20 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
           ...(body.decision === "reject" ? { reason: body.reason!.trim() } : {}),
         },
       );
+      // شهادة اختيارية انقبلت (القرار ٧٥): نبلّغ المزوّد إنها تفتح له طلبات أكثر. مرة وحدة للمستند.
+      if (body.decision === "approve") {
+        const [p] = await t.query<{ categories: string[] }>("SELECT categories FROM providers WHERE id=$1", [doc.provider_id]);
+        if (p && (optionalDocsFor(p.categories) as string[]).includes(doc.doc_type)) {
+          await notify(
+            t,
+            [await providerUser(t, doc.provider_id)],
+            "certificate_approved",
+            { link: { screen: "provider_account" } },
+            ctx.now(),
+            `cert:${doc.id}`,
+          );
+        }
+      }
     });
     return { ok: true };
   });

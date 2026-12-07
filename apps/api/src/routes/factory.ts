@@ -22,7 +22,7 @@ import { getSettings } from "../settings.ts";
 import { permissionsOf } from "@mazood/shared";
 import { liveOffer, rejectContactInfo } from "./offers.ts";
 import { actorOf, idempotent, parse, permissionMap, type Ctx, type Guards } from "../http.ts";
-import { acceptOffer, effectiveStatus, nominateOffer, providerIsActive, reachFor, withdrawNomination } from "../orders.ts";
+import { acceptOffer, effectiveStatus, missingRequirements, nominateOffer, providerIsActive, reachFor, withdrawNomination } from "../orders.ts";
 import { cancelBeforeStart, disputeForParty, feeFor, latestCancellationRequest, latestWithdrawal } from "../cancellations.ts";
 import { executionDetails } from "../execution.ts";
 import { publicUser } from "./auth.ts";
@@ -323,7 +323,9 @@ export async function factoryRequestView(ctx: Ctx, factoryId: string, id: string
   const now = ctx.now();
   const request = withStatus(await ownRequest(db, factoryId, id), now);
   const status = request.status as RequestStatus;
-  const details = await requestDetails(db, id, now);
+  const req = request as Record<string, unknown>;
+  const requirements = (req.requirements as string[]) ?? [];
+  const details = await requestDetails(db, id, now, requirements);
   const orderId = details.order?.id ?? null;
   const execution = orderId ? await executionDetails(db, ctx.config.authSecret, orderId, viewerId, now) : null;
   const cancellationRequest = orderId ? await latestCancellationRequest(db, orderId) : null;
@@ -345,10 +347,10 @@ export async function factoryRequestView(ctx: Ctx, factoryId: string, id: string
     cancellationPending: cancellationRequest?.status === "pending",
     alreadyRated: !!rating,
   });
-  const req = request as Record<string, unknown>;
-  const requirements = (req.requirements as string[]) ?? [];
-  // مباشر ومازال عند المختار: واحد. غير كذا: كم مزوّد مستنداته تغطي اشتراطات الطلب.
-  const reach = await reachFor(db, String(req.category), String(req.cityId), now, requirements);
+  // مباشر ومازال عند المختار: واحد (تأكدنا وقت الإنشاء إنه يغطي الاشتراطات، والمدينة ما تنشرط عليه).
+  // غير كذا: كم مزوّد مستنداته تغطي اشتراطات الطلب.
+  const directActive = !!req.directUntil && new Date(req.directUntil as string | Date) > now;
+  const reach = directActive ? 1 : await reachFor(db, String(req.category), String(req.cityId), now, requirements);
   return {
     request,
     // كم مزوّد موثّق وصله الطلب. يظهر للمصنع وهو ينتظر العروض.
@@ -381,7 +383,7 @@ function withStatus(r: RequestRow, now: Date) {
  * فتح التفاصيل يسجّل «المصنع شاف العروض» على العروض الجديدة (يظهر للمزوّد).
  * رقم جوال المزوّد ما يطلع أبدًا (القرار ٣٥): التواصل بعد القبول من غرفة الصفقة.
  */
-async function requestDetails(db: Db, requestId: string, now: Date) {
+async function requestDetails(db: Db, requestId: string, now: Date, requirements: readonly string[] = []) {
   await db.query("UPDATE offers SET first_seen_at=$2 WHERE request_id=$1 AND first_seen_at IS NULL AND status='active'", [requestId, now]);
   const offers = await db.query<{
     id: string;
@@ -425,6 +427,9 @@ async function requestDetails(db: Db, requestId: string, now: Date) {
       status: o.status,
       revised: o.revision > 1,
       createdAt: new Date(o.created_at).toISOString(),
+      // اشتراطات الطلب اللي شهادة المزوّد ما تغطيها الحين (انتهت بعد ما أرسل عرضه). العرض يبقى (قرار المالك ٤)،
+      // والمصنع يشوف تحذير قبل ما يقبل (القرار ٧٥).
+      lapsedRequirements: o.status === "active" ? await missingRequirements(db, o.provider_id, requirements, now) : [],
     });
   }
   const [ap] = await db.query<{ offer_id: string; nominated_at: Date; phone: string; user_id: string }>(

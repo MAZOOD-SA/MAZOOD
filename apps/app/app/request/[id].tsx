@@ -87,6 +87,8 @@ export default function RequestDetails() {
   const anyHighlight = offers.some((o) => comparison[o.id]?.highlights.length);
   const anyPriceGap = offers.some((o) => (comparison[o.id]?.overCheapestHalalas ?? 0) > 0);
   const requirementsText = useRequirementsText(view?.request.requirements);
+  // عرض مزوّد انتهت شهادته بعد ما أرسل (القرار ٧٥): تحذير في نافذة القبول.
+  const lapsedText = useRequirementsText(dialog && "offer" in dialog ? dialog.offer.lapsedRequirements : undefined);
 
   if (!view) {
     return (
@@ -488,6 +490,14 @@ export default function RequestDetails() {
             <AppText variant="caption" color="inkMuted">
               {t("policyFreeBeforeStart")}
             </AppText>
+            {!!lapsedText && (
+              <Row gap="2" style={{ alignItems: "flex-start" }}>
+                <IconAlertTriangle size={18} color={colors.danger} strokeWidth={2} />
+                <AppText variant="bodySm" color="danger" style={{ flex: 1 }}>
+                  {t("reqLapsedWarning", { names: lapsedText })}
+                </AppText>
+              </Row>
+            )}
           </View>
         )}
       </ConfirmDialog>
@@ -756,8 +766,9 @@ function OfferCompareCard({
       <ProviderLine provider={offer.provider} />
       {/* «يشمل / ما يشمل» (فكرة ايكيا، القرار ٥٨). */}
       <InclusionList inclusions={offer.inclusions} />
-      {(offer.revised || nominated) && (
+      {(offer.revised || nominated || !!offer.lapsedRequirements?.length) && (
         <Row gap="2" style={{ flexWrap: "wrap" }}>
+          {!!offer.lapsedRequirements?.length && <Badge label={t("reqLapsedBadge")} tone="bad" icon={IconAlertTriangle} />}
           {offer.revised && <Badge label={t("offerRevised")} tone="muted" />}
           {nominated && <Badge label={t("nominatedBadge")} tone="new" />}
         </Row>

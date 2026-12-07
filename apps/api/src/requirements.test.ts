@@ -9,6 +9,7 @@ let plain: { token: string; providerId: string };
 let insured: { token: string; providerId: string };
 let full: { token: string; providerId: string };
 let support: { token: string; userId: string };
+let verifier: { token: string; userId: string };
 
 const call = (method: "GET" | "POST", url: string, token: string, payload?: unknown) =>
   ctx.app.inject({ method, url, headers: auth(token), payload: payload as never });
@@ -24,6 +25,7 @@ beforeAll(async () => {
   insured = await ctx.verifiedProvider("0566000002", ["transport"], ["cargo_insurance"]);
   full = await ctx.verifiedProvider("0566000003", ["transport"], ["cargo_insurance", "flatbed_registration", "heavy_driver_license"]);
   support = await ctx.staff("0526000009", "support");
+  verifier = await ctx.staff("0526000008", "verification");
 });
 afterAll(async () => {
   await ctx.close();
@@ -106,7 +108,10 @@ describe("المستند ينتهي أو يُرفض بعد الإرسال", () =
     expect(await seen(insured.token, fresh)).toBe(false);
     expect(await seen(insured.token, id)).toBe(true);
     const view = (await call("GET", `/v1/requests/${id}`, factory.token)).json();
-    expect(view.offers.filter((x: { status: string }) => x.status === "active")).toHaveLength(1);
+    const active = view.offers.filter((x: { status: string }) => x.status === "active");
+    expect(active).toHaveLength(1);
+    // القرار ٧٥: العميل يشوف إن شهادة المزوّد انتهت قبل ما يقبل.
+    expect(active[0].lapsedRequirements).toEqual(["cargo_insurance"]);
   });
 
   it("مستند اختياري منتهي ما يلغي توثيق المزوّد", async () => {
@@ -129,5 +134,36 @@ describe("الطلب المباشر", () => {
     expect(bad.json().error.code).toBe("direct_provider_requirements");
     const ok = await post(undefined, { directProviderId: plain.providerId, details: "طلب مباشر بدون اشتراطات" });
     expect(ok.statusCode).toBe(201);
+    // القرار ٧٥: وهو عند المختار، صفحة الطلب تعدّ مزوّد واحد (مو كل مزوّدي المدينة) وما تقول «ما فيه مزوّد يغطي».
+    const view = (await call("GET", `/v1/requests/${ok.json().request.id}`, factory.token)).json();
+    expect(view).toMatchObject({ reach: 1, uncovered: false });
+  });
+});
+
+describe("قبول شهادة اختيارية (القرار ٧٥)", () => {
+  const pendingDoc = async (providerId: string, docType: string) => {
+    const [d] = await ctx.db.query<{ id: string }>(
+      `INSERT INTO provider_documents (provider_id, doc_type, storage_key, mime_type, size_bytes, expires_on, status)
+       VALUES ($1,$2,gen_random_uuid()::text,'application/pdf',10,'2030-06-01','pending') RETURNING id`,
+      [providerId, docType],
+    );
+    return d.id;
+  };
+  const approve = async (docId: string, docType: string) => {
+    const checklists = (await call("GET", `/v1/admin/providers/${plain.providerId}`, verifier.token)).json().checklists;
+    const checklist = (checklists[docType] as { id: string }[]).map((i) => i.id);
+    return call("POST", `/v1/admin/documents/${docId}/review`, verifier.token, { decision: "approve", checklist });
+  };
+  const certNotes = async () => {
+    const [u] = await ctx.db.query<{ user_id: string }>("SELECT user_id FROM providers WHERE id=$1", [plain.providerId]);
+    return (await ctx.db.query("SELECT 1 FROM notifications WHERE user_id=$1 AND event='certificate_approved'", [u.user_id])).length;
+  };
+
+  it("ينبَّه المزوّد مرة وحدة لما تنقبل شهادة اختيارية، وما ينبَّه على المستندات المطلوبة", async () => {
+    expect(await certNotes()).toBe(0);
+    expect((await approve(await pendingDoc(plain.providerId, "transport_license"), "transport_license")).statusCode).toBe(200);
+    expect(await certNotes()).toBe(0);
+    expect((await approve(await pendingDoc(plain.providerId, "heavy_driver_license"), "heavy_driver_license")).statusCode).toBe(200);
+    expect(await certNotes()).toBe(1);
   });
 });

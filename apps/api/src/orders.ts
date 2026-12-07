@@ -44,6 +44,18 @@ export async function providerIsActive(db: Db, providerId: string, now: Date): P
 }
 
 /**
+ * اشتراطات الطلب اللي المزوّد ما يغطيها الحين (القرار ٧٤). يستخدمها المصنع ليشوف تحذير على عرض
+ * انرسل والمزوّد يغطي، ثم انتهت شهادته بعدها (العرض يبقى، قرار المالك ٤، لكن العميل يقرر وهو عارف).
+ */
+export async function missingRequirements(db: Db, providerId: string, requirements: readonly string[], now: Date): Promise<string[]> {
+  if (!requirements.length) return [];
+  const [p] = await db.query<ProviderRow>("SELECT * FROM providers WHERE id=$1", [providerId]);
+  if (!p) return [...requirements];
+  const covered = allCoveredRequirements(summarize(p, await loadDocs(db, p.id), todayRiyadh(now)).coveringDocs);
+  return requirements.filter((r) => !covered.includes(r));
+}
+
+/**
  * كم مزوّد موثّق فعليًا يوصله طلب في هذا القسم وهذي المدينة («وصل طلبك لـ ٨ مزوّدين موثّقين»).
  * رقم حقيقي، والموثّق اللي انتهى مستنده ما ينحسب (نفس providerIsActive).
  */
