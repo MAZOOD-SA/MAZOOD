@@ -43,8 +43,13 @@ fi
 # ٤. الاسترجاع في قاعدة ثانية.
 DATABASE_URL="$dst" STORAGE_DIR="$tmp/files-restored" RESTORE_CONFIRM=yes pg bash /scripts/restore.sh "$file"
 
-# ٥. المقارنة: كل البيانات (بدون التعليقات) وكل الملفات.
-dump() { pg pg_dump --data-only --no-owner --no-privileges "$1" | grep -v '^--' | grep -v '^\\restrict\|^\\unrestrict'; }
+# ٥. المقارنة: كل البيانات وكل الملفات. ترتيب الجداول في pg_dump يتبع ترتيب إنشائها، والاسترجاع ينشئها من جديد،
+# فنحوّل كل صف لسطر «الجدول + الصف» ونرتّب، عشان نقارن المحتوى مو الترتيب. وقيم العدّادات (setval) تنقارن كمان.
+dump() {
+  pg pg_dump --data-only --no-owner --no-privileges "$1" |
+    awk '/^COPY /{t=$0; next} /^\\\.$/{t=""; next} t!=""{print t "\t" $0; next} /setval/{print}' |
+    LC_ALL=C sort
+}
 if ! diff <(dump "$src") <(dump "$dst") > "$tmp/data.diff"; then
   echo "✗ البيانات بعد الاسترجاع تختلف:" >&2
   head -n 40 "$tmp/data.diff" >&2
