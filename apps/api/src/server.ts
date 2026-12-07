@@ -6,7 +6,7 @@ import { expoPush, noPush } from "./notify.ts";
 import { loadConfig } from "./config.ts";
 import { migrate } from "./migrate.ts";
 import { openDb } from "./open-db.ts";
-import { consoleSms, noSms } from "./sms.ts";
+import { consoleSms, noSms, taqnyatSms, type SmsSender } from "./sms.ts";
 import { diskStorage, memoryStorage } from "./storage.ts";
 
 const config = loadConfig(process.env);
@@ -25,7 +25,13 @@ if (devOwner && config.env !== "production") {
   console.log(`[تطوير] ${devOwner} مضاف كمالك`);
 }
 
-const sms = config.smsProvider === "console" ? consoleSms() : noSms();
+// الرسائل النصية (docs/deploy.md): تقنيات في الإنتاج، والطرفية في التطوير. config.ts يتأكد إن المفاتيح موجودة.
+const sms: SmsSender =
+  config.smsProvider === "taqnyat"
+    ? taqnyatSms({ token: config.taqnyatApiToken!, sender: config.smsSenderName! })
+    : config.smsProvider === "console"
+      ? consoleSms()
+      : noSms();
 // التخزين الخاص للمستندات: مجلد على الخادم (خارج أي مجلد يُعرض للعامة). بدون STORAGE_DIR (تطوير): في الذاكرة.
 const storage = config.storageDir ? diskStorage(config.storageDir) : memoryStorage();
 const app = await buildApp({ db, sms, config, storage });

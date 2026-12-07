@@ -3,6 +3,7 @@ import type { StaffRole } from "@mazood/shared";
 import { audit } from "./audit.ts";
 import type { Db } from "./db.ts";
 import { ApiError } from "./errors.ts";
+import { describeThrown, recordError } from "./error-log.ts";
 import { activeInvite, roleForInvite } from "./invites.ts";
 import { generateOtp, generateSessionToken, hashOtp, hashSessionToken, safeEqualHex } from "./security.ts";
 import type { SmsSender } from "./sms.ts";
@@ -70,9 +71,11 @@ export async function requestOtp(db: Db, sms: SmsSender, secret: string, phone: 
   ]);
   try {
     await sms.send(phone, `رمز التحقق في مزوّد: ${code}\nلا تشاركه مع أحد.`);
-  } catch {
-    // الإرسال فشل: نبطل الرمز، والمستخدم يقدر يعيد المحاولة.
+  } catch (err) {
+    // الإرسال فشل: نبطل الرمز، والمستخدم يقدر يعيد المحاولة. وسبب المزوّد (رصيد، اسم مرسل، رمز غلط) ينكتب
+    // في «الأخطاء» باللوحة، عشان ما يبقى الدخول واقف بدون ما أحد يدري ليش. الرسالة ما فيها الرمز، والرقم مخفي.
     await db.query("UPDATE otp_codes SET consumed_at = $2 WHERE phone = $1 AND consumed_at IS NULL", [phone, now]);
+    await recordError(db, { source: "server", ...describeThrown(err), route: "sms.send" }, now);
     throw new ApiError(503, "sms_unavailable");
   }
   return { retryAfterSeconds: OTP_COOLDOWN_MS / 1000 };

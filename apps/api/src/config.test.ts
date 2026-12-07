@@ -24,4 +24,19 @@ describe("إعدادات الإنتاج", () => {
   });
   it("ترفض بدون قاعدة بيانات", () => expect(() => loadConfig({ ...good, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/));
   it("التطوير يشتغل بدون إعدادات", () => expect(loadConfig({}).smsProvider).toBe("console"));
+  it("النطاق: عناوين CORS في الإنتاج لازم https بدون مسار ولا *", () => {
+    expect(loadConfig({ ...good, CORS_ORIGINS: "https://mazwad.com, https://www.mazwad.com" }).corsOrigins).toEqual([
+      "https://mazwad.com",
+      "https://www.mazwad.com",
+    ]);
+    expect(() => loadConfig({ ...good, CORS_ORIGINS: "http://mazwad.com" })).toThrow(/CORS_ORIGINS/);
+    expect(() => loadConfig({ ...good, CORS_ORIGINS: "*" })).toThrow(/CORS_ORIGINS/);
+    expect(() => loadConfig({ ...good, CORS_ORIGINS: "https://mazwad.com/app" })).toThrow(/CORS_ORIGINS/);
+  });
+  it("تقنيات: تحتاج الرمز واسم المرسل", () => {
+    expect(() => loadConfig({ ...good, SMS_PROVIDER: "taqnyat" })).toThrow(/TAQNYAT_API_TOKEN/);
+    expect(() => loadConfig({ ...good, SMS_PROVIDER: "taqnyat", TAQNYAT_API_TOKEN: "t" })).toThrow(/SMS_SENDER_NAME/);
+    const c = loadConfig({ ...good, SMS_PROVIDER: "taqnyat", TAQNYAT_API_TOKEN: "t", SMS_SENDER_NAME: "MAZWAD" });
+    expect(c).toMatchObject({ smsProvider: "taqnyat", taqnyatApiToken: "t", smsSenderName: "MAZWAD" });
+  });
 });
