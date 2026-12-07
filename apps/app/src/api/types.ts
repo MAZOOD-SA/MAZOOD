@@ -54,6 +54,8 @@ export type FactoryOffer = {
   status: "active" | "accepted";
   revised: boolean;
   createdAt: string;
+  /** اشتراطات الطلب اللي شهادة المزوّد ما تغطيها الحين: انتهت بعد ما أرسل عرضه (القرار ٧٥). */
+  lapsedRequirements?: string[];
 };
 
 export type ApiOrder = {

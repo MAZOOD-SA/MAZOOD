@@ -11,7 +11,12 @@ const schema = z.object({
   AUTH_SECRET: z.string().optional(),
   CORS_ORIGINS: z.string().default(""),
   TRUST_PROXY: z.enum(["true", "false"]).default("false"),
-  SMS_PROVIDER: z.enum(["console", "none"]).default("console"),
+  /** مزوّد الرسائل (docs/deploy.md): taqnyat = تقنيات. console للتطوير بس. none = بدون رسائل (الدخول ما يشتغل). */
+  SMS_PROVIDER: z.enum(["console", "none", "taqnyat"]).default("console"),
+  /** سرّي: رمز Bearer من بوابة تقنيات (المطوّرين ← التطبيقات). */
+  TAQNYAT_API_TOKEN: z.string().optional(),
+  /** اسم المرسل المعتمد في حساب الرسائل (مثل MAZWAD). لازم يكون مسجّل ومفعّل عند المزوّد. */
+  SMS_SENDER_NAME: z.string().max(11).optional(),
   DATA_ENCRYPTION_KEY: z.string().optional(),
   STORAGE_DIR: z.string().optional(),
   /** إشعارات الجوال عن طريق Expo (القرار ٤٩). مقفولة لين ينفتح حساب Expo وFirebase باسم الشركة. */
@@ -33,7 +38,9 @@ export type Config = {
   authSecret: string;
   corsOrigins: string[];
   trustProxy: boolean;
-  smsProvider: "console" | "none";
+  smsProvider: "console" | "none" | "taqnyat";
+  taqnyatApiToken?: string;
+  smsSenderName?: string;
   dataEncryptionKey: string;
   /** مجلد التخزين الخاص للمستندات. فاضي في التطوير = في الذاكرة (ينمسح مع كل تشغيل). */
   storageDir?: string;
@@ -55,6 +62,16 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   if (prod && (!e.AUTH_SECRET || e.AUTH_SECRET.length < 32)) problems.push("AUTH_SECRET مطلوب في الإنتاج (٣٢ حرف أو أكثر)");
   if (prod && e.SMS_PROVIDER === "console") problems.push("SMS_PROVIDER=console ممنوع في الإنتاج: الرمز كان راح يطلع في السجلات");
   if (prod && !e.CORS_ORIGINS) problems.push("CORS_ORIGINS مطلوب في الإنتاج");
+  // النطاق (docs/deploy.md): في الإنتاج كل عنوان لازم يكون https، وبدون * وبدون مسار.
+  if (prod && e.CORS_ORIGINS) {
+    for (const o of e.CORS_ORIGINS.split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)) {
+      if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(o)) problems.push(`CORS_ORIGINS: «${o}» لازم يكون https://النطاق بدون مسار`);
+    }
+  }
+  if (e.SMS_PROVIDER === "taqnyat" && !e.TAQNYAT_API_TOKEN) problems.push("TAQNYAT_API_TOKEN مطلوب لما SMS_PROVIDER=taqnyat");
+  if (e.SMS_PROVIDER === "taqnyat" && !e.SMS_SENDER_NAME) problems.push("SMS_SENDER_NAME مطلوب لما SMS_PROVIDER=taqnyat (اسم المرسل المعتمد)");
   if (prod && (!e.DATA_ENCRYPTION_KEY || e.DATA_ENCRYPTION_KEY.length < 32)) problems.push("DATA_ENCRYPTION_KEY مطلوب في الإنتاج (٣٢ حرف أو أكثر)");
   if (prod && e.DATA_ENCRYPTION_KEY && e.DATA_ENCRYPTION_KEY === e.AUTH_SECRET) problems.push("DATA_ENCRYPTION_KEY لازم يختلف عن AUTH_SECRET");
   if (prod && !e.STORAGE_DIR) problems.push("STORAGE_DIR مطلوب في الإنتاج (مكان حفظ المستندات)");
@@ -74,6 +91,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       .filter(Boolean),
     trustProxy: e.TRUST_PROXY === "true",
     smsProvider: e.SMS_PROVIDER,
+    taqnyatApiToken: e.TAQNYAT_API_TOKEN,
+    smsSenderName: e.SMS_SENDER_NAME,
     dataEncryptionKey: e.DATA_ENCRYPTION_KEY ?? DEV_DATA_KEY,
     storageDir: e.STORAGE_DIR,
     pushProvider: e.PUSH_PROVIDER,

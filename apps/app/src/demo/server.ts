@@ -687,8 +687,9 @@ function factoryView(u: User, requestId: string) {
   const rated = db.ratings.find((x) => x.requestId === r.id);
   return {
     request: reqView(r),
-    reach: reach(r.category, r.requirements),
-    uncovered: !!r.requirements?.length && reach(r.category, r.requirements) === 0,
+    // مباشر ومازال عند المختار: واحد (نفس الخادم الحقيقي).
+    reach: r.directUntil && Date.parse(r.directUntil) > now() ? 1 : reach(r.category, r.requirements),
+    uncovered: !!r.requirements?.length && !(r.directUntil && Date.parse(r.directUntil) > now()) && reach(r.category, r.requirements) === 0,
     offers,
     approval: null,
     order:

@@ -1,5 +1,6 @@
 // اختبارات الدخول: الرمز، وحدود المحاولات، والجلسات.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { requestOtp } from "./auth.ts";
 import { auth, createTestCtx, type TestCtx } from "./test-helpers.ts";
 
 let ctx: TestCtx;
@@ -90,6 +91,20 @@ describe("الدخول برقم الجوال", () => {
     expect(limited.json().error.code).toBe("otp_rate_limited");
   });
 
+  it("حد ١٠ رموز لنفس الرقم في اليوم (الفحص الأمني)", async () => {
+    const phone = "0507070707";
+    for (let i = 0; i < 10; i++) {
+      expect((await post("/v1/auth/otp/request", { phone })).statusCode).toBe(202);
+      ctx.clock.advance(11 * 60_000);
+    }
+    const limited = await post("/v1/auth/otp/request", { phone });
+    expect(limited.statusCode).toBe(429);
+    expect(limited.json().error.code).toBe("otp_rate_limited");
+    expect(limited.json().error.retryAfterSeconds).toBeGreaterThan(0);
+    ctx.clock.advance(24 * 3600_000);
+    expect((await post("/v1/auth/otp/request", { phone })).statusCode).toBe(202);
+  });
+
   it("الرمز الجديد يبطّل القديم", async () => {
     const phone = "0501010101";
     await post("/v1/auth/otp/request", { phone });
@@ -170,5 +185,24 @@ describe("حد الطلبات لكل IP", () => {
     } finally {
       await strict.close();
     }
+  });
+});
+
+describe("فشل مزوّد الرسائل", () => {
+  it("يرجع ٥٠٣، ويبطل الرمز، ويكتب السبب في «الأخطاء» بدون الرمز", async () => {
+    const failing = {
+      send: async (_phone: string, body: string) => {
+        throw new Error(`taqnyat 401 (+9665•••••77): invalid credentials ${body.length}`);
+      },
+    };
+    const phone = "+966507777777";
+    const err = await requestOtp(ctx.db, failing, "x".repeat(40), phone).catch((e: { status?: number; code?: string }) => e);
+    expect(err).toMatchObject({ status: 503, code: "sms_unavailable" });
+    const open = await ctx.db.query("SELECT 1 FROM otp_codes WHERE phone = $1 AND consumed_at IS NULL", [phone]);
+    expect(open).toHaveLength(0);
+    const logged = await ctx.db.query<{ message: string; route: string }>("SELECT message, route FROM error_events WHERE route = 'sms.send'");
+    expect(logged).toHaveLength(1);
+    expect(logged[0].message).toContain("invalid credentials");
+    expect(logged[0].message).not.toContain("507777777");
   });
 });

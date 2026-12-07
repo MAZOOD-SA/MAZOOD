@@ -32,6 +32,7 @@ export const NOTIFICATION_EVENTS = {
   new_message: { push: true, sms: null },
   first_offer_late: { push: true, sms: null },
   request_uncovered: { push: true, sms: null },
+  certificate_approved: { push: true, sms: null },
 } as const satisfies Record<string, { push: boolean; sms: "first_offer" | "offer_accepted" | "cancellation_requested" | null }>;
 export type NotificationEvent = keyof typeof NOTIFICATION_EVENTS;
 export const NOTIFICATION_EVENT_IDS = Object.keys(NOTIFICATION_EVENTS) as NotificationEvent[];
@@ -85,6 +86,11 @@ export const NOTIFICATION_TEXT: Record<NotificationEvent, { ar: string; en: stri
   request_uncovered: {
     ar: "طلب {title} باشتراطات ما يغطيها أي مزوّد موثّق. دوّر مزوّد أو تواصل مع العميل.",
     en: "Request {title} has requirements no verified provider covers. Find a provider or contact the customer.",
+  },
+  // شهادة اختيارية انقبلت (القرار ٧٥): تفتح للمزوّد طلبات تشترطها.
+  certificate_approved: {
+    ar: "انقبلت شهادتك، وصار يوصلك الطلبات اللي تشترطها.",
+    en: "Your certificate was approved. You'll now get requests that require it.",
   },
 };
 

@@ -31,6 +31,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # المكتبات اللي توصل للمستخدمين (بدون أدوات التطوير): أي ثغرة معروفة متوسطة أو أعلى توقف الدمج.
+      # الثغرات المقبولة مؤقتًا وسببها في pnpm-workspace.yaml (auditConfig) وdocs/security-review.md.
+      - run: pnpm audit --prod --audit-level moderate
       # نفس الأمر الواحد اللي يشغّله المبرمج على جهازه (فيه المدقق والأنواع والاختبارات).
       - run: pnpm test
 
@@ -59,3 +62,54 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # ٣. تجربة استرجاع فعلية للنسخة الاحتياطية (docs/backup.md): قاعدة PostgreSQL حقيقية، ونسخة مشفّرة،
+  # واسترجاع في قاعدة ثانية، ومقارنة البيانات والملفات. ونتأكد إن مفتاح غلط ما يفتح النسخة.
+  backup-restore:
+    name: النسخ الاحتياطي والاسترجاع
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: bash scripts/backup-restore-check.sh
+
+  # ٤. صورة الخادم (apps/api/Dockerfile، docs/deploy.md): تنبني، وتشتغل بإعدادات إنتاج على PostgreSQL حقيقي،
+  # وتطبّق التحديثات، وترد على /health/ready. ونتأكد إنها ترفض تشتغل لو نقص إعداد مهم.
+  docker:
+    name: صورة الخادم
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/api/Dockerfile -t mazood-api .
+      - run: bash scripts/docker-smoke-check.sh

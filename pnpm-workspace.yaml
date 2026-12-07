@@ -1,3 +1,18 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# ترقيات أمنية لمكتبات فرعية (docs/security-review.md، القسم ٢). أي سطر هنا يُراجع مع كل ترقية لـ Expo أو ESLint.
+overrides:
+  cross-spawn: ^7.1.1
+  node-forge: ^1.4.4
+
+# ثغرات معروفة ومقبولة مؤقتًا، وسبب كل وحدة في docs/security-review.md (القسم ٢).
+# الفحص التلقائي (pnpm audit) يتجاهلها بس، وأي ثغرة جديدة توقفه.
+auditConfig:
+  ignoreGhsas:
+    # zod: استهلاك ذاكرة مع مصفوفات ضخمة. الخادم يرفض أي طلب أكبر من ١٠٠ كيلوبايت (app.ts، bodyLimit). الحل الكامل: الترقية لـ zod 4.
+    - GHSA-mrhx-c7xc-m3w5
+    # minimatch: داخل أدوات بناء Expo بس (@expo/fingerprint)، وما يوصل للخادم ولا للتطبيق.
+    - GHSA-g3hv-75wg-m249
+    - GHSA-c859-jr93-m5j4

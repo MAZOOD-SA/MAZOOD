@@ -46,6 +46,8 @@ export const launchAr = {
   optionalDocsHint: "اختيارية ولا تأثر على توثيقك. بعض العملاء يشترطونها، والطلب ما يوصلك إلا لو عندك الشهادة موثّقة وسارية.",
   docOptionalTag: "اختياري",
   errDirectRequirements: "هذا المزوّد ما يغطي اشتراطات طلبك. أرسله لكل المزوّدين أو خفّف الاشتراطات.",
+  reqLapsedBadge: "شهادته انتهت",
+  reqLapsedWarning: "انتبه: شهادة المزوّد انتهت بعد ما أرسل عرضه، فما يغطي الحين: {names}. تقدر تقبل العرض، بس تأكد منه قبل التنفيذ.",
 };
 
 export const launchEn: Record<keyof typeof launchAr, string> = {
@@ -92,4 +94,7 @@ export const launchEn: Record<keyof typeof launchAr, string> = {
     "Optional and they don't affect your verification. Some customers require them, and you only see those requests with a verified, valid certificate.",
   docOptionalTag: "Optional",
   errDirectRequirements: "This provider doesn't cover your requirements. Send it to all providers or drop some requirements.",
+  reqLapsedBadge: "Certificate expired",
+  reqLapsedWarning:
+    "Heads up: this provider's certificate expired after they sent the offer, so they no longer cover: {names}. You can still accept, but check with them before the job.",
 };

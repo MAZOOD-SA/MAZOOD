@@ -3,6 +3,7 @@ import type { StaffRole } from "@mazood/shared";
 import { audit } from "./audit.ts";
 import type { Db } from "./db.ts";
 import { ApiError } from "./errors.ts";
+import { describeThrown, recordError } from "./error-log.ts";
 import { activeInvite, roleForInvite } from "./invites.ts";
 import { generateOtp, generateSessionToken, hashOtp, hashSessionToken, safeEqualHex } from "./security.ts";
 import type { SmsSender } from "./sms.ts";
@@ -14,6 +15,12 @@ export const OTP_COOLDOWN_MS = 60_000;
 /** أقصى عدد رموز لنفس الرقم خلال ١٠ دقايق. */
 export const OTP_MAX_PER_WINDOW = 3;
 export const OTP_WINDOW_MS = 10 * 60_000;
+/**
+ * أقصى عدد رموز لنفس الرقم في ٢٤ ساعة (الفحص الأمني، docs/security-review.md). بدونه المهاجم يقدر يجرّب
+ * ١٥ رمز كل ١٠ دقايق على نفس الرقم طول اليوم (٣ رموز × ٥ محاولات). مع الحد: ٥٠ محاولة باليوم بالكثير.
+ */
+export const OTP_MAX_PER_DAY = 10;
+export const OTP_DAY_MS = 24 * 3600_000;
 export const SESSION_TTL_MS = 30 * 24 * 3600_000;
 
 export type SessionUser = {
@@ -29,6 +36,15 @@ export type SessionUser = {
 };
 
 export async function requestOtp(db: Db, sms: SmsSender, secret: string, phone: string, now: Date = new Date()): Promise<{ retryAfterSeconds: number }> {
+  const [day] = await db.query<{ n: number; oldest: Date | null }>(
+    "SELECT count(*)::int AS n, min(created_at) AS oldest FROM otp_codes WHERE phone = $1 AND created_at > $2",
+    [phone, new Date(now.getTime() - OTP_DAY_MS)],
+  );
+  if (day.n >= OTP_MAX_PER_DAY) {
+    throw new ApiError(429, "otp_rate_limited", undefined, {
+      retryAfterSeconds: Math.ceil((new Date(day.oldest!).getTime() + OTP_DAY_MS - now.getTime()) / 1000),
+    });
+  }
   const recent = await db.query<{ created_at: Date }>("SELECT created_at FROM otp_codes WHERE phone = $1 AND created_at > $2 ORDER BY created_at DESC", [
     phone,
     new Date(now.getTime() - OTP_WINDOW_MS),
@@ -55,9 +71,11 @@ export async function requestOtp(db: Db, sms: SmsSender, secret: string, phone: 
   ]);
   try {
     await sms.send(phone, `رمز التحقق في مزوّد: ${code}\nلا تشاركه مع أحد.`);
-  } catch {
-    // الإرسال فشل: نبطل الرمز، والمستخدم يقدر يعيد المحاولة.
+  } catch (err) {
+    // الإرسال فشل: نبطل الرمز، والمستخدم يقدر يعيد المحاولة. وسبب المزوّد (رصيد، اسم مرسل، رمز غلط) ينكتب
+    // في «الأخطاء» باللوحة، عشان ما يبقى الدخول واقف بدون ما أحد يدري ليش. الرسالة ما فيها الرمز، والرقم مخفي.
     await db.query("UPDATE otp_codes SET consumed_at = $2 WHERE phone = $1 AND consumed_at IS NULL", [phone, now]);
+    await recordError(db, { source: "server", ...describeThrown(err), route: "sms.send" }, now);
     throw new ApiError(503, "sms_unavailable");
   }
   return { retryAfterSeconds: OTP_COOLDOWN_MS / 1000 };
