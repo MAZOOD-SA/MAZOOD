@@ -32,6 +32,7 @@ import type { Db } from "../db.ts";
 import { ApiError } from "../errors.ts";
 import { actorOf, parse, type Ctx, type Guards } from "../http.ts";
 import { getSettings, setSetting } from "../settings.ts";
+import { ticketsAwaiting } from "../support.ts";
 
 /** حالات الطلب اللي تعتبر «جارية»: ما ينحذف الحساب وعنده منها (لازم يخلص أو ينلغي أول). */
 export const ACTIVE_REQUEST_STATUSES = ["awaiting_offers", "pending_approval", "accepted", "in_progress", "delivered", "disputed"];
@@ -70,6 +71,8 @@ export function platformAdminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       identityPending: has("customers.identity")
         ? await count("SELECT count(*)::int AS n FROM factories WHERE kind = 'individual' AND id_number_enc IS NOT NULL AND identity_verified_at IS NULL")
         : null,
+      // تذاكر الدعم المفتوحة اللي تنتظر ردّنا (القرار ٧٧).
+      openTickets: has("support.tickets") ? await ticketsAwaiting(db) : null,
       openDisputes: has("disputes.manage") ? await count("SELECT count(*)::int AS n FROM disputes WHERE status = 'open'") : null,
       pendingDeletions: has("accounts.delete") ? await count("SELECT count(*)::int AS n FROM account_deletion_requests WHERE status = 'pending'") : null,
       // اشتراكات تنتهي خلال ٧ أيام أو انتهت لبائعين موثّقين: المالية تتابع الدفع.

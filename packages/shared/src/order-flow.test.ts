@@ -38,6 +38,11 @@ const EXPECTED: [action: string, from: RequestStatus, to: RequestStatus, actors:
   ["resolve_complete", "disputed", "completed", ["staff"]],
   ["resolve_cancel", "disputed", "cancelled", ["staff"]],
   ["resolve_resume", "disputed", "in_progress", ["staff"]],
+  // إلغاء من اللوحة قبل ما يبدأ المزوّد (القرار ٧٧).
+  ["staff_cancel", "awaiting_offers", "cancelled", ["staff"]],
+  ["staff_cancel", "pending_approval", "cancelled", ["staff"]],
+  ["staff_cancel", "accepted", "cancelled", ["staff"]],
+  ["staff_cancel", "expired", "cancelled", ["staff"]],
 ];
 
 describe("جدول الانتقالات", () => {

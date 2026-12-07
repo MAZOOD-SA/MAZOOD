@@ -2,7 +2,7 @@
 // يشوفها المالك والمدير العام والمالية (reports.view، قرار المالك 23 نوفمبر 2026، وتتغيّر من شاشة الصلاحيات).
 import { spacing } from "@mazood/brand";
 import { View } from "react-native";
-import { MonthBars, StatTile } from "@/components/admin";
+import { MonthBars, StatTile, ExportButton } from "@/components/admin";
 import { Screen, SectionTitle } from "@/components/layout";
 import { AppText, Badge, Card, Notice, Row } from "@/components/ui";
 import { categoryById, type CategoryId } from "@/data/categories";
@@ -51,6 +51,7 @@ export default function StatsScreen() {
   return (
     <Screen title={t("navStats")} back width="page">
       {error && <Notice text={t(error)} />}
+      <ExportButton path="/v1/admin/export/stats" />
       <AppText variant="bodySm" color="inkMuted">
         {t("statsHint")}
       </AppText>

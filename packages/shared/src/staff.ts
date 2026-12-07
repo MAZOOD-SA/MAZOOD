@@ -51,6 +51,14 @@ export const PERMISSIONS = {
   "requests.followup": ["owner", "general_manager", "support"],
   /** يشوف أخطاء المنصة المجمّعة (الخادم والشاشات)، ويدوّر بالرقم المرجعي (القرار ٧٣) */
   "errors.view": ["owner", "general_manager"],
+  /** يقرأ تذاكر الدعم ويرد عليها ويقفلها (المرحلة ٦، القرار ٧٧) */
+  "support.tickets": ["owner", "general_manager", "support"],
+  /** يشوف كل الطلبات وتفاصيلها، ويكتب عليها ملاحظات داخلية (القرار ٧٧) */
+  "requests.view": ["owner", "general_manager", "support"],
+  /** يلغي طلب من اللوحة قبل ما يبدأ المزوّد، مع سبب يوصل للطرفين (القرار ٧٧) */
+  "requests.cancel": ["owner", "general_manager"],
+  /** يعدّل الأسئلة الشائعة ونصوص التنبيهات والرسائل (القرار ٧٧) */
+  "content.manage": ["owner", "general_manager"],
 } as const satisfies Record<string, readonly StaffRole[]>;
 export type Permission = keyof typeof PERMISSIONS;
 export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as Permission[];

@@ -1,20 +1,27 @@
 // مسارات التنبيهات للمستخدم الداخل (أي نوع حساب): القائمة، و«قرأت»، والتفضيلات، ورمز إشعارات الجهاز.
 // كل مستخدم يشوف تنبيهاته بس (user_id من الجلسة).
-import { markReadBody, NOTIFICATION_EVENT_IDS, notificationPrefsBody, pushTokenBody } from "@mazood/shared";
+import { markReadBody, NOTIFICATION_EVENT_IDS, notificationPrefsBody, notificationText, pushTokenBody, type NotificationEvent } from "@mazood/shared";
 import type { FastifyInstance } from "fastify";
 import { actorOf, parse, type Ctx, type Guards } from "../http.ts";
 import { audit } from "../audit.ts";
+import { templateOverrides } from "../content.ts";
 
 export function notificationRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
   const { db } = ctx;
 
   app.get("/v1/notifications", async (req) => {
     const user = await g.authenticate(req);
-    const rows = await db.query(
+    const raw = await db.query<{ id: string; event: NotificationEvent; data: { title?: string; n?: number }; readAt: Date | null; createdAt: Date }>(
       `SELECT id, event, data, read_at AS "readAt", created_at AS "createdAt" FROM notifications
         WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100`,
       [user.id],
     );
+    // نص بديل من اللوحة (القرار ٧٧): الخادم يرسل النص جاهز، والواجهة تستخدمه بدل الافتراضي اللي عندها.
+    const overrides = await templateOverrides(db);
+    const rows = raw.map((n) => {
+      const o = overrides[n.event];
+      return o ? { ...n, text: { ar: notificationText(n.event, n.data, "ar", o), en: notificationText(n.event, n.data, "en", o) } } : n;
+    });
     const [u] = await db.query<{ n: number }>("SELECT count(*)::int AS n FROM notifications WHERE user_id=$1 AND read_at IS NULL", [user.id]);
     return { notifications: rows, unread: u.n };
   });

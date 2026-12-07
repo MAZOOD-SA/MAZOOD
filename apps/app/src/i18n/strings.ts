@@ -10,6 +10,7 @@ import { coreAr, coreEn } from "./strings-core";
 import { invitesAr, invitesEn } from "./strings-invites";
 import { directAr, directEn } from "./strings-direct";
 import { launchAr, launchEn } from "./strings-launch";
+import { supportAr, supportEn } from "./strings-support";
 import { opsAr, opsEn } from "./strings-ops";
 
 const ar = {
@@ -304,6 +305,7 @@ const ar = {
   ...directAr,
   ...launchAr,
   ...opsAr,
+  ...supportAr,
 };
 
 export type StringKey = keyof typeof ar;
@@ -588,6 +590,7 @@ const en: Record<StringKey, string> = {
   ...directEn,
   ...launchEn,
   ...opsEn,
+  ...supportEn,
 };
 
 export const strings = { ar, en };

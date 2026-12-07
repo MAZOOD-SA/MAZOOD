@@ -50,6 +50,8 @@ export const TRANSITIONS = [
   { action: "cancel_agreed", from: ["in_progress"], to: "cancelled", actors: ["provider"] },
   { action: "open_dispute", from: ["in_progress"], to: "disputed", actors: ["factory", "provider", "system"] },
   { action: "open_dispute", from: ["delivered"], to: "disputed", actors: ["factory", "provider"] },
+  // الفريق يلغي من اللوحة (القرار ٧٧): نفس فترة الإلغاء المجاني، قبل ما يبدأ المزوّد. بعد البدء: بلاغ وقرار.
+  { action: "staff_cancel", from: ["awaiting_offers", "pending_approval", "accepted", "expired"], to: "cancelled", actors: ["staff"] },
   // قرار خدمة العملاء في البلاغ (الإدارة الكاملة للنزاعات في المرحلة ٦)
   { action: "resolve_complete", from: ["disputed"], to: "completed", actors: ["staff"] },
   { action: "resolve_cancel", from: ["disputed"], to: "cancelled", actors: ["staff"] },
