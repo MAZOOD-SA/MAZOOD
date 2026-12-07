@@ -31,6 +31,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # المكتبات اللي توصل للمستخدمين (بدون أدوات التطوير): أي ثغرة معروفة متوسطة أو أعلى توقف الدمج.
+      # الثغرات المقبولة مؤقتًا وسببها في pnpm-workspace.yaml (auditConfig) وdocs/security-review.md.
+      - run: pnpm audit --prod --audit-level moderate
       # نفس الأمر الواحد اللي يشغّله المبرمج على جهازه (فيه المدقق والأنواع والاختبارات).
       - run: pnpm test
 

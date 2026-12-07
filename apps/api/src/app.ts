@@ -128,6 +128,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     reply.header("x-content-type-options", "nosniff");
     reply.header("cache-control", "no-store");
     reply.header("referrer-policy", "no-referrer");
+    // الخادم يرجّع JSON وملفات بس: ما ينفتح داخل إطار في موقع ثاني (الفحص الأمني).
+    reply.header("x-frame-options", "DENY");
+    // في الإنتاج: المتصفح يكلّم الخادم بـ HTTPS بس لمدة سنة، حتى لو أحد كتب http.
+    if (config.env === "production") reply.header("strict-transport-security", "max-age=31536000; includeSubDomains");
   });
 
   app.setErrorHandler(async (err: unknown, req, reply) => {
@@ -163,7 +167,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   app.setNotFoundHandler((_req, reply) => reply.status(404).send({ error: { code: "not_found" } }));
 
+  // /health: الخادم شغال (للاستضافة تعرف تعيد تشغيله). /health/ready: يقدر يخدم فعلًا (قاعدة البيانات ترد).
   app.get("/health", async () => ({ ok: true }));
+  app.get("/health/ready", async (_req, reply) => {
+    try {
+      await ctx.db.query("SELECT 1");
+      return { ok: true };
+    } catch {
+      return reply.status(503).send({ ok: false });
+    }
+  });
 
   const guards = makeGuards(ctx);
   authRoutes(app, ctx, guards);

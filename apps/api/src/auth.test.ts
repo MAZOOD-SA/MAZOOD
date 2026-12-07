@@ -90,6 +90,20 @@ describe("الدخول برقم الجوال", () => {
     expect(limited.json().error.code).toBe("otp_rate_limited");
   });
 
+  it("حد ١٠ رموز لنفس الرقم في اليوم (الفحص الأمني)", async () => {
+    const phone = "0507070707";
+    for (let i = 0; i < 10; i++) {
+      expect((await post("/v1/auth/otp/request", { phone })).statusCode).toBe(202);
+      ctx.clock.advance(11 * 60_000);
+    }
+    const limited = await post("/v1/auth/otp/request", { phone });
+    expect(limited.statusCode).toBe(429);
+    expect(limited.json().error.code).toBe("otp_rate_limited");
+    expect(limited.json().error.retryAfterSeconds).toBeGreaterThan(0);
+    ctx.clock.advance(24 * 3600_000);
+    expect((await post("/v1/auth/otp/request", { phone })).statusCode).toBe(202);
+  });
+
   it("الرمز الجديد يبطّل القديم", async () => {
     const phone = "0501010101";
     await post("/v1/auth/otp/request", { phone });
