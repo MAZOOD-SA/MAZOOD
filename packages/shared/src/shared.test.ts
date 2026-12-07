@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORY_IDS, factoryProfileBody, isValidCategoryType, normalizeSaudiMobile } from "./index.ts";
+import {
+  allCoveredRequirements,
+  CATEGORY_IDS,
+  coversAll,
+  createRequestBody,
+  DOC_CHECKLISTS,
+  DOC_TYPES,
+  docForRequirement,
+  factoryProfileBody,
+  isValidCategoryType,
+  normalizeSaudiMobile,
+  optionalDocsFor,
+  requiredDocsFor,
+  requirementsOf,
+  validRequirements,
+} from "./index.ts";
 
 describe("normalizeSaudiMobile", () => {
   it.each([
@@ -55,5 +70,51 @@ describe("السعر للمصنع", () => {
   it("يرفض الكسور والصفر", () => {
     expect(() => priceForFactory(100.5)).toThrow();
     expect(() => priceForFactory(0)).toThrow();
+  });
+});
+
+describe("اشتراطات الطلب (القرار ٧٤)", () => {
+  it("كل اشتراط مربوط بنوع مستند معروف، وكل مستند اختياري له قائمة تحقق", () => {
+    for (const id of requirementsOf("transport")) {
+      const doc = docForRequirement("transport", id)!;
+      expect(DOC_TYPES).toContain(doc);
+      expect(optionalDocsFor(["transport"])).toContain(doc);
+      expect(DOC_CHECKLISTS[doc].length).toBeGreaterThan(0);
+    }
+  });
+
+  it("المستندات الاختيارية ما تدخل في المطلوب للتوثيق", () => {
+    const required = requiredDocsFor(["transport"]);
+    for (const d of optionalDocsFor(["transport"])) expect(required).not.toContain(d);
+    expect(optionalDocsFor(["cleaning"])).toEqual([]);
+  });
+
+  it("التحقق: من القائمة، بدون تكرار، وبحد أقصى؛ والفاضي صحيح", () => {
+    expect(validRequirements("transport", [])).toBe(true);
+    expect(validRequirements("transport", ["flatbed_truck", "cargo_insurance"])).toBe(true);
+    expect(validRequirements("transport", ["cargo_insurance", "cargo_insurance"])).toBe(false);
+    expect(validRequirements("transport", ["nope"])).toBe(false);
+    expect(validRequirements("cleaning", ["cargo_insurance"])).toBe(false);
+  });
+
+  it("التغطية: كل الاشتراطات لازم تتغطى، وطلب بدون اشتراطات يغطيه الكل", () => {
+    expect(coversAll("transport", [], [])).toBe(true);
+    expect(coversAll("transport", ["cargo_insurance"], ["cargo_insurance"])).toBe(true);
+    expect(coversAll("transport", ["cargo_insurance", "flatbed_truck"], ["cargo_insurance"])).toBe(false);
+    expect(allCoveredRequirements(["heavy_driver_license", "id_document"])).toEqual(["heavy_driver"]);
+  });
+
+  it("الطلب يقبل الاشتراطات ويرفض غير الصحيحة", () => {
+    const base = {
+      category: "transport",
+      typeId: "flatbed",
+      details: "نقل ماكينة إلى الرياض",
+      area: "المرحلة الثانية",
+      location: "سدير، مصنع ١٤",
+      when: "tomorrow",
+    };
+    expect(createRequestBody.parse(base).requirements).toEqual([]);
+    expect(createRequestBody.parse({ ...base, requirements: ["heavy_driver"] }).requirements).toEqual(["heavy_driver"]);
+    expect(createRequestBody.safeParse({ ...base, requirements: ["x"] }).success).toBe(false);
   });
 });

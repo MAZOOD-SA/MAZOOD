@@ -22,7 +22,7 @@ export type TestCtx = {
   /** يضيف موظف مباشرة في القاعدة ويدخّله. */
   staff(phone: string, role: string): Promise<{ token: string; userId: string }>;
   /** مزوّد موثّق جاهز (مستنداته مقبولة مباشرة في القاعدة، بدون المرور على شاشة التوثيق). */
-  verifiedProvider(phone: string, categories?: string[]): Promise<{ token: string; userId: string; providerId: string }>;
+  verifiedProvider(phone: string, categories?: string[], extraDocs?: string[]): Promise<{ token: string; userId: string; providerId: string }>;
   /** مصنع داخل ومكمّل بياناته. */
   factory(phone: string, name?: string): Promise<{ token: string; userId: string; factoryId: string }>;
   close(): Promise<void>;
@@ -68,7 +68,8 @@ export async function createTestCtx(opts: { strictRateLimits?: boolean } = {}): 
     return signIn(phone);
   }
 
-  async function verifiedProvider(phone: string, categories: string[] = ["transport"]) {
+  /** extraDocs: مستندات اختيارية مقبولة وسارية (مثل cargo_insurance) تغطي اشتراطات الطلبات (القرار ٧٤). */
+  async function verifiedProvider(phone: string, categories: string[] = ["transport"], extraDocs: string[] = []) {
     const s = await signIn(phone, "provider");
     const r = await app.inject({
       method: "PUT",
@@ -78,7 +79,7 @@ export async function createTestCtx(opts: { strictRateLimits?: boolean } = {}): 
     });
     if (r.statusCode !== 200) throw new Error(`provider profile failed: ${r.body}`);
     const providerId = r.json().provider.id as string;
-    for (const docType of requiredDocsFor(categories)) {
+    for (const docType of [...requiredDocsFor(categories), ...extraDocs]) {
       await db.query(
         `INSERT INTO provider_documents (provider_id, doc_type, storage_key, mime_type, size_bytes, expires_on, status, reviewed_at)
          VALUES ($1,$2,gen_random_uuid()::text,'application/pdf',10,'2030-01-01','approved',now())`,

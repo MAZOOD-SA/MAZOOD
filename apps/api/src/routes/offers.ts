@@ -30,7 +30,9 @@ const OPEN_REQUEST_COLUMNS = `r.id, r.category, r.type_id AS "typeId", r.details
   -- «طلب لك» (القرار ٦٧): العميل اختار هذا المزوّد، والطلب عنده بس لين هذا الوقت.
   CASE WHEN r.direct_provider_id = $2 AND r.direct_until > $1 THEN r.direct_until END AS "forYouUntil",
   -- مدة استقبال العروض (القرار ٦٨): المزوّد يشوف متى يقفل، عشان يرد أسرع.
-  r.offers_until AS "offersUntil", r.offer_limit AS "offerLimit"`;
+  r.offers_until AS "offersUntil", r.offer_limit AS "offerLimit",
+  -- اشتراطات الطلب (القرار ٧٤): المزوّد ما يشوف الطلب أصلًا إلا لو مستنداته تغطيها كلها (r.requirements <@ $7).
+  r.requirements`;
 
 /** شرط SQL للعروض اللي تنحسب: فعّالة وصلاحيتها ما انتهت. nowParam: رقم المعامل اللي فيه الوقت (مثل $1). */
 export const liveOffer = (nowParam: string) => `o.status = 'active' AND o.valid_until > ${nowParam}`;
@@ -50,9 +52,13 @@ export async function openRequestsFor(db: Db, p: ActiveProvider, now: Date, maxO
         AND NOT EXISTS (SELECT 1 FROM orders w WHERE w.request_id = r.id AND w.provider_id = $2 AND w.state = 'withdrawn')
         AND ($5::uuid IS NULL OR r.id = $5::uuid)
         AND ($6::text IS NULL OR r.category = $6::text)
+        -- الاشتراطات تنطبق على الكل، حتى المزوّد المختار في الطلب المباشر (قرار المالك ٥).
+        -- العرض اللي انرسل يبقى لو انتهى المستند بعدها (قرار المالك ٤): الطلب يظل ظاهر لصاحب العرض.
+        AND (r.requirements <@ $7::text[]
+             OR EXISTS (SELECT 1 FROM offers mo WHERE mo.request_id = r.id AND mo.provider_id = $2 AND mo.status = 'active'))
       ORDER BY r.created_at DESC
       LIMIT 200`,
-      [now, p.id, p.categories, p.cityIds, opts.id ?? null, opts.category ?? null],
+      [now, p.id, p.categories, p.cityIds, opts.id ?? null, opts.category ?? null, p.covered],
     )
     .then((rows) =>
       rows
@@ -78,10 +84,12 @@ export async function openRequestsFor(db: Db, p: ActiveProvider, now: Date, maxO
  * والباقين بعد ما تخلص مدة المختار، وبشرط القسم والمدينة.
  */
 export function directVisible(
-  r: { category: string; city_id: string; direct_provider_id: string | null; direct_until: Date | null },
+  r: { category: string; city_id: string; direct_provider_id: string | null; direct_until: Date | null; requirements: string[] },
   p: ActiveProvider,
   now: Date,
 ): boolean {
+  // اشتراطات الطلب (القرار ٧٤): لازم تغطيها مستندات المزوّد وقت الإرسال، حتى لو هو المختار.
+  if (!r.requirements.every((x) => p.covered.includes(x))) return false;
   if (r.direct_provider_id === p.id) return true;
   if (r.direct_until && new Date(r.direct_until) > now) return false;
   return p.categories.includes(r.category) && p.cityIds.includes(r.city_id);
@@ -201,9 +209,11 @@ export function offerRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
         direct_until: Date | null;
         offers_until: Date | null;
         offer_limit: number | null;
-      }>("SELECT category, city_id, status, expires_at, direct_provider_id, direct_until, offers_until, offer_limit FROM requests WHERE id=$1 FOR UPDATE", [
-        id,
-      ]);
+        requirements: string[];
+      }>(
+        "SELECT category, city_id, status, expires_at, direct_provider_id, direct_until, offers_until, offer_limit, requirements FROM requests WHERE id=$1 FOR UPDATE",
+        [id],
+      );
       const visible = r && r.status === "awaiting_offers" && new Date(r.expires_at) > now && directVisible(r, p, now);
       if (!visible) throw new ApiError(404, "not_found");
       checkInclusions(r.category, body.inclusions);

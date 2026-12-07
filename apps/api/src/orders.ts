@@ -3,7 +3,7 @@
 // ⚠️ القبول عملية وحدة في قاعدة البيانات (كلها أو ولا شي): نقفل الطلب، ونتأكد إنه لسا مفتوح والعرض
 // لسا صالح والمزوّد لسا موثّق، ثم نقبل العرض ونرفض الباقي ونفتح الطلب المنفّذ. لو ضغط اثنين «قبول»
 // بنفس اللحظة، القفل يخلي واحد بس ينجح، والثاني يلقى الحالة تغيّرت فيرجع له invalid_transition.
-import { nextStatus, type RequestStatus } from "@mazood/shared";
+import { allCoveredRequirements, nextStatus, type RequestStatus } from "@mazood/shared";
 import { audit } from "./audit.ts";
 import type { SessionUser } from "./auth.ts";
 import type { Db } from "./db.ts";
@@ -47,20 +47,26 @@ export async function providerIsActive(db: Db, providerId: string, now: Date): P
  * كم مزوّد موثّق فعليًا يوصله طلب في هذا القسم وهذي المدينة («وصل طلبك لـ ٨ مزوّدين موثّقين»).
  * رقم حقيقي، والموثّق اللي انتهى مستنده ما ينحسب (نفس providerIsActive).
  */
-export async function reachFor(db: Db, category: string, cityId: string, now: Date): Promise<number> {
-  return (await eligibleProviderIds(db, category, cityId, now)).length;
+export async function reachFor(db: Db, category: string, cityId: string, now: Date, requirements: readonly string[] = []): Promise<number> {
+  return (await eligibleProviderIds(db, category, cityId, now, requirements)).length;
 }
 
-/** المزوّدين الموثّقين فعليًا في القسم والمدينة (يشوفون الطلب، وينبلغون فيه). */
-export async function eligibleProviderIds(db: Db, category: string, cityId: string, now: Date): Promise<string[]> {
-  const rows = await db.query<{ id: string }>(
-    `SELECT p.id FROM providers p
+/**
+ * المزوّدين الموثّقين فعليًا في القسم والمدينة (يشوفون الطلب، وينبلغون فيه).
+ * requirements: اشتراطات الطلب (القرار ٧٤): بس اللي مستنداته المقبولة والسارية تغطيها كلها.
+ */
+export async function eligibleProviderIds(db: Db, category: string, cityId: string, now: Date, requirements: readonly string[] = []): Promise<string[]> {
+  const rows = await db.query<ProviderRow>(
+    `SELECT p.* FROM providers p
       WHERE p.status = 'verified' AND $1 = ANY(p.categories)
         AND EXISTS (SELECT 1 FROM provider_cities pc WHERE pc.provider_id = p.id AND pc.city_id = $2)`,
     [category, cityId],
   );
   const ids: string[] = [];
-  for (const r of rows) if (await providerIsActive(db, r.id, now)) ids.push(r.id);
+  for (const p of rows) {
+    const s = summarize(p, await loadDocs(db, p.id), todayRiyadh(now));
+    if (s.effectiveVerified && requirements.every((r) => allCoveredRequirements(s.coveringDocs).includes(r))) ids.push(p.id);
+  }
   return ids;
 }
 

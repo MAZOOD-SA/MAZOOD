@@ -10,6 +10,9 @@ export const DOC_LABELS: Record<DocType, Localized> = {
   transport_license: { ar: "رخصة نشاط النقل", en: "Transport license" },
   security_license: { ar: "ترخيص الحراسات الأمنية", en: "Security services license" },
   customs_broker_license: { ar: "رخصة مخلّص جمركي", en: "Customs broker license" },
+  flatbed_registration: { ar: "استمارة السطحة", en: "Flatbed registration" },
+  cargo_insurance: { ar: "تأمين على الحمولة", en: "Cargo insurance" },
+  heavy_driver_license: { ar: "رخصة قيادة نقل ثقيل", en: "Heavy transport driving license" },
 };
 
 export const PROVIDER_STATUS: Record<ProviderStatus, { label: Localized; tone: BadgeTone }> = {

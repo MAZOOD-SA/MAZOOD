@@ -4,9 +4,12 @@
 //  - الطلب يروح لهذا المزوّد بس لمدة directRequestMinutes، وبعدها ينفتح للمزوّدين المؤهّلين كلهم.
 //  - ما فيه أي استثناء: المزوّد لازم يكون موثّق فعليًا ويغطي قسم الطلب، والعرض يمشي بنفس القواعد.
 //  - المدينة ما نشرطها على المزوّد المختار: العميل يعرفه ويبيه، حتى لو مدينته مو مسجّلة عنده.
+import { allCoveredRequirements } from "@mazood/shared";
 import type { Db } from "./db.ts";
 import { ApiError } from "./errors.ts";
+import { todayRiyadh } from "./http.ts";
 import { providerIsActive } from "./orders.ts";
+import { loadDocs, summarize, type ProviderRow } from "./providers.ts";
 
 export type MyProvider = { id: string; name: string; categories: string[]; active: boolean; jobs: number; invited: boolean };
 
@@ -32,9 +35,23 @@ export async function myProviders(db: Db, factoryId: string, now: Date): Promise
 }
 
 /** يتأكد إن المزوّد المختار من مزوّدين العميل، وموثّق فعليًا، ويغطي القسم. غير كذا: خطأ واحد واضح. */
-export async function assertDirectProvider(db: Db, factoryId: string, providerId: string, category: string, now: Date): Promise<void> {
+export async function assertDirectProvider(
+  db: Db,
+  factoryId: string,
+  providerId: string,
+  category: string,
+  now: Date,
+  requirements: readonly string[] = [],
+): Promise<void> {
   const p = (await myProviders(db, factoryId, now)).find((x) => x.id === providerId);
   if (!p || !p.active || !p.categories.includes(category)) throw new ApiError(400, "direct_provider_unavailable");
+  // نفس اشتراطات الطلب على المزوّد المختار (قرار المالك ٥): لازم مستنداته تغطيها.
+  if (requirements.length) {
+    const [row] = await db.query<ProviderRow>("SELECT * FROM providers WHERE id=$1", [providerId]);
+    const s = summarize(row, await loadDocs(db, providerId), todayRiyadh(now));
+    const covered = allCoveredRequirements(s.coveringDocs);
+    if (!requirements.every((r) => covered.includes(r))) throw new ApiError(400, "direct_provider_requirements");
+  }
 }
 
 /**

@@ -30,11 +30,12 @@ import { identityStatus, profileComplete, type CustomerRow } from "../identity.t
 import { providerRating, ratingForRequest } from "../ratings.ts";
 import { providerCommitment } from "../commitment.ts";
 import { assertDirectProvider, myProviders } from "../direct.ts";
+import { alertUncoveredRequest } from "../late-requests.ts";
 import { providerResponseMinutes } from "../response-time.ts";
 
 export const REQUEST_COLUMNS = `id, category, type_id AS "typeId", details, area, location, city_id AS "cityId",
   needed_when AS "when", status, created_at AS "createdAt", expires_at AS "expiresAt",
-  direct_until AS "directUntil", offers_until AS "offersUntil", offer_limit AS "offerLimit",
+  direct_until AS "directUntil", offers_until AS "offersUntil", offer_limit AS "offerLimit", requirements,
   (SELECT dp.trade_name FROM providers dp WHERE dp.id = requests.direct_provider_id) AS "directProvider"`;
 
 export function factoryRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
@@ -110,14 +111,14 @@ export function factoryRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const expiresAt = new Date(now.getTime() + requestOpenDays * 86400_000);
     // «اطلب من نفس المزوّد» (القرار ٦٧): يروح للمختار أول، وبعد المدة ينفتح للكل (jobs.ts).
     const direct = body.directProviderId ?? null;
-    if (direct) await assertDirectProvider(db, factoryId, direct, body.category, now);
+    if (direct) await assertDirectProvider(db, factoryId, direct, body.category, now, body.requirements);
     const directUntil = direct ? new Date(now.getTime() + directRequestMinutes * 60_000) : null;
     // مدة استقبال العروض (القرار ٦٨): ساعتين، أو لين آخر اليوم، أو أول ٣ عروض.
     const win = offerWindowFor(body.offerWindow, now);
     const [row] = await db.query(
       `INSERT INTO requests (factory_id, category, type_id, details, area, location, needed_when, city_id, expires_at, created_at, updated_at,
-                             direct_provider_id, direct_until, offers_until, offer_limit)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11,$12,$13,$14) RETURNING ${REQUEST_COLUMNS}`,
+                             direct_provider_id, direct_until, offers_until, offer_limit, requirements)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11,$12,$13,$14,$15) RETURNING ${REQUEST_COLUMNS}`,
       [
         factoryId,
         body.category,
@@ -133,6 +134,7 @@ export function factoryRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
         directUntil,
         win.offersUntil,
         win.offerLimit,
+        body.requirements,
       ],
     );
     await audit(
@@ -144,11 +146,16 @@ export function factoryRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
         category: body.category,
         direct: !!direct,
         offerWindow: body.offerWindow ?? "open",
+        requirements: body.requirements,
       },
     );
     await events.requestCreated(db, String(row.id), now);
     // المكافأة الفورية: كم مزوّد موثّق وصله الطلب (رقم حقيقي، docs/product.md القسم ٢). المباشر: واحد.
-    return reply.status(201).send({ request: row, reach: direct ? 1 : await reachFor(db, body.category, cityId, now) });
+    const reach = direct ? 1 : await reachFor(db, body.category, cityId, now, body.requirements);
+    // طلب باشتراطات ما يغطيها أحد (قرار المالك ٣): ينرسل مع تحذير، والفريق ينبَّه فورًا.
+    const uncovered = body.requirements.length > 0 && reach === 0;
+    if (uncovered) await alertUncoveredRequest(db, String(row.id), now);
+    return reply.status(201).send({ request: row, reach, uncovered });
   });
 
   // «مزوّديني»: اللي اشتغلوا عند العميل، أو سجّلوا من رابط دعوته (لـ «اطلب من نفس المزوّد»).
@@ -338,10 +345,16 @@ export async function factoryRequestView(ctx: Ctx, factoryId: string, id: string
     cancellationPending: cancellationRequest?.status === "pending",
     alreadyRated: !!rating,
   });
+  const req = request as Record<string, unknown>;
+  const requirements = (req.requirements as string[]) ?? [];
+  // مباشر ومازال عند المختار: واحد. غير كذا: كم مزوّد مستنداته تغطي اشتراطات الطلب.
+  const reach = await reachFor(db, String(req.category), String(req.cityId), now, requirements);
   return {
     request,
     // كم مزوّد موثّق وصله الطلب. يظهر للمصنع وهو ينتظر العروض.
-    reach: await reachFor(db, String((request as Record<string, unknown>).category), String((request as Record<string, unknown>).cityId), now),
+    reach,
+    // ما فيه مزوّد يغطي اشتراطاته الحين (بطاقة «ما فيه مزوّد يغطي»). يتحدّث مع كل فتح للطلب.
+    uncovered: requirements.length > 0 && reach === 0 && status === "awaiting_offers",
     ...details,
     execution,
     actions,

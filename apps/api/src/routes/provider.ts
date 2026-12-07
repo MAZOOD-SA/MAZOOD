@@ -1,6 +1,6 @@
 // مسارات المزوّد: التسجيل، ورفع المستندات، وإرسالها للتوثيق، ومتابعة الحالة.
 // المزوّد يُحدَّد من الجلسة. ما يقدر يشوف أو يغيّر مستندات مزوّد ثاني.
-import { DOC_TYPES, isoDateSchema, providerProfileBody, requiredDocsFor, UPLOAD_MAX_BYTES } from "@mazood/shared";
+import { DOC_TYPES, isoDateSchema, optionalDocsFor, providerProfileBody, requiredDocsFor, UPLOAD_MAX_BYTES } from "@mazood/shared";
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -43,6 +43,8 @@ export function providerRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       verified: s.effectiveVerified,
       readyToSubmit: s.readyToSubmit,
       documents: s.slots.map(slotView),
+      // مستندات اختيارية (القرار ٧٤): تفتح للمزوّد طلبات تشترطها، وما تأثر على التوثيق.
+      optionalDocuments: s.optionalSlots.map(slotView),
       expiring: s.expiringSoon,
       // المزوّد يشوف تقييمه ورقم التزامه بنفس الشكل اللي تشوفه المصانع (الخطوة ٩، القرار ٣٣).
       rating: await providerRating(db, p.id),
@@ -112,7 +114,7 @@ export function providerRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
       }
     }
     const { docType, expiresOn } = parse(uploadFields, fields);
-    if (!requiredDocsFor(p.categories).includes(docType)) throw new ApiError(400, "doc_not_required");
+    if (![...requiredDocsFor(p.categories), ...optionalDocsFor(p.categories)].includes(docType)) throw new ApiError(400, "doc_not_required");
     if (expiresOn < todayRiyadh(ctx.now())) throw new ApiError(400, "doc_expired");
     if (!file || file.length === 0) throw new ApiError(400, "file_required");
     const mime = sniffMime(file);

@@ -55,11 +55,28 @@ export async function lateRequests(db: Db, now: Date): Promise<LateRequest[]> {
 }
 
 /** موظفين الإدارة الفعّالين اللي عندهم الصلاحية (بعد تعديلات المالك). */
-async function followupStaff(db: Db): Promise<string[]> {
+export async function followupStaff(db: Db): Promise<string[]> {
   const map = await permissionMap(db);
   const roles = map["requests.followup"] as readonly StaffRole[];
   const rows = await db.query<{ user_id: string }>("SELECT user_id FROM staff WHERE active AND role = ANY($1::text[])", [roles as string[]]);
   return rows.map((r) => r.user_id);
+}
+
+/**
+ * طلب باشتراطات ما يغطيها أي مزوّد (القرار ٧٤): ينبَّه الفريق فورًا، مرة وحدة للطلب، عشان يدوّر مزوّد
+ * أو يتصل بالعميل. ما ننتظر ساعتين لأن الطلب ما راح يوصل لأحد.
+ */
+export async function alertUncoveredRequest(db: Db, requestId: string, now: Date): Promise<void> {
+  const [r] = await db.query<{ details: string }>("SELECT details FROM requests WHERE id=$1", [requestId]);
+  if (!r) return;
+  await notify(
+    db,
+    await followupStaff(db),
+    "request_uncovered",
+    { title: titleOf(r.details), link: { screen: "admin_late" } },
+    now,
+    `request_uncovered:${requestId}`,
+  );
 }
 
 /** المهمة الدورية: ينبّه الفريق عن كل طلب متأخر مرة وحدة (dedupe بالطلب). يرجّع كم طلب. */
