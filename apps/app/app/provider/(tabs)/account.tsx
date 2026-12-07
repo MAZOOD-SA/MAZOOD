@@ -6,6 +6,7 @@ import { View } from "react-native";
 import { DeleteAccountSection, NotificationPrefsSection, PreferencesSection, SignOutButton } from "@/components/account";
 import { DocSlotCard, dayIso } from "@/components/DocSlotCard";
 import { Stars } from "@/components/flow";
+import { OptionalDocsSection } from "@/components/OptionalDocs";
 import { IconHelpCircle, IconUpload } from "@/components/icons";
 import { Screen, SectionTitle, SkeletonList, TwoColumn } from "@/components/layout";
 import { AppText, Button, Card, Divider, Notice, Row, VerifiedBadge } from "@/components/ui";
@@ -79,6 +80,8 @@ export default function ProviderAccount() {
           </View>
         </DocSlotCard>
       ))}
+
+      <OptionalDocsSection provider={provider} />
     </>
   );
 

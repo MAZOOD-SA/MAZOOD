@@ -15,6 +15,13 @@ export const DOC_LABELS: Record<DocType, Localized> = {
   heavy_driver_license: { ar: "رخصة قيادة نقل ثقيل", en: "Heavy transport driving license" },
 };
 
+/** اشتراطات الطلب (القرار ٧٤): المعرّفات من @mazood/shared (REQUIREMENTS). */
+export const REQUIREMENT_LABELS: Record<string, Localized> = {
+  flatbed_truck: { ar: "سطحة", en: "Flatbed truck" },
+  cargo_insurance: { ar: "تأمين على الحمولة", en: "Cargo insurance" },
+  heavy_driver: { ar: "سائق برخصة نقل ثقيل", en: "Heavy-transport licensed driver" },
+};
+
 export const PROVIDER_STATUS: Record<ProviderStatus, { label: Localized; tone: BadgeTone }> = {
   draft: { label: { ar: "لم يُرسل للتوثيق", en: "Not submitted" }, tone: "muted" },
   pending: { label: { ar: "بانتظار التوثيق", en: "Under review" }, tone: "new" },

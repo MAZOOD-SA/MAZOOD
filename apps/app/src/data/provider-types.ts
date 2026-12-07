@@ -34,6 +34,8 @@ export type ProviderView = {
   verified: boolean;
   readyToSubmit: boolean;
   documents: DocSlotView[];
+  /** مستندات اختيارية تفتح للمزوّد طلبات أكثر (القرار ٧٤). */
+  optionalDocuments?: DocSlotView[];
   expiring: { docType: DocType; expiresOn: string; expired: boolean }[];
   /** نفس اللي تشوفه المصانع في بطاقة العرض (القرار ٣٣). */
   rating?: { average: number; count: number } | null;

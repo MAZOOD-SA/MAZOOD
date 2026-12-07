@@ -100,6 +100,62 @@ test("العميل يرفع طلب، والمزوّد يرسل عرض، والط
   expect(pageErrors).toEqual([]);
 });
 
+// اشتراطات الطلب (القرار ٧٤): الطلب يوصل بس للمزوّد اللي شهادته المقبولة تغطي الاشتراط.
+const REQ_DETAILS = "سطحة لنقل معدات ثقيلة مع تأمين على الحمولة (اختبار اشتراطات آلي)";
+
+test("طلب باشتراط: يوصل للي شهادته تغطيه بس، والمزوّد يفتحه برفع الشهادة", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (e) => pageErrors.push(e.message));
+
+  // ١. العميل يرفع طلب نقل باشتراط «تأمين على الحمولة»، ويشوف الاشتراط وعدد الواصل لهم.
+  await signInAs(page, "ادخل كمنشأة");
+  await page.goto("/request/new");
+  await page.getByRole("button", { name: "نقل ومعدات" }).click();
+  await page.getByRole("checkbox", { name: "تأمين على الحمولة" }).click();
+  await page.getByRole("textbox", { name: "التفاصيل" }).fill(REQ_DETAILS);
+  await page.getByRole("button", { name: "إرسال الطلب" }).click();
+  await expect(page).toHaveURL(/\/request\/r\w+/);
+  await expect(page.getByText("بانتظار العروض")).toBeVisible();
+  await expect(page.getByText("الاشتراطات", { exact: true })).toBeVisible();
+  // مزوّدين يغطونه في البيانات التجريبية، فما تطلع بطاقة «ما فيه مزوّد يغطي».
+  await expect(page.getByText("ما فيه مزوّد يغطي اشتراطاتك الحين")).toHaveCount(0);
+
+  // ٢. المزوّد التجريبي ما عنده الشهادة: الطلب ما يظهر له.
+  await signInAs(page, "ادخل كمزوّد");
+  await page.goto("/provider/requests");
+  await expect(page.getByText("مؤسسة الأمانة للخدمات").or(page.getByRole("button").first()).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: new RegExp(escape(REQ_DETAILS)) })).toHaveCount(0);
+
+  // ٣. يرفع شهادة «تأمين على الحمولة» (تُقبل فورًا في التجربة) ويرجع يلقى الطلب ويرسل عرض.
+  await page.goto("/provider/upload?docType=cargo_insurance");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "اختر الملف" }).click();
+  await (await chooser).setFiles({ name: "cargo.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+  await page.getByRole("textbox", { name: "تاريخ الانتهاء (ميلادي)" }).fill("2030-01-01");
+  await page.getByRole("button", { name: "ارفع المستند" }).click();
+  await page.goto("/provider/requests");
+  await page.getByRole("button", { name: new RegExp(escape(REQ_DETAILS)) }).click();
+  // في الجوال تبقى بطاقة القائمة تحت شاشة الطلب (مخفية)، فنختار الظاهر بس.
+  await expect(page.getByText("العميل يشترط").locator("visible=true").first()).toBeVisible();
+  await page.getByRole("textbox", { name: "السعر بالريال (قبل الضريبة)" }).fill(PRICE);
+  for (const radio of await page.getByRole("radio", { name: "يشمل", exact: true }).all()) await radio.click();
+  await page.getByRole("button", { name: "أرسل العرض" }).click();
+  await expect(page.getByText("وصل عرضك للعميل")).toBeVisible();
+
+  expect(pageErrors).toEqual([]);
+});
+
+test("طلب باشتراط ما يغطيه أحد: يرتفع مع بطاقة تنبيه صريحة", async ({ page }) => {
+  await signInAs(page, "ادخل كمنشأة");
+  await page.goto("/request/new");
+  await page.getByRole("button", { name: "نقل ومعدات" }).click();
+  await page.getByRole("checkbox", { name: "سائق برخصة نقل ثقيل" }).click();
+  await page.getByRole("textbox", { name: "التفاصيل" }).fill("سطحة بسائق برخصة نقل ثقيل لمعدة وزنها ٤٠ طن (اختبار آلي)");
+  await page.getByRole("button", { name: "إرسال الطلب" }).click();
+  await expect(page).toHaveURL(/\/request\/r\w+/);
+  await expect(page.getByText("ما فيه مزوّد يغطي اشتراطاتك الحين")).toBeVisible();
+});
+
 /** يهرّب الأقواس وغيرها عشان النص ينفع داخل RegExp. */
 function escape(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

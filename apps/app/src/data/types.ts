@@ -31,6 +31,8 @@ export type ServiceRequest = {
   /** «اطلب من نفس المزوّد» (القرار ٦٧): الطلب عند هذا المزوّد بس لين directUntil، وبعدها للكل. */
   directProvider?: string;
   directUntil?: string;
+  /** اشتراطات الطلب (القرار ٧٤): الطلب يوصل بس للمزوّد اللي مستنداته تغطيها كلها. */
+  requirements?: string[];
 };
 
 export type Provider = {

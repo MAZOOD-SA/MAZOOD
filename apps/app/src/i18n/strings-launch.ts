@@ -34,6 +34,18 @@ export const launchAr = {
   errCategoryClosed: "هذا القسم مو مفتوح للحين. اختر قسم ثاني.",
   setOpenCategories: "الأقسام المفتوحة للطلبات (وضع التجربة)",
   setOpenCategoriesHint: "الأقسام اللي تشيلها تظهر للعملاء «قريبًا»، وما يقدرون يرفعون فيها طلب جديد. الطلبات القديمة تكمل عادي.",
+
+  // اشتراطات الطلب (القرار ٧٤)
+  reqTitle: "اشتراطات الطلب (اختياري)",
+  reqHint: "ما يوصل طلبك إلا لمزوّد عنده مستند موثّق وساري يغطي كل اشتراط تختاره.",
+  reqLabel: "الاشتراطات",
+  reqUncoveredTitle: "ما فيه مزوّد يغطي اشتراطاتك الحين",
+  reqUncoveredBody: "الطلب انرفع، لكن ما فيه مزوّد موثّق يغطي كل اشتراطاتك. نبّهنا الفريق يدوّر لك. وتقدر ترفع طلب جديد بدون بعض الاشتراطات.",
+  reqCustomerWants: "العميل يشترط",
+  optionalDocsTitle: "شهادات تفتح لك طلبات أكثر",
+  optionalDocsHint: "اختيارية ولا تأثر على توثيقك. بعض العملاء يشترطونها، والطلب ما يوصلك إلا لو عندك الشهادة موثّقة وسارية.",
+  docOptionalTag: "اختياري",
+  errDirectRequirements: "هذا المزوّد ما يغطي اشتراطات طلبك. أرسله لكل المزوّدين أو خفّف الاشتراطات.",
 };
 
 export const launchEn: Record<keyof typeof launchAr, string> = {
@@ -67,4 +79,17 @@ export const launchEn: Record<keyof typeof launchAr, string> = {
   errCategoryClosed: "This category isn't open yet. Pick another one.",
   setOpenCategories: "Categories open for requests (trial mode)",
   setOpenCategoriesHint: "Categories you remove show as “coming soon” and can't take new requests. Existing requests carry on.",
+
+  reqTitle: "Request requirements (optional)",
+  reqHint: "Your request only reaches providers with a verified, valid document covering every requirement you pick.",
+  reqLabel: "Requirements",
+  reqUncoveredTitle: "No provider covers your requirements right now",
+  reqUncoveredBody:
+    "Your request is posted, but no verified provider covers all its requirements. We alerted the team to find you one. You can also post a new request with fewer requirements.",
+  reqCustomerWants: "The customer requires",
+  optionalDocsTitle: "Certificates that open more requests",
+  optionalDocsHint:
+    "Optional and they don't affect your verification. Some customers require them, and you only see those requests with a verified, valid certificate.",
+  docOptionalTag: "Optional",
+  errDirectRequirements: "This provider doesn't cover your requirements. Send it to all providers or drop some requirements.",
 };

@@ -8,6 +8,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { errorText } from "@/api/mapping";
 import { DocSlotCard, dayIso, slotState } from "@/components/DocSlotCard";
+import { OptionalDocsSection } from "@/components/OptionalDocs";
 import { Screen, SectionTitle } from "@/components/layout";
 import { AppText, Badge, Button, Card, Notice, Row, VerifiedBadge } from "@/components/ui";
 import { categoryById } from "@/data/categories";
@@ -139,6 +140,8 @@ export default function ProviderHome() {
           </DocSlotCard>
         );
       })}
+
+      <OptionalDocsSection provider={provider} />
 
       {signOutButton}
     </Screen>

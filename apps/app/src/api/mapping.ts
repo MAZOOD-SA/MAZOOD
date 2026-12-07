@@ -25,6 +25,7 @@ export type ServerRequest = {
   directUntil?: string | null;
   offersUntil?: string | null;
   offerLimit?: number | null;
+  requirements?: string[];
 };
 
 export function fromServerRequest(r: ServerRequest): ServiceRequest {
@@ -47,6 +48,7 @@ export function fromServerRequest(r: ServerRequest): ServiceRequest {
     unreadMessages: r.unreadMessages,
     directProvider: r.directProvider ?? undefined,
     directUntil: r.directUntil ? new Date(r.directUntil).toISOString() : undefined,
+    requirements: r.requirements?.length ? r.requirements : undefined,
   };
 }
 
@@ -166,6 +168,7 @@ export type ErrorKey =
   | "errInclusions"
   | "errInviteInvalid"
   | "errDirectUnavailable"
+  | "errDirectRequirements"
   | "errOffersClosed"
   | "errCategoryClosed";
 
@@ -201,6 +204,8 @@ export function errorKey(code: string): ErrorKey {
       return "errInviteInvalid";
     case "direct_provider_unavailable":
       return "errDirectUnavailable";
+    case "direct_provider_requirements":
+      return "errDirectRequirements";
     case "offers_closed":
       return "errOffersClosed";
     case "category_closed":

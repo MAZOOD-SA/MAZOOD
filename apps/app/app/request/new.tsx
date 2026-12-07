@@ -18,7 +18,9 @@ import { useStore } from "@/data/store";
 import type { When } from "@/data/types";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useLayout } from "@/lib/layout";
-import { containsContactInfo, REQUEST_PHOTOS_MAX, type OfferWindow } from "@mazood/shared";
+import { containsContactInfo, REQUEST_PHOTOS_MAX, requirementsOf, type OfferWindow } from "@mazood/shared";
+import { MultiChips } from "@/components/MultiChips";
+import { REQUIREMENT_LABELS } from "@/data/labels";
 import type { MyProvider } from "@/api/types";
 
 /** أقل طول للتفاصيل: نفس الشرط اللي في الإرسال، والتلميح يعدّ الباقي وأنت تكتب. */
@@ -58,6 +60,7 @@ export default function NewRequest() {
   const [location, setLocation] = useState(params.location ?? defaultLocation);
   const [when, setWhen] = useState<When>(params.when === "today" || params.when === "this_week" ? params.when : "tomorrow");
   const [offerWindow, setOfferWindow] = useState<OfferWindow>("open");
+  const [requirements, setRequirements] = useState<string[]>([]);
   const [errors, setErrors] = useState<{ category?: string; details?: string; area?: string }>({});
   const [busy, setBusy] = useState(false);
   // الصور تبقى على الجهاز لين ينحفظ الطلب، وبعدها ترتفع واحدة واحدة (القرار ٦٢).
@@ -126,6 +129,7 @@ export default function NewRequest() {
 
   function pickCategory(id: CategoryId) {
     setCategory(id);
+    setRequirements([]);
     setTypeId(categoryById(id).types[0].id);
     setErrors((e) => ({ ...e, category: undefined }));
   }
@@ -142,7 +146,7 @@ export default function NewRequest() {
     const type = categoryById(category).types.find((x) => x.id === typeId)!;
     setBusy(true);
     setSubmitError(null);
-    let created: { id: string; reach: number };
+    let created: { id: string; reach: number; uncovered: boolean };
     try {
       created = await createRequest({
         category,
@@ -154,6 +158,7 @@ export default function NewRequest() {
         when,
         ...(directId ? { directProviderId: directId } : {}),
         offerWindow,
+        ...(requirements.length ? { requirements } : {}),
       });
     } catch (e) {
       setSubmitError(errorText(t, e));
@@ -172,7 +177,13 @@ export default function NewRequest() {
     // المكافأة الفورية: تفاصيل الطلب تفتح وفيها «وصل طلبك لـ X مزوّد موثّق» (الرقم يعدّ لين يوقف).
     router.replace({
       pathname: "/request/[id]",
-      params: { id: created.id, created: "1", reach: String(created.reach), ...(failed ? { photosFailed: String(failed) } : {}) },
+      params: {
+        id: created.id,
+        created: "1",
+        reach: String(created.reach),
+        ...(created.uncovered ? { uncovered: "1" } : {}),
+        ...(failed ? { photosFailed: String(failed) } : {}),
+      },
     });
   }
 
@@ -295,6 +306,21 @@ export default function NewRequest() {
           { value: "this_week", label: t("whenThisWeek") },
         ]}
       />
+
+      {/* اشتراطات الطلب (القرار ٧٤): تطلع بس للأقسام اللي لها اشتراطات (النقل أول). */}
+      {category && requirementsOf(category).length > 0 && (
+        <>
+          <SectionTitle title={t("reqTitle")} />
+          <MultiChips
+            value={requirements}
+            onChange={setRequirements}
+            options={requirementsOf(category).map((id) => ({ value: id, label: REQUIREMENT_LABELS[id] ? tl(REQUIREMENT_LABELS[id]) : id }))}
+          />
+          <AppText variant="caption" color="inkMuted">
+            {t("reqHint")}
+          </AppText>
+        </>
+      )}
 
       {/* مدة استقبال العروض (القرار ٦٨). */}
       <SectionTitle title={t("offerWindowTitle")} />

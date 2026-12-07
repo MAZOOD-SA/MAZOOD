@@ -28,9 +28,11 @@ const STATE_LABEL = {
   expiring: { ar: "ينتهي قريبًا", en: "Expiring soon" },
 };
 
-export function DocSlotCard({ slot, children }: { slot: DocSlotView; children?: ReactNode }) {
+/** optional: مستند اختياري (القرار ٧٤)، فـ«ما انرفع» يكتب «اختياري» بدل «مطلوب». */
+export function DocSlotCard({ slot, children, optional }: { slot: DocSlotView; children?: ReactNode; optional?: boolean }) {
   const { tl, date, locale } = useI18n();
   const st = slotState(slot);
+  const label = optional && st.key === "missing" ? { ar: "اختياري", en: "Optional" } : STATE_LABEL[st.key];
   const shown = slot.pending ?? slot.approved ?? slot.rejected;
   return (
     <Card style={{ gap: spacing["2"] }}>
@@ -38,7 +40,7 @@ export function DocSlotCard({ slot, children }: { slot: DocSlotView; children?: 
         <AppText weight={600} style={{ flex: 1 }}>
           {tl(DOC_LABELS[slot.docType])}
         </AppText>
-        <Badge label={tl(STATE_LABEL[st.key])} tone={st.tone} />
+        <Badge label={tl(label)} tone={st.tone} />
       </Row>
       {shown && (
         <AppText variant="bodySm" color="inkMuted">

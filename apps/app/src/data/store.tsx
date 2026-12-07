@@ -27,7 +27,7 @@ type StoreValue = {
   factory: Factory;
   profileComplete: boolean;
   /** يرفع الطلب ويرجّع رقمه، وكم مزوّد موثّق وصله (للمكافأة الفورية). */
-  createRequest: (input: Omit<NewRequestInput, "id" | "now">) => Promise<{ id: string; reach: number }>;
+  createRequest: (input: Omit<NewRequestInput, "id" | "now">) => Promise<{ id: string; reach: number; uncovered: boolean }>;
   cancelRequest: (requestId: string) => Promise<void>;
   /** يحدّث قائمة طلبات المصنع من الخادم (السحب للتحديث، وكل ٢٠ ثانية في الشاشات المفتوحة). */
   refreshRequests: () => Promise<void>;
@@ -170,7 +170,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [loadAccount, applySnapshot]);
 
   const createRequest = useCallback<StoreValue["createRequest"]>(async (input) => {
-    const res = await api<{ request: ServerRequest; reach: number }>("/v1/requests", {
+    const res = await api<{ request: ServerRequest; reach: number; uncovered?: boolean }>("/v1/requests", {
       method: "POST",
       token: token.current,
       body: {
@@ -182,11 +182,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         when: input.when,
         ...(input.directProviderId ? { directProviderId: input.directProviderId } : {}),
         ...(input.offerWindow && input.offerWindow !== "open" ? { offerWindow: input.offerWindow } : {}),
+        ...(input.requirements?.length ? { requirements: input.requirements } : {}),
       },
     });
     dispatch({ type: "upsertRequest", request: fromServerRequest(res.request) });
     await clearDraft();
-    return { id: res.request.id, reach: res.reach ?? 0 };
+    return { id: res.request.id, reach: res.reach ?? 0, uncovered: res.uncovered ?? false };
   }, []);
 
   const cancelRequest = useCallback<StoreValue["cancelRequest"]>(async (requestId) => {
