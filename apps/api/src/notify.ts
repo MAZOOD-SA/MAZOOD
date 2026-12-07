@@ -9,6 +9,7 @@
 // الرسائل النصية من sms.ts (الحين تطبع في الطرفية لين يتحدد المزوّد). إشعارات الجوال من Expo (PushSender تحت).
 import { NOTIFICATION_EVENTS, NOTIFY_RETRY_MINUTES, notificationText, type NotificationEvent, type NotificationLink } from "@mazood/shared";
 import type { Db } from "./db.ts";
+import { templateOverrides } from "./content.ts";
 import { getSettings } from "./settings.ts";
 import type { SmsSender } from "./sms.ts";
 
@@ -104,9 +105,11 @@ export async function deliverPending(db: Db, deps: { sms: SmsSender; push: PushS
     [now],
   );
   let sent = 0;
+  // النصوص البديلة من اللوحة (القرار ٧٧): نقرأها مرة للدورة كلها.
+  const overrides = rows.length ? await templateOverrides(db) : {};
   for (const n of rows) {
     // الرسائل والإشعارات بالعربي (اللغة الافتراضية). لما نحفظ لغة المستخدم، نرسل بلغته.
-    const text = notificationText(n.event, n.data, "ar");
+    const text = notificationText(n.event, n.data, "ar", overrides[n.event]);
     let sms = n.sms_status;
     let push = n.push_status;
     const errors: string[] = [];

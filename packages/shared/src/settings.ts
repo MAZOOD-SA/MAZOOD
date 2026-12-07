@@ -34,6 +34,12 @@ export const SETTINGS_SCHEMA = z
       .int()
       .min(0)
       .max(24 * 60),
+    /** تذاكر الدعم (القرار ٧٧): هدف أول رد بدقائق الدوام. بعده تطلع التذكرة متأخرة وينبلّغ المدير العام. صفر = بدون هدف. */
+    ticketResponseMinutes: z
+      .number()
+      .int()
+      .min(0)
+      .max(7 * 24 * 60),
     workStartHour: z.number().int().min(0).max(23),
     workEndHour: z.number().int().min(1).max(24),
     /**
@@ -87,6 +93,7 @@ export const SETTING_DEFAULTS: Settings = {
   maxOffersPerRequest: 10,
   directRequestMinutes: 60,
   firstOfferAlertMinutes: 120,
+  ticketResponseMinutes: 240,
   workStartHour: 8,
   workEndHour: 20,
   openCategories: [...CATEGORY_IDS],

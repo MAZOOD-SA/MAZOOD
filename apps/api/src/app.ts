@@ -20,6 +20,7 @@ import { marketRoutes } from "./routes/market.ts";
 import { marketAdminRoutes } from "./routes/market-admin.ts";
 import { customerAdminRoutes } from "./routes/customers-admin.ts";
 import { adminRoutes } from "./routes/admin.ts";
+import { phase6AdminRoutes } from "./routes/phase6-admin.ts";
 import { platformAdminRoutes } from "./routes/platform-admin.ts";
 import { accountRoutes } from "./routes/account.ts";
 import { authRoutes } from "./routes/auth.ts";
@@ -196,5 +197,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   dealRoomRoutes(app, ctx, guards);
   accountRoutes(app, ctx, guards);
   errorRoutes(app, ctx, guards);
+  phase6AdminRoutes(app, ctx, guards);
   return app;
 }

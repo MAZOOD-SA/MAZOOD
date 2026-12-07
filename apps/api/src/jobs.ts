@@ -13,6 +13,7 @@ import { cancellationTimeoutsDue } from "./cancellations.ts";
 import { autoConfirmDue } from "./execution.ts";
 import { openDirectRequestsDue } from "./direct.ts";
 import { alertLateRequests } from "./late-requests.ts";
+import { alertOverdueTickets } from "./support.ts";
 
 export const JOBS_INTERVAL_MS = 60_000;
 
@@ -29,6 +30,8 @@ export async function runScheduledJobs(db: Db, now: Date, deps?: JobDeps) {
   for (const requestId of directOpened) await events.directOpened(db, requestId, now);
   // تأخر أول عرض (القرار ٦٩): تنبيه الفريق مرة وحدة لكل طلب.
   const lateAlerted = await alertLateRequests(db, now);
+  // تذاكر الدعم اللي عدّت هدف أول رد (القرار ٧٧): تنبيه المدير العام مرة وحدة لكل تذكرة.
+  const ticketsOverdue = await alertOverdueTickets(db, now);
   const autoConfirmed = await autoConfirmDue(db, now);
   for (const requestId of autoConfirmed) await events.toCustomer(db, requestId, "rate_provider", now);
   const cancellationTimeouts = await cancellationTimeoutsDue(db, now);
@@ -41,6 +44,7 @@ export async function runScheduledJobs(db: Db, now: Date, deps?: JobDeps) {
     expired: expired.length,
     directOpened: directOpened.length,
     lateAlerted,
+    ticketsOverdue,
     autoConfirmed: autoConfirmed.length,
     cancellationTimeouts: cancellationTimeouts.length,
     reminders,

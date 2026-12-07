@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { dayIso } from "@/components/DocSlotCard";
+import { ExportButton } from "@/components/admin";
 import { Screen } from "@/components/layout";
 import { AppText, Badge, Card, Chips, Notice, Row } from "@/components/ui";
 import { categoryById, type CategoryId } from "@/data/categories";
@@ -45,6 +46,7 @@ export default function VerificationScreen() {
 
   return (
     <Screen title={t("navVerification")} back>
+      {tab === "all" && <ExportButton path="/v1/admin/export/providers" />}
       {tabs.length === 0 ? <Notice text={t("noAdminSections")} /> : <Chips value={tab} onChange={setTab} options={tabs} />}
       {err && <Notice text={t(err)} />}
 

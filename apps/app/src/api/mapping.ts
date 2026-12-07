@@ -57,6 +57,8 @@ export type ServerNotification = {
   id: string;
   event: NotificationEvent;
   data: { title?: string; n?: number; link?: NotificationLink };
+  /** النص بعد تعديل الفريق (القرار ٧٧). بدونه: النص الافتراضي من packages/shared. */
+  text?: { ar: string; en: string };
   readAt: string | null;
   createdAt: string;
 };
@@ -81,13 +83,17 @@ export function notificationHref(link: NotificationLink | undefined): string | u
       return "/provider/account";
     case "admin_late":
       return "/admin/late";
+    case "ticket":
+      return `/ticket/${link.id}`;
+    case "admin_ticket":
+      return `/admin/ticket/${link.id}`;
   }
 }
 
 export function fromServerNotification(n: ServerNotification): AppNotification {
   return {
     id: n.id,
-    text: { ar: notificationText(n.event, n.data, "ar"), en: notificationText(n.event, n.data, "en") },
+    text: n.text ?? { ar: notificationText(n.event, n.data, "ar"), en: notificationText(n.event, n.data, "en") },
     createdAt: n.createdAt,
     read: !!n.readAt,
     href: notificationHref(n.data.link),
@@ -170,7 +176,11 @@ export type ErrorKey =
   | "errDirectUnavailable"
   | "errDirectRequirements"
   | "errOffersClosed"
-  | "errCategoryClosed";
+  | "errCategoryClosed"
+  | "errTicketsLimit"
+  | "errTicketClosed"
+  | "errTemplatePlaceholders"
+  | "errFaqOrder";
 
 export function errorKey(code: string): ErrorKey {
   switch (code) {
@@ -210,6 +220,14 @@ export function errorKey(code: string): ErrorKey {
       return "errOffersClosed";
     case "category_closed":
       return "errCategoryClosed";
+    case "tickets_limit":
+      return "errTicketsLimit";
+    case "ticket_closed":
+      return "errTicketClosed";
+    case "template_placeholders":
+      return "errTemplatePlaceholders";
+    case "faq_order_mismatch":
+      return "errFaqOrder";
     case "validation":
       return "errValidation";
     case "contact_info_not_allowed":

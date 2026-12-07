@@ -21,6 +21,8 @@ import {
   IconBuildingStore,
   IconShoppingBag,
   IconClipboardList,
+  IconMessageCircle,
+  IconPencil,
   IconHourglass,
   IconBug,
   IconLink,
@@ -421,6 +423,10 @@ export function navItemsFor(
       ...(allowed("customers.view")
         ? [{ href: "/admin/customers" as const, label: t("navCustomers"), icon: IconBuildingFactory2, also: ["/admin/customer"] }]
         : []),
+      ...(allowed("support.tickets") ? [{ href: "/admin/tickets" as const, label: t("navTickets"), icon: IconMessageCircle, also: ["/admin/ticket"] }] : []),
+      ...(allowed("requests.view")
+        ? [{ href: "/admin/requests" as const, label: t("navRequestsAdmin"), icon: IconClipboardList, also: ["/admin/request"] }]
+        : []),
       ...(allowed("requests.followup") ? [{ href: "/admin/late" as const, label: t("navLate"), icon: IconHourglass }] : []),
       ...(allowed("invites.manage") ? [{ href: "/admin/invites" as const, label: t("navInvites"), icon: IconLink }] : []),
       ...(allowed("disputes.manage") ? [{ href: "/admin/disputes" as const, label: t("navDisputes"), icon: IconFlag, also: ["/admin/dispute"] }] : []),
@@ -430,6 +436,7 @@ export function navItemsFor(
       ...(allowed("accounts.delete") ? [{ href: "/admin/deletions" as const, label: t("navDeletions"), icon: IconUserX }] : []),
       ...(allowed("reports.view") ? [{ href: "/admin/stats" as const, label: t("navStats"), icon: IconChartBar }] : []),
       ...(allowed("staff.manage") ? [{ href: "/admin/staff" as const, label: t("staffTitle"), icon: IconUsers }] : []),
+      ...(allowed("content.manage") ? [{ href: "/admin/content" as const, label: t("navContent"), icon: IconPencil }] : []),
       ...(allowed("settings.manage") ? [{ href: "/admin/settings" as const, label: t("navSettings"), icon: IconSettings }] : []),
       ...(allowed("permissions.manage") ? [{ href: "/admin/permissions" as const, label: t("navPermissions"), icon: IconKey }] : []),
       ...(allowed("audit.view") ? [{ href: "/admin/audit" as const, label: t("auditTitle"), icon: IconHistory }] : []),

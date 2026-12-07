@@ -48,7 +48,9 @@ export function fileUrl(path: string): string {
   return /^(https?:|blob:|data:)/.test(path) ? path : `${API_URL ?? ""}${path}`;
 }
 
-export async function api<T = unknown>(path: string, opts: { method?: "GET" | "POST" | "PUT"; body?: unknown; token?: string | null } = {}): Promise<T> {
+export type ApiMethod = "GET" | "POST" | "PUT" | "DELETE";
+
+export async function api<T = unknown>(path: string, opts: { method?: ApiMethod; body?: unknown; token?: string | null } = {}): Promise<T> {
   if (!API_URL) return demoApi<T>(opts.method ?? "GET", path, opts.body, opts.token ?? null);
   let res: Response;
   try {
@@ -71,4 +73,38 @@ export async function api<T = unknown>(path: string, opts: { method?: "GET" | "P
   const json = (await res.json().catch(() => null)) as { error?: { code?: string; retryAfterSeconds?: number; ref?: string } } | null;
   if (!res.ok) throw new ApiClientError(res.status, json?.error?.code ?? "server", json?.error?.retryAfterSeconds, json?.error?.ref);
   return json as T;
+}
+
+/**
+ * تحميل ملف من الخادم (التصدير لـ Excel، القرار ٧٧). في الموقع: المتصفح يحفظه باسمه من الخادم.
+ * في تطبيق الجوال ما فيه مكان نحفظ فيه الملف، فالشاشة تقول افتح اللوحة من الكمبيوتر.
+ * يرجّع false لو ما ينفع هنا (الجوال أو النسخة التجريبية).
+ */
+export async function apiDownload(path: string, token: string | null): Promise<boolean> {
+  if (!API_URL || !IS_WEB) return false;
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      credentials: CREDENTIALS,
+      headers: { ...BASE_HEADERS, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    });
+  } catch {
+    setServerReachable(false);
+    throw new ApiClientError(0, "network");
+  }
+  setServerReachable(true);
+  if (!res.ok) {
+    const json = (await res.json().catch(() => null)) as { error?: { code?: string; ref?: string } } | null;
+    throw new ApiClientError(res.status, json?.error?.code ?? "server", undefined, json?.error?.ref);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "mazood-export.xlsx";
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return true;
 }

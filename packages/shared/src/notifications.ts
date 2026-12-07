@@ -1,6 +1,6 @@
 // التنبيهات (الخطوة ١٠ في docs/plans/phase-4.md، القسم ٧، ومعها أحداث السوق).
 // مكان واحد: كل حدث، ولمين، وأي قناة، ونصّه بالعربي والإنجليزي. الخادم يكتب التنبيه ويرسله،
-// والواجهة تعرضه من نفس النصوص. النصوص هنا جاهزة تنتقل لجدول message_templates في المرحلة ٦.
+// والواجهة تعرضه من نفس النصوص. والفريق يقدر يكتب نص بديل لأي حدث من اللوحة (جدول message_templates، content.ts).
 import { z } from "zod";
 
 /**
@@ -33,6 +33,10 @@ export const NOTIFICATION_EVENTS = {
   first_offer_late: { push: true, sms: null },
   request_uncovered: { push: true, sms: null },
   certificate_approved: { push: true, sms: null },
+  // المرحلة ٦ (القرار ٧٧): رد الفريق على رسالة الدعم، وتأخر أول رد، وإلغاء الفريق لطلب.
+  ticket_reply: { push: true, sms: null },
+  ticket_overdue: { push: true, sms: null },
+  request_cancelled_by_staff: { push: true, sms: null },
 } as const satisfies Record<string, { push: boolean; sms: "first_offer" | "offer_accepted" | "cancellation_requested" | null }>;
 export type NotificationEvent = keyof typeof NOTIFICATION_EVENTS;
 export const NOTIFICATION_EVENT_IDS = Object.keys(NOTIFICATION_EVENTS) as NotificationEvent[];
@@ -46,7 +50,9 @@ export type NotificationLink =
   | { screen: "seller_purchase"; id: string }
   | { screen: "store" }
   | { screen: "provider_account" }
-  | { screen: "admin_late" };
+  | { screen: "admin_late" }
+  | { screen: "ticket"; id: string }
+  | { screen: "admin_ticket"; id: string };
 
 /** النص بالعربي والإنجليزي. {n} و{title} تتعبّى من بيانات التنبيه. نبرة BRAND.md: مختصرة ومحددة. */
 export const NOTIFICATION_TEXT: Record<NotificationEvent, { ar: string; en: string }> = {
@@ -92,11 +98,25 @@ export const NOTIFICATION_TEXT: Record<NotificationEvent, { ar: string; en: stri
     ar: "انقبلت شهادتك، وصار يوصلك الطلبات اللي تشترطها.",
     en: "Your certificate was approved. You'll now get requests that require it.",
   },
+  ticket_reply: { ar: "ردّينا على رسالتك: {title}", en: "We replied to your message: {title}" },
+  ticket_overdue: { ar: "رسالة دعم تنتظر أول رد من وقت طويل: {title}", en: "A support message is waiting too long for a first reply: {title}" },
+  request_cancelled_by_staff: {
+    ar: "فريق المنصة ألغى طلب {title}. لو عندك سؤال، اكتب لنا من «مساعدة».",
+    en: "The platform team cancelled {title}. If you have a question, write to us from Help.",
+  },
 };
 
-/** نص التنبيه بالبيانات. */
-export function notificationText(event: NotificationEvent, data: { title?: string; n?: number }, locale: "ar" | "en"): string {
-  return NOTIFICATION_TEXT[event][locale].replace("{title}", data.title ?? "").replace("{n}", String(data.n ?? ""));
+/**
+ * نص التنبيه بالبيانات. override: نص بديل كتبه الفريق من اللوحة (content.ts، القرار ٧٧)، وإلا الافتراضي.
+ * replaceAll: البديل ممكن يذكر {title} أكثر من مرة.
+ */
+export function notificationText(
+  event: NotificationEvent,
+  data: { title?: string; n?: number },
+  locale: "ar" | "en",
+  override?: { ar: string; en: string },
+): string {
+  return (override?.[locale] ?? NOTIFICATION_TEXT[event][locale]).replaceAll("{title}", data.title ?? "").replaceAll("{n}", String(data.n ?? ""));
 }
 
 /** تفضيلات المستخدم: الرسائل النصية وإشعارات الجوال، وأحداث مكتومة. داخل التطبيق دائمًا يظهر. */

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { Field } from "@/components/Field";
+import { ExportButton } from "@/components/admin";
 import { Screen } from "@/components/layout";
 import { AppText, Badge, Card, Chips, Notice, Row } from "@/components/ui";
 import { useLoad } from "@/data/useAdmin";
@@ -35,6 +36,7 @@ export default function CustomersScreen() {
   return (
     <Screen title={t("navCustomers")} back>
       {error && <Notice text={t(error)} />}
+      <ExportButton path={`/v1/admin/export/customers${qs ? `?${qs}` : ""}`} />
       <Field label={t("customersSearch")} value={q} onChangeText={setQ} maxLength={60} />
       <Chips
         value={filter}

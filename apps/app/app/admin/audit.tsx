@@ -3,6 +3,7 @@ import { spacing } from "@mazood/brand";
 import { useState } from "react";
 import { View } from "react-native";
 import { errorText } from "@/api/mapping";
+import { ExportButton } from "@/components/admin";
 import { Screen } from "@/components/layout";
 import { AppText, Button, Card, Notice, Row } from "@/components/ui";
 import { AUDIT_ACTIONS, STAFF_ROLE_LABELS } from "@/data/labels";
@@ -44,6 +45,7 @@ export default function AuditScreen() {
 
   return (
     <Screen title={t("auditTitle")} back>
+      <ExportButton path="/v1/admin/export/audit" />
       {(error || failure) && <Notice text={failure ?? t(error!)} />}
       <AppText variant="bodySm" color="inkMuted">
         {t("auditHint")}

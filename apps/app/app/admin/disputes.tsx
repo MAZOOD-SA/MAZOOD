@@ -4,6 +4,7 @@ import type { DisputeReason } from "@mazood/shared";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
+import { ExportButton } from "@/components/admin";
 import { Screen } from "@/components/layout";
 import { AppText, Badge, Card, Chips, Notice, Row } from "@/components/ui";
 import { categoryById, type CategoryId } from "@/data/categories";
@@ -30,6 +31,7 @@ export default function DisputesScreen() {
   return (
     <Screen title={t("navDisputes")} back>
       {error && <Notice text={t(error)} />}
+      <ExportButton path={`/v1/admin/export/disputes${status === "all" ? "" : `?status=${status}`}`} />
       <Chips
         value={status}
         onChange={setStatus}

@@ -69,6 +69,7 @@ export default function SettingsScreen() {
       maxOffersPerRequest: String(s.maxOffersPerRequest),
       directRequestMinutes: String(s.directRequestMinutes),
       firstOfferAlertMinutes: String(s.firstOfferAlertMinutes),
+      ticketResponseMinutes: String(s.ticketResponseMinutes),
       workStartHour: String(s.workStartHour),
       workEndHour: String(s.workEndHour),
       autoConfirmHours: String(s.autoConfirmHours),
@@ -113,6 +114,7 @@ export default function SettingsScreen() {
       | "autoConfirmHours"
       | "directRequestMinutes"
       | "firstOfferAlertMinutes"
+      | "ticketResponseMinutes"
       | "workStartHour"
       | "workEndHour",
     label: StringKey,
@@ -173,6 +175,7 @@ export default function SettingsScreen() {
             {numberSetting("maxOffersPerRequest", "setMaxOffers")}
             {numberSetting("directRequestMinutes", "setDirectMinutes")}
             {numberSetting("firstOfferAlertMinutes", "setFirstOfferAlert")}
+            {numberSetting("ticketResponseMinutes", "setTicketResponse")}
             {numberSetting("workStartHour", "setWorkStart")}
             {numberSetting("workEndHour", "setWorkEnd")}
             {numberSetting("autoConfirmHours", "setAutoConfirm")}

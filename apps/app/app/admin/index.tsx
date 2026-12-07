@@ -20,6 +20,7 @@ type Overview = {
   providersQueue: number | null;
   sellersQueue: number | null;
   identityPending: number | null;
+  openTickets: number | null;
   openDisputes: number | null;
   pendingDeletions: number | null;
   subscriptionsDue: number | null;
@@ -30,6 +31,7 @@ const CARDS: { key: keyof Overview; label: StringKey; href: Href }[] = [
   { key: "providersQueue", label: "ovProviders", href: "/admin/verification" },
   { key: "sellersQueue", label: "ovSellers", href: "/admin/verification" },
   { key: "identityPending", label: "ovIdentity", href: "/admin/customers?identity=pending" },
+  { key: "openTickets", label: "ovTickets", href: "/admin/tickets" },
   { key: "openDisputes", label: "ovDisputes", href: "/admin/disputes" },
   { key: "pendingDeletions", label: "ovDeletions", href: "/admin/deletions" },
   { key: "subscriptionsDue", label: "ovSubscriptions", href: "/admin/market?tab=subscriptions" },

@@ -4,7 +4,7 @@
 //    (src/demo/server.ts). الفواتير والتنبيهات للحين بيانات وهمية محلية (المرحلة ٥ والخطوة ١٠).
 // الشاشات تقرأ من نفس المخزن في الوضعين، فما تحتاج تعرف أي وضع نشتغل فيه.
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
-import { api, ApiClientError, apiUpload, IS_WEB, LIVE } from "@/api/client";
+import { api, ApiClientError, apiDownload, apiUpload, IS_WEB, LIVE, type ApiMethod } from "@/api/client";
 import { clearDraft } from "@/api/draft";
 import type { FactoryProfileBody, Permission, StaffRole } from "@mazood/shared";
 import { fromServerNotification, fromServerRequest, type ServerFactory, type ServerNotification, type ServerRequest } from "@/api/mapping";
@@ -40,7 +40,9 @@ type StoreValue = {
   /** صلاحيات الموظف الفعلية من الخادم (بعد تعديلات المالك). null = نستخدم الجدول الافتراضي. */
   staffPermissions: Permission[] | null;
   /** طلب للخادم بتوكن الجلسة الحالية (لشاشات المزوّد والإدارة). */
-  authed: <T>(path: string, opts?: { method?: "GET" | "POST" | "PUT"; body?: unknown }) => Promise<T>;
+  authed: <T>(path: string, opts?: { method?: ApiMethod; body?: unknown }) => Promise<T>;
+  /** تحميل ملف (التصدير). false = ما ينفع هنا (الجوال أو النسخة التجريبية). */
+  download: (path: string) => Promise<boolean>;
   upload: <T>(path: string, form: FormData) => Promise<T>;
   /** بعد نجاح التحقق من الرمز في الوضع الحقيقي. يرجّع نوع الحساب عشان نوجّهه لشاشاته.
    *  token: null في الموقع (الجلسة في كوكي محمي). */
@@ -236,10 +238,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setLiveFactory({ factory: toFactory(res.factory), complete: res.factory.profileComplete });
   }, []);
 
-  const authed = useCallback(
-    <T,>(path: string, opts: { method?: "GET" | "POST" | "PUT"; body?: unknown } = {}) => api<T>(path, { ...opts, token: token.current }),
-    [],
-  );
+  const authed = useCallback(<T,>(path: string, opts: { method?: ApiMethod; body?: unknown } = {}) => api<T>(path, { ...opts, token: token.current }), []);
+  const download = useCallback((path: string) => apiDownload(path, token.current), []);
   const upload = useCallback(<T,>(path: string, form: FormData) => apiUpload<T>(path, form, token.current), []);
 
   const value = useMemo<StoreValue>(
@@ -254,6 +254,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       staffPermissions: account?.staffPermissions ?? null,
       factoryRole: account?.factoryRole ?? null,
       authed,
+      download,
       upload,
       createRequest,
       cancelRequest,
@@ -262,7 +263,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       signOut,
       saveProfile,
     }),
-    [state, ready, liveFactory, account, authed, upload, createRequest, cancelRequest, refreshRequests, startSession, signOut, saveProfile],
+    [state, ready, liveFactory, account, authed, download, upload, createRequest, cancelRequest, refreshRequests, startSession, signOut, saveProfile],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

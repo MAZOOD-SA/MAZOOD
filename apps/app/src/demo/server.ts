@@ -8,6 +8,7 @@
 //
 // اللي ما يسويه الخادم التجريبي (قصدًا): رسائل نصية، وتوثيق المزوّد (المزوّد التجريبي موثّق من البداية)،
 // ولوحة الإدارة، والمهام في الخلفية (التأكيد التلقائي وانتهاء الطلب).
+import { registerSupportDemo, type DemoTicket } from "./support";
 import { demoProductImage, registerMarketDemo, seedMarket, type DemoHost, type MarketState } from "./market";
 import {
   cancellationFee,
@@ -194,6 +195,8 @@ type Db = {
   demoExpiring?: { docType: DocType; expiresOn: string; expired: boolean }[];
   /** روابط الدعوة (القرار ٦٦). اختيارية عشان النسخة المحفوظة القديمة تشتغل. */
   invites?: DemoInvite[];
+  /** «اكتب لنا» (src/demo/support.ts). اختيارية عشان النسخة المحفوظة القديمة تشتغل. */
+  tickets?: DemoTicket[];
 };
 
 type DemoInvite = { id: string; code: string; kind: "customer" | "provider"; source: string; factoryId: string | null; opens: number };
@@ -1592,6 +1595,21 @@ const marketHost: DemoHost = {
   iso,
 };
 registerMarketDemo(marketHost);
+
+// «اكتب لنا» والأسئلة الشائعة: src/demo/support.ts.
+registerSupportDemo({
+  on: (method, pattern, h) => on(method, pattern, h as unknown as Handler),
+  tickets: () => (db.tickets ??= []),
+  ownsRequest: (user, requestId) => {
+    const u = user as User;
+    if (u.role === "factory") return db.requests.some((r) => r.id === requestId && r.factoryId === u.factoryId);
+    return db.offers.some((o) => o.requestId === requestId && o.providerId === u.providerId);
+  },
+  fail,
+  id,
+  now,
+  iso,
+});
 
 export async function demoApi<T>(method: string, path: string, body: unknown, token: string | null): Promise<T> {
   const [pathname, qs] = path.split("?");

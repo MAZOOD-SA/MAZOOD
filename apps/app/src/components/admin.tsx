@@ -7,9 +7,10 @@ import { API_URL } from "@/api/client";
 import { errorText } from "@/api/mapping";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Field } from "@/components/Field";
-import { IconExternalLink } from "@/components/icons";
+import { IconDownload, IconExternalLink } from "@/components/icons";
 import { AppText, Button, Card, Notice } from "@/components/ui";
 import { useStore } from "@/data/store";
+import { useAction } from "@/data/useAdmin";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -176,5 +177,47 @@ export function MonthBars({ data, caption }: { data: { month: string; value: num
         ))}
       </View>
     </Card>
+  );
+}
+
+/**
+ * زر «صدّر Excel» (القرار ٧٧): نفس الجدول بنفس التصفية اللي على الشاشة. الخادم يفحص الصلاحية ويسجّل التصدير.
+ * يشتغل في المتصفح مع الخادم الحقيقي. في الجوال أو النسخة التجريبية يطلع سطر يوضّح.
+ */
+export function ExportButton({ path }: { path: string }) {
+  const { t } = useI18n();
+  const { download } = useStore();
+  const { busy, failure, done, run } = useAction();
+  const [notHere, setNotHere] = useState(false);
+  return (
+    <View style={{ gap: spacing["1"] }}>
+      <Button
+        label={t("exportExcel")}
+        icon={IconDownload}
+        variant="secondary"
+        disabled={busy}
+        onPress={() =>
+          run(
+            async () => {
+              const ok = await download(path);
+              setNotHere(!ok);
+              return ok;
+            },
+            (ok) => (ok ? t("exportDone") : ""),
+          )
+        }
+      />
+      {notHere && (
+        <AppText variant="caption" color="inkMuted">
+          {t("exportNotHere")}
+        </AppText>
+      )}
+      {failure && <Notice text={failure} />}
+      {done ? (
+        <AppText variant="caption" color="inkMuted">
+          {done}
+        </AppText>
+      ) : null}
+    </View>
   );
 }
