@@ -87,6 +87,10 @@ export function notificationHref(link: NotificationLink | undefined): string | u
       return `/ticket/${link.id}`;
     case "admin_ticket":
       return `/admin/ticket/${link.id}`;
+    case "owner":
+      return "/admin/owner";
+    case "admin_settings":
+      return "/admin/settings";
   }
 }
 
@@ -171,6 +175,10 @@ export type ErrorKey =
   | "errOwnerOnly"
   | "errPermissionLocked"
   | "errDeletionActive"
+  | "errOwnerSetsDirectly"
+  | "errCommissionUnchanged"
+  | "errApprovalNotPending"
+  | "errRefundsNotReady"
   | "errInclusions"
   | "errInviteInvalid"
   | "errDirectUnavailable"
@@ -264,6 +272,14 @@ export function errorKey(code: string): ErrorKey {
       return "errPermissionLocked";
     case "deletion_has_active_orders":
       return "errDeletionActive";
+    case "owner_sets_directly":
+      return "errOwnerSetsDirectly";
+    case "commission_unchanged":
+      return "errCommissionUnchanged";
+    case "approval_not_pending":
+      return "errApprovalNotPending";
+    case "refunds_not_ready":
+      return "errRefundsNotReady";
     case "deletion_not_pending":
     case "not_pending":
       return "errInvalidTransition";

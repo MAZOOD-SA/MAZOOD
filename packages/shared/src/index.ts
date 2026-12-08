@@ -22,3 +22,4 @@ export * from "./error-report.ts";
 export * from "./faq.ts";
 export * from "./support.ts";
 export * from "./content.ts";
+export * from "./owner.ts";

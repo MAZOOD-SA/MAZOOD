@@ -32,6 +32,7 @@ import { requestPhotoRoutes } from "./routes/request-photos.ts";
 import { providerRoutes } from "./routes/provider.ts";
 import { inviteRoutes } from "./routes/invites.ts";
 import { errorRoutes } from "./routes/errors.ts";
+import { ownerRoutes } from "./routes/owner.ts";
 import { providerFromConfig } from "./agents/index.ts";
 import type { ModelProvider } from "./agents/model.ts";
 import type { SmsSender } from "./sms.ts";
@@ -198,5 +199,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   accountRoutes(app, ctx, guards);
   errorRoutes(app, ctx, guards);
   phase6AdminRoutes(app, ctx, guards);
+  ownerRoutes(app, ctx, guards);
   return app;
 }

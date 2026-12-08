@@ -1,7 +1,7 @@
 // «بانتظارك»: أول صفحة في لوحة الإدارة. كل موظف يشوف عدد اللي ينتظره في أقسامه بس (الخادم يرجّع null للباقي).
 // وفي الجوال (بدون قائمة جانبية) تحتها قائمة الأقسام اللي يقدر يفتحها.
 import { spacing } from "@mazood/brand";
-import { router, type Href } from "expo-router";
+import { Redirect, router, type Href } from "expo-router";
 import { View } from "react-native";
 import { StatTile } from "@/components/admin";
 import { IconLogout } from "@/components/icons";
@@ -37,6 +37,12 @@ const CARDS: { key: keyof Overview; label: StringKey; href: Href }[] = [
   { key: "subscriptionsDue", label: "ovSubscriptions", href: "/admin/market?tab=subscriptions" },
 ];
 
+/**
+ * المالك يفتح اللوحة على «لوحة المالك» أول مرة في الجلسة (القرار ٧٨). بعدها «بانتظارك» تفتح عادي،
+ * عشان زر «شوف اللي ينتظر الفريق» والقائمة يوصلونه هنا بدون ما يرجعونه للوحته.
+ */
+let ownerLanded = false;
+
 export default function AdminOverview() {
   const { t, tl, num } = useI18n();
   const { colors } = useTheme();
@@ -48,6 +54,10 @@ export default function AdminOverview() {
   const waiting = cards.some((c) => (data?.[c.key] ?? 0) > 0);
   // في الجوال: الأقسام نفسها اللي في القائمة الجانبية (ما عدا هذي الصفحة).
   const sections = navItemsFor("staff", t, allowed).filter((i) => i.href !== "/admin");
+  if (allowed("owner.dashboard") && !ownerLanded) {
+    ownerLanded = true;
+    return <Redirect href="/admin/owner" />;
+  }
 
   return (
     <Screen title={t("navOverview")}>

@@ -37,6 +37,9 @@ export const NOTIFICATION_EVENTS = {
   ticket_reply: { push: true, sms: null },
   ticket_overdue: { push: true, sms: null },
   request_cancelled_by_staff: { push: true, sms: null },
+  // المرحلة ٧ (القرار ٧٨): شي جديد «بانتظار قرار» المالك، ورد المالك للي طلبه.
+  owner_approval_needed: { push: true, sms: null },
+  owner_decided: { push: true, sms: null },
 } as const satisfies Record<string, { push: boolean; sms: "first_offer" | "offer_accepted" | "cancellation_requested" | null }>;
 export type NotificationEvent = keyof typeof NOTIFICATION_EVENTS;
 export const NOTIFICATION_EVENT_IDS = Object.keys(NOTIFICATION_EVENTS) as NotificationEvent[];
@@ -52,7 +55,9 @@ export type NotificationLink =
   | { screen: "provider_account" }
   | { screen: "admin_late" }
   | { screen: "ticket"; id: string }
-  | { screen: "admin_ticket"; id: string };
+  | { screen: "admin_ticket"; id: string }
+  | { screen: "owner" }
+  | { screen: "admin_settings" };
 
 /** النص بالعربي والإنجليزي. {n} و{title} تتعبّى من بيانات التنبيه. نبرة BRAND.md: مختصرة ومحددة. */
 export const NOTIFICATION_TEXT: Record<NotificationEvent, { ar: string; en: string }> = {
@@ -104,6 +109,8 @@ export const NOTIFICATION_TEXT: Record<NotificationEvent, { ar: string; en: stri
     ar: "فريق المنصة ألغى طلب {title}. لو عندك سؤال، اكتب لنا من «مساعدة».",
     en: "The platform team cancelled {title}. If you have a question, write to us from Help.",
   },
+  owner_approval_needed: { ar: "ينتظر قرارك: {title}", en: "Waiting for your decision: {title}" },
+  owner_decided: { ar: "المالك رد على طلبك: {title}", en: "The owner answered your request: {title}" },
 };
 
 /**
