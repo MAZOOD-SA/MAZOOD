@@ -1,10 +1,10 @@
 // هيكل الشاشات: الغلاف، والعنوان مع زر الرجوع، والشريط التجريبي.
-import { LIVE } from "@/api/client";
+import { api, LIVE } from "@/api/client";
 import { useServerReachable } from "@/api/connection";
 import { layout, radius, spacing } from "@mazood/brand";
 import { IconArrowLeft, IconArrowRight } from "@/components/icons";
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -119,10 +119,41 @@ export function ScreenHeader({ title, back, width = "content", action }: { title
 }
 
 /** شريط رفيع أعلى كل الشاشات يوضّح إن هذي نسخة تجريبية ببيانات وهمية. */
+/** نوع الخادم (المرحلة ٧): «training» = بيئة التدريب. يُقرأ مرة وحدة لكل تشغيل. */
+let serverEnvCache: Promise<"live" | "training"> | null = null;
+export function useServerEnv(): "live" | "training" | null {
+  const [env, setEnv] = useState<"live" | "training" | null>(null);
+  useEffect(() => {
+    if (!LIVE) return;
+    serverEnvCache ??= api<{ env: "live" | "training" }>("/v1/meta")
+      .then((r) => r.env)
+      .catch(() => {
+        serverEnvCache = null;
+        return "live" as const;
+      });
+    let alive = true;
+    void serverEnvCache.then((e) => alive && setEnv(e));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return env;
+}
+
 export function PrototypeBanner() {
   const { colors } = useTheme();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
+  const env = useServerEnv();
+  // بيئة التدريب: شريط ثابت بلون التنبيه فوق كل شاشة، عشان ما يحسب أحد إن البيانات حقيقية.
+  if (env === "training")
+    return (
+      <View accessibilityRole="alert" style={{ backgroundColor: colors.accent, paddingTop: insets.top + 4, paddingBottom: 4, alignItems: "center" }}>
+        <AppText variant="caption" weight={700} style={{ color: colors.onAccent }}>
+          {t("trainingBanner")}
+        </AppText>
+      </View>
+    );
   return (
     <View style={{ backgroundColor: colors.surfaceAlt, paddingTop: insets.top + 4, paddingBottom: 4, alignItems: "center" }}>
       <AppText variant="caption" color="inkMuted" weight={600}>

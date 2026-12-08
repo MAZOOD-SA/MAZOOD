@@ -35,7 +35,18 @@ export type SessionUser = {
   staffRole: StaffRole | null;
 };
 
-export async function requestOtp(db: Db, sms: SmsSender, secret: string, phone: string, now: Date = new Date()): Promise<{ retryAfterSeconds: number }> {
+/** رمز الدخول الثابت في بيئة التدريب بس (MAZOOD_ENV=training). مكتوب في docs/admin/training.md. */
+export const TRAINING_OTP = "123456";
+
+export async function requestOtp(
+  db: Db,
+  sms: SmsSender,
+  secret: string,
+  phone: string,
+  now: Date = new Date(),
+  /** بيئة التدريب: رمز ثابت بدل العشوائي (training.ts يتأكد إن القاعدة قاعدة تدريب). */
+  opts: { fixedCode?: string } = {},
+): Promise<{ retryAfterSeconds: number }> {
   const [day] = await db.query<{ n: number; oldest: Date | null }>(
     "SELECT count(*)::int AS n, min(created_at) AS oldest FROM otp_codes WHERE phone = $1 AND created_at > $2",
     [phone, new Date(now.getTime() - OTP_DAY_MS)],
@@ -60,7 +71,7 @@ export async function requestOtp(db: Db, sms: SmsSender, secret: string, phone: 
     if (wait > 0) throw new ApiError(429, "otp_cooldown", undefined, { retryAfterSeconds: Math.ceil(wait / 1000) });
   }
 
-  const code = generateOtp();
+  const code = opts.fixedCode ?? generateOtp();
   // نخلي الرموز القديمة غير صالحة: رمز واحد فعّال لكل رقم.
   await db.query("UPDATE otp_codes SET consumed_at = $2 WHERE phone = $1 AND consumed_at IS NULL", [phone, now]);
   await db.query("INSERT INTO otp_codes (phone, code_hash, expires_at, created_at) VALUES ($1,$2,$3,$4)", [
@@ -81,6 +92,43 @@ export async function requestOtp(db: Db, sms: SmsSender, secret: string, phone: 
   return { retryAfterSeconds: OTP_COOLDOWN_MS / 1000 };
 }
 
+/**
+ * يتحقق من الرمز ويستهلكه (استخدام واحد، وحد المحاولات). يرجّع true لو صح.
+ * لازم يشتغل داخل معاملة (t)، والمعاملة تنحفظ حتى لو الرمز غلط: عدّاد المحاولات لازم يزيد.
+ */
+async function consumeOtpIn(t: Db, secret: string, phone: string, code: string, now: Date): Promise<boolean> {
+  const rows = await t.query<{ id: string; code_hash: string; attempts: number }>(
+    `SELECT id, code_hash, attempts FROM otp_codes
+      WHERE phone = $1 AND consumed_at IS NULL AND expires_at > $2
+      ORDER BY created_at DESC LIMIT 1`,
+    [phone, now],
+  );
+  const otp = rows[0];
+  if (!otp) return false;
+  // نزيد المحاولات قبل المقارنة: حتى لو الطلبات توازت ما تقدر تتجاوز الحد.
+  const [{ attempts }] = await t.query<{ attempts: number }>("UPDATE otp_codes SET attempts = attempts + 1 WHERE id = $1 RETURNING attempts", [otp.id]);
+  if (attempts > OTP_MAX_ATTEMPTS) {
+    await t.query("UPDATE otp_codes SET consumed_at = $2 WHERE id = $1", [otp.id, now]);
+    return false;
+  }
+  if (!safeEqualHex(otp.code_hash, hashOtp(secret, phone, code))) {
+    if (attempts >= OTP_MAX_ATTEMPTS) await t.query("UPDATE otp_codes SET consumed_at = $2 WHERE id = $1", [otp.id, now]);
+    return false;
+  }
+  // استخدام واحد فقط: الشرط consumed_at IS NULL يمنع نجاح طلبين متوازيين بنفس الرمز.
+  const used = await t.query("UPDATE otp_codes SET consumed_at = $2 WHERE id = $1 AND consumed_at IS NULL RETURNING id", [otp.id, now]);
+  return used.length > 0;
+}
+
+/**
+ * «تأكيد إضافي» لعملية حساسة والمستخدم داخل أصلًا (المرحلة ٧: تصدير كل البيانات، ونقل الملكية):
+ * رمز جديد على جواله (requestOtp) ثم هذا. الرمز الغلط يرمي otp_invalid، وما ينفتح جلسة جديدة.
+ */
+export async function verifyStepUp(db: Db, secret: string, phone: string, code: string, now: Date): Promise<void> {
+  const ok = await db.tx((t) => consumeOtpIn(t, secret, phone, code, now));
+  if (!ok) throw new ApiError(400, "otp_invalid");
+}
+
 export async function verifyOtp(
   db: Db,
   secret: string,
@@ -93,28 +141,7 @@ export async function verifyOtp(
   inviteCode?: string,
 ): Promise<{ token: string; user: SessionUser }> {
   const result = await db.tx(async (t) => {
-    const rows = await t.query<{ id: string; code_hash: string; attempts: number }>(
-      `SELECT id, code_hash, attempts FROM otp_codes
-        WHERE phone = $1 AND consumed_at IS NULL AND expires_at > $2
-        ORDER BY created_at DESC LIMIT 1`,
-      [phone, now],
-    );
-    const otp = rows[0];
-    if (!otp) return { ok: false as const };
-
-    // نزيد المحاولات قبل المقارنة: حتى لو الطلبات توازت ما تقدر تتجاوز الحد.
-    const [{ attempts }] = await t.query<{ attempts: number }>("UPDATE otp_codes SET attempts = attempts + 1 WHERE id = $1 RETURNING attempts", [otp.id]);
-    if (attempts > OTP_MAX_ATTEMPTS) {
-      await t.query("UPDATE otp_codes SET consumed_at = $2 WHERE id = $1", [otp.id, now]);
-      return { ok: false as const };
-    }
-    if (!safeEqualHex(otp.code_hash, hashOtp(secret, phone, code))) {
-      if (attempts >= OTP_MAX_ATTEMPTS) await t.query("UPDATE otp_codes SET consumed_at = $2 WHERE id = $1", [otp.id, now]);
-      return { ok: false as const };
-    }
-    // استخدام واحد فقط: الشرط consumed_at IS NULL يمنع نجاح طلبين متوازيين بنفس الرمز.
-    const used = await t.query("UPDATE otp_codes SET consumed_at = $2 WHERE id = $1 AND consumed_at IS NULL RETURNING id", [otp.id, now]);
-    if (used.length === 0) return { ok: false as const };
+    if (!(await consumeOtpIn(t, secret, phone, code, now))) return { ok: false as const };
 
     // رابط دعوة فعّال: الحساب الجديد ياخذ نوعه منه، وينحفظ عليه الرابط. الرابط الموقوف أو الغلط
     // ما يوقف الدخول، بس ما ينحسب. والحساب الموجود ما يتغيّر فيه شي (ON CONFLICT يحدّث وقت الدخول بس).

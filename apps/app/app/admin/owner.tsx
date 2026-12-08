@@ -229,6 +229,8 @@ export default function OwnerDashboard() {
           </Card>
 
           <Button label={t("ownerTeamQueue")} variant="secondary" onPress={() => router.push("/admin")} />
+          {/* التقرير الأسبوعي، وتصدير كل البيانات، ونقل الملكية. */}
+          <Button label={t("navOwnerControl")} variant="secondary" onPress={() => router.push("/admin/owner-control")} />
         </>
       )}
       {!data && !error && <Notice text={t("loading")} />}

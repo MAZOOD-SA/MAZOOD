@@ -1,6 +1,6 @@
 import { requestOtpBody, verifyOtpBody } from "@mazood/shared";
 import type { FastifyInstance } from "fastify";
-import { requestOtp, revokeSession, verifyOtp, type SessionUser } from "../auth.ts";
+import { requestOtp, revokeSession, TRAINING_OTP, verifyOtp, type SessionUser } from "../auth.ts";
 import { parse, SESSION_COOKIE, sessionCookieOptions, type Ctx, type Guards } from "../http.ts";
 import { SESSION_TTL_MS } from "../auth.ts";
 
@@ -13,7 +13,9 @@ export function authRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
 
   app.post("/v1/auth/otp/request", authLimit(20), async (req, reply) => {
     const { phone } = parse(requestOtpBody, req.body);
-    const r = await requestOtp(ctx.db, ctx.sms, ctx.config.authSecret, phone, ctx.now());
+    // بيئة التدريب: رمز ثابت (docs/admin/training.md). الخادم ما يشتغل بهذا الوضع إلا على قاعدة تدريب (training.ts).
+    const fixedCode = ctx.config.mazoodEnv === "training" ? TRAINING_OTP : undefined;
+    const r = await requestOtp(ctx.db, ctx.sms, ctx.config.authSecret, phone, ctx.now(), { fixedCode });
     // نفس الرد سواء الرقم مسجّل أو جديد: ما نكشف مين عندنا.
     return reply.status(202).send({ ok: true, retryAfterSeconds: r.retryAfterSeconds });
   });

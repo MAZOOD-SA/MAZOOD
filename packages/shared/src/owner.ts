@@ -82,3 +82,49 @@ export const ownerDecisionBody = z
   .strict()
   .refine((b) => b.decision === "approve" || (b.reason?.length ?? 0) >= 5, { message: "reason_required", path: ["reason"] });
 export type OwnerDecisionBody = z.infer<typeof ownerDecisionBody>;
+
+// ───────── التقرير الأسبوعي (المرحلة ٧، القسم ج) ─────────
+
+/** متى يوصل التقرير الأسبوعي بتوقيت الرياض. weekday: ٠ = الأحد ... ٦ = السبت. المقترح: الأحد ٨ الصبح. */
+export const weeklyReportSettingsSchema = z
+  .object({
+    enabled: z.boolean(),
+    weekday: z.number().int().min(0).max(6),
+    hour: z.number().int().min(0).max(23),
+  })
+  .strict();
+export type WeeklyReportSettings = z.infer<typeof weeklyReportSettingsSchema>;
+export const DEFAULT_WEEKLY_REPORT: WeeklyReportSettings = { enabled: true, weekday: 0, hour: 8 };
+
+/** إيميل المالك للتقرير. ما يُستخدم إلا بعد التأكيد برابط. */
+export const ownerEmailBody = z
+  .object({
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(200)
+      .regex(/^[^\s@<>"']{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/i, "email_invalid"),
+  })
+  .strict();
+
+// ───────── تأكيد إضافي، والتصدير، ونقل الملكية (المرحلة ٧، القسم ب) ─────────
+
+/** رمز التحقق الجديد للعمليات الحساسة (التصدير ونقل الملكية). */
+export const stepUpCode = z.string().regex(/^\d{6}$/, "otp_invalid");
+export const dataExportBody = z.object({ code: stepUpCode }).strict();
+
+/** مهلة نقل الملكية قبل ما يقدر المالك الجديد يأكّد (القرار ٧٨): ٧٢ ساعة. */
+export const OWNER_TRANSFER_DELAY_HOURS = 72;
+/** بعد المهلة، كم يوم يقدر المالك الجديد يأكّد فيها قبل ما ينتهي الطلب. */
+export const OWNER_TRANSFER_CONFIRM_DAYS = 7;
+
+export const ownerTransferBody = z
+  .object({
+    newOwnerPhone: z.string().trim().min(9).max(20),
+    oldOwnerAfter: z.enum(["general_manager", "inactive"]),
+    code: stepUpCode,
+  })
+  .strict();
+export type OwnerTransferBody = z.infer<typeof ownerTransferBody>;
+export const ownerTransferAcceptBody = z.object({ code: stepUpCode }).strict();

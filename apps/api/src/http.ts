@@ -7,6 +7,7 @@ import type { SessionUser } from "./auth.ts";
 import type { Config } from "./config.ts";
 import type { CryptoBox } from "./crypto-box.ts";
 import type { Db } from "./db.ts";
+import type { EmailSender } from "./email.ts";
 import { ApiError } from "./errors.ts";
 import { getSettings } from "./settings.ts";
 import type { SmsSender } from "./sms.ts";
@@ -23,6 +24,8 @@ export type Ctx = {
   strictRateLimits: boolean;
   /** خدمة الذكاء الاصطناعي للوكلاء (agents/). null = مقفولة، والمنصة تشتغل يدوي. */
   ai: ModelProvider | null;
+  /** الإيميل (التقرير الأسبوعي). enabled=false لين ينفتح حساب إرسال باسم الشركة. */
+  email: EmailSender;
 };
 
 declare module "fastify" {

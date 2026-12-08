@@ -89,6 +89,8 @@ export function notificationHref(link: NotificationLink | undefined): string | u
       return `/admin/ticket/${link.id}`;
     case "owner":
       return "/admin/owner";
+    case "owner_transfer":
+      return "/admin/owner-control";
     case "admin_settings":
       return "/admin/settings";
   }
@@ -179,6 +181,14 @@ export type ErrorKey =
   | "errCommissionUnchanged"
   | "errApprovalNotPending"
   | "errRefundsNotReady"
+  | "errExportNotConfigured"
+  | "errExportRateLimited"
+  | "errExportExpired"
+  | "errNewOwnerNotStaff"
+  | "errNewOwnerSelf"
+  | "errTransferPending"
+  | "errTransferNotReady"
+  | "errEmailInvalid"
   | "errInclusions"
   | "errInviteInvalid"
   | "errDirectUnavailable"
@@ -280,6 +290,24 @@ export function errorKey(code: string): ErrorKey {
       return "errApprovalNotPending";
     case "refunds_not_ready":
       return "errRefundsNotReady";
+    // المرحلة ٧: التصدير ونقل الملكية والإيميل.
+    case "export_not_configured":
+      return "errExportNotConfigured";
+    case "export_rate_limited":
+      return "errExportRateLimited";
+    case "export_expired":
+    case "link_invalid":
+      return "errExportExpired";
+    case "new_owner_not_staff":
+      return "errNewOwnerNotStaff";
+    case "new_owner_self":
+      return "errNewOwnerSelf";
+    case "transfer_pending":
+      return "errTransferPending";
+    case "transfer_not_ready":
+      return "errTransferNotReady";
+    case "email_invalid":
+      return "errEmailInvalid";
     case "deletion_not_pending":
     case "not_pending":
       return "errInvalidTransition";
