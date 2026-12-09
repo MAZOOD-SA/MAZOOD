@@ -17,6 +17,8 @@ import { useI18n } from "@/i18n/I18nProvider";
 import type { StringKey } from "@/i18n/strings";
 
 type Editable = Omit<Settings, "rolePermissions">;
+/** آخر اقتراح عمولة من المدير العام وحالته (القرار ٧٨). للمالك: null، هو يغيّرها مباشرة. */
+type Proposal = { status: "pending" | "approved" | "rejected"; payload: { toBps: number }; decisionNote: string | null } | null;
 type SmsEvent = Editable["smsEvents"][number];
 type Buyer = Editable["market"]["buyerKinds"][number];
 
@@ -50,7 +52,7 @@ function MultiChips<T extends string>({ options, value, onChange }: { options: {
 export default function SettingsScreen() {
   const { t, tl } = useI18n();
   const { authed } = useStore();
-  const { data, error, reload } = useLoad<{ settings: Editable; canEditCommission: boolean }>("/v1/admin/settings");
+  const { data, error, reload } = useLoad<{ settings: Editable; canEditCommission: boolean; commissionProposal: Proposal }>("/v1/admin/settings");
   const { busy, failure, done, run } = useAction(reload);
   const [form, setForm] = useState<Record<string, string>>({});
   const [sms, setSms] = useState<SmsEvent[]>([]);
@@ -89,6 +91,12 @@ export default function SettingsScreen() {
       cProvPct: fromHundredths(s.cancellation.provider.afterAccept.percentBps),
       cToCustomer: fromHundredths(s.cancellation.provider.toFactoryBps),
       minOrders: String(s.commitment.minOrders),
+      hMinOffers: String(s.healthAlerts.minOffersPerRequest),
+      hMaxFirst: String(s.healthAlerts.maxMinutesToFirstOffer),
+      hMaxCancel: String(s.healthAlerts.maxCancelRatePct),
+      refundApproval: fromHundredths(s.refundApprovalHalalas),
+      proposePct: "",
+      proposeReason: "",
     });
     setSms(s.smsEvents);
     setOpenCats(s.openCategories);
@@ -156,6 +164,10 @@ export default function SettingsScreen() {
       },
     });
   };
+
+  const proposeBps = hundredths(f("proposePct"));
+  const proposal = data?.commissionProposal ?? null;
+  const healthNums = [Number(f("hMinOffers")), int(f("hMaxFirst")), Number(f("hMaxCancel"))];
 
   const commission = Number(f("commissionPct"));
   const commissionBps = Number.isFinite(commission) ? Math.round(commission * 100) : NaN;
@@ -281,6 +293,74 @@ export default function SettingsScreen() {
                 })
               }
             />
+          </Card>
+
+          {/* المدير العام يقترح عمولة جديدة على المالك، وتطلع له في «بانتظار قرارك» (القرار ٧٨). */}
+          {!data.canEditCommission && (
+            <Card style={{ gap: spacing["3"] }}>
+              <AppText variant="label">{t("proposeCommission")}</AppText>
+              {proposal && (
+                <AppText variant="bodySm" color={proposal.status === "rejected" ? "danger" : "inkMuted"}>
+                  {t(`proposalStatus_${proposal.status}` as StringKey, {
+                    pct: t("percent", { n: String(proposal.payload.toBps / 100) }),
+                    note: proposal.decisionNote ?? "",
+                  })}
+                </AppText>
+              )}
+              <Field label={t("proposeCommissionPct")} value={f("proposePct")} onChangeText={setF("proposePct")} keyboardType="decimal-pad" maxLength={5} ltr />
+              <Field label={t("proposeCommissionReason")} value={f("proposeReason")} onChangeText={setF("proposeReason")} multiline maxLength={500} />
+              <Button
+                label={t("proposeCommissionSend")}
+                variant="secondary"
+                disabled={busy || !Number.isInteger(proposeBps) || f("proposeReason").trim().length < 5}
+                onPress={async () => {
+                  const ok = await run(
+                    () => authed("/v1/admin/approvals/commission", { method: "POST", body: { commissionBps: proposeBps, reason: f("proposeReason").trim() } }),
+                    t("proposeCommissionSent"),
+                  );
+                  if (ok) setForm((m) => ({ ...m, proposePct: "", proposeReason: "" }));
+                }}
+              />
+            </Card>
+          )}
+
+          <SectionTitle title={t("setHealthTitle")} />
+          <Card style={{ gap: spacing["3"] }}>
+            <AppText variant="bodySm" color="inkMuted">
+              {t("setHealthHint")}
+            </AppText>
+            <Field label={t("setHealthMinOffers")} value={f("hMinOffers")} onChangeText={setF("hMinOffers")} keyboardType="decimal-pad" maxLength={4} ltr />
+            <Field label={t("setHealthMaxFirstOffer")} value={f("hMaxFirst")} onChangeText={setF("hMaxFirst")} keyboardType="number-pad" maxLength={5} ltr />
+            <Field label={t("setHealthMaxCancel")} value={f("hMaxCancel")} onChangeText={setF("hMaxCancel")} keyboardType="decimal-pad" maxLength={5} ltr />
+            <Button
+              label={t("saveSetting")}
+              variant="secondary"
+              disabled={busy || healthNums.some((n) => !Number.isFinite(n))}
+              onPress={() =>
+                save("healthAlerts", { minOffersPerRequest: healthNums[0], maxMinutesToFirstOffer: healthNums[1], maxCancelRatePct: healthNums[2] })
+              }
+            />
+            {canEditFees && (
+              <>
+                <Field
+                  label={t("setRefundApproval")}
+                  value={f("refundApproval")}
+                  onChangeText={setF("refundApproval")}
+                  keyboardType="decimal-pad"
+                  maxLength={10}
+                  ltr
+                />
+                <AppText variant="caption" color="inkMuted">
+                  {t("setRefundApprovalHint")}
+                </AppText>
+                <Button
+                  label={t("saveSetting")}
+                  variant="secondary"
+                  disabled={busy || !Number.isInteger(hundredths(f("refundApproval")))}
+                  onPress={() => save("refundApprovalHalalas", hundredths(f("refundApproval")))}
+                />
+              </>
+            )}
           </Card>
 
           <SectionTitle title={t("setCancelTitle")} />

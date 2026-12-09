@@ -31,6 +31,7 @@ import { audit } from "../audit.ts";
 import type { Db } from "../db.ts";
 import { ApiError } from "../errors.ts";
 import { actorOf, parse, type Ctx, type Guards } from "../http.ts";
+import { latestCommissionProposal } from "../owner.ts";
 import { getSettings, setSetting } from "../settings.ts";
 import { ticketsAwaiting } from "../support.ts";
 
@@ -96,7 +97,9 @@ export function platformAdminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     const u = await g.requireStaff(req, "settings.manage");
     const settings = await getSettings(db);
     const { rolePermissions: _hidden, ...editable } = settings;
-    return { settings: editable, canEditCommission: can(u.staffRole, "settings.commission", u.perms) };
+    const owner = can(u.staffRole, "settings.commission", u.perms);
+    // اقتراح العمولة (القرار ٧٨): غير المالك يشوف آخر اقتراح ووضعه (ينتظر، أو انقبل، أو انرفض مع السبب).
+    return { settings: editable, canEditCommission: owner, commissionProposal: owner ? null : await latestCommissionProposal(db) };
   });
 
   app.put("/v1/admin/settings/:key", async (req) => {
@@ -116,6 +119,8 @@ export function platformAdminRoutes(app: FastifyInstance, ctx: Ctx, g: Guards) {
     if (key === "cancellation" && !can(u.staffRole, "settings.commission", u.perms)) throw new ApiError(403, "owner_only");
     // الحد الشهري لتكلفة الوكلاء قرار فلوس كمان: المالك بس (القرار ٦٤).
     if (key === "ai" && !can(u.staffRole, "settings.commission", u.perms)) throw new ApiError(403, "owner_only");
+    // حد الاسترجاع اللي يحتاج موافقة المالك: قراره هو (القرار ٧٨).
+    if (key === "refundApprovalHalalas" && !can(u.staffRole, "settings.commission", u.perms)) throw new ApiError(403, "owner_only");
     const settings = await setSetting(db, actorOf(u), key, parsed.data as never);
     const { rolePermissions: _hidden, ...editable } = settings;
     return { settings: editable };

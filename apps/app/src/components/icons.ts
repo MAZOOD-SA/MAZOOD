@@ -60,6 +60,7 @@ export { default as IconSettings } from "@tabler/icons-react-native/icons/IconSe
 export { default as IconKey } from "@tabler/icons-react-native/icons/IconKey";
 export { default as IconFlag } from "@tabler/icons-react-native/icons/IconFlag";
 export { default as IconLayoutDashboard } from "@tabler/icons-react-native/icons/IconLayoutDashboard";
+export { default as IconGauge } from "@tabler/icons-react-native/icons/IconGauge";
 export { default as IconUserX } from "@tabler/icons-react-native/icons/IconUserX";
 export { default as IconCash } from "@tabler/icons-react-native/icons/IconCash";
 export { default as IconGavel } from "@tabler/icons-react-native/icons/IconGavel";

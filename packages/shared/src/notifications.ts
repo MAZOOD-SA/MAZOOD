@@ -37,6 +37,16 @@ export const NOTIFICATION_EVENTS = {
   ticket_reply: { push: true, sms: null },
   ticket_overdue: { push: true, sms: null },
   request_cancelled_by_staff: { push: true, sms: null },
+  // المرحلة ٧ (القرار ٧٨): شي جديد «بانتظار قرار» المالك، ورد المالك للي طلبه.
+  owner_approval_needed: { push: true, sms: null },
+  owner_decided: { push: true, sms: null },
+  // المرحلة ٧ (القرار ٧٨): التقرير الأسبوعي، وتصدير كل البيانات، ونقل الملكية.
+  weekly_report: { push: true, sms: null },
+  data_exported: { push: true, sms: null },
+  owner_transfer_pending: { push: true, sms: null },
+  owner_transfer_ready: { push: true, sms: null },
+  owner_transfer_done: { push: true, sms: null },
+  owner_transfer_cancelled: { push: true, sms: null },
 } as const satisfies Record<string, { push: boolean; sms: "first_offer" | "offer_accepted" | "cancellation_requested" | null }>;
 export type NotificationEvent = keyof typeof NOTIFICATION_EVENTS;
 export const NOTIFICATION_EVENT_IDS = Object.keys(NOTIFICATION_EVENTS) as NotificationEvent[];
@@ -52,7 +62,10 @@ export type NotificationLink =
   | { screen: "provider_account" }
   | { screen: "admin_late" }
   | { screen: "ticket"; id: string }
-  | { screen: "admin_ticket"; id: string };
+  | { screen: "admin_ticket"; id: string }
+  | { screen: "owner" }
+  | { screen: "owner_transfer" }
+  | { screen: "admin_settings" };
 
 /** النص بالعربي والإنجليزي. {n} و{title} تتعبّى من بيانات التنبيه. نبرة BRAND.md: مختصرة ومحددة. */
 export const NOTIFICATION_TEXT: Record<NotificationEvent, { ar: string; en: string }> = {
@@ -104,6 +117,24 @@ export const NOTIFICATION_TEXT: Record<NotificationEvent, { ar: string; en: stri
     ar: "فريق المنصة ألغى طلب {title}. لو عندك سؤال، اكتب لنا من «مساعدة».",
     en: "The platform team cancelled {title}. If you have a question, write to us from Help.",
   },
+  owner_approval_needed: { ar: "ينتظر قرارك: {title}", en: "Waiting for your decision: {title}" },
+  owner_decided: { ar: "المالك رد على طلبك: {title}", en: "The owner answered your request: {title}" },
+  weekly_report: { ar: "تقرير الأسبوع: {title}", en: "Weekly report: {title}" },
+  // ينبّه المالك نفسه: لو أحد دخل بحسابه وصدّر، يدري.
+  data_exported: {
+    ar: "انطلب تصدير كل بيانات المنصة {title}. لو ما طلبته أنت، تواصل مع المبرمج فورًا.",
+    en: "A full data export was requested {title}. If it wasn't you, contact the developer now.",
+  },
+  owner_transfer_pending: {
+    ar: "طلب نقل ملكية المنصة إلى {title} ينتظر. تقدر تلغيه من لوحة المالك خلال {n} ساعة.",
+    en: "Ownership transfer to {title} is pending. You can cancel it from the owner dashboard within {n} hours.",
+  },
+  owner_transfer_ready: {
+    ar: "صار تقدر تأكّد استلام ملكية المنصة. افتح لوحة الإدارة.",
+    en: "You can now confirm taking over the platform. Open the admin panel.",
+  },
+  owner_transfer_done: { ar: "انتقلت ملكية المنصة: {title}", en: "Platform ownership transferred: {title}" },
+  owner_transfer_cancelled: { ar: "انلغى طلب نقل ملكية المنصة.", en: "The ownership transfer was cancelled." },
 };
 
 /**

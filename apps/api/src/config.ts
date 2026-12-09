@@ -27,6 +27,17 @@ const schema = z.object({
   AI_PROVIDER: z.enum(["anthropic", "none"]).default("none"),
   /** مفتاح Claude API باسم الشركة. سرّي، وفي الخادم بس. */
   ANTHROPIC_API_KEY: z.string().optional(),
+  /**
+   * نوع الخادم (المرحلة ٧): live = المنصة الحقيقية. training = بيئة التدريب (بيانات وهمية، ورمز دخول ثابت،
+   * وما يطلع أي رسالة أو إشعار أو إيميل للعالم). الخادم يرفض يشتغل لو القاعدة من النوع الثاني (training.ts).
+   */
+  MAZOOD_ENV: z.enum(["live", "training"]).default("live"),
+  /** سرّي: مفتاح تشفير «تصدير كل البيانات»، نفس مفتاح النسخ الاحتياطي (docs/backup.md). بدونه التصدير مقفول. */
+  BACKUP_ENCRYPTION_KEY: z.string().optional(),
+  /** إرسال الإيميل (التقرير الأسبوعي). console للتطوير بس. none = بدون إيميل (التقرير يوصل تنبيه داخل التطبيق). */
+  EMAIL_PROVIDER: z.enum(["console", "none"]).default("none"),
+  /** عنوان الخادم العام (مثل https://api.mazood.sa)، لروابط تأكيد الإيميل. */
+  PUBLIC_API_URL: z.string().optional(),
 });
 
 export type Config = {
@@ -48,6 +59,11 @@ export type Config = {
   expoAccessToken?: string;
   aiProvider: "anthropic" | "none";
   anthropicApiKey?: string;
+  /** live أو training (بيئة التدريب). */
+  mazoodEnv: "live" | "training";
+  backupEncryptionKey?: string;
+  emailProvider: "console" | "none";
+  publicApiUrl: string;
 };
 
 const DEV_SECRET = "dev-only-secret-do-not-use-in-production-0000";
@@ -60,7 +76,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
 
   if (prod && !e.DATABASE_URL) problems.push("DATABASE_URL مطلوب في الإنتاج");
   if (prod && (!e.AUTH_SECRET || e.AUTH_SECRET.length < 32)) problems.push("AUTH_SECRET مطلوب في الإنتاج (٣٢ حرف أو أكثر)");
-  if (prod && e.SMS_PROVIDER === "console") problems.push("SMS_PROVIDER=console ممنوع في الإنتاج: الرمز كان راح يطلع في السجلات");
+  if (prod && e.SMS_PROVIDER === "console" && e.MAZOOD_ENV === "live") problems.push("SMS_PROVIDER=console ممنوع في الإنتاج: الرمز كان راح يطلع في السجلات");
   if (prod && !e.CORS_ORIGINS) problems.push("CORS_ORIGINS مطلوب في الإنتاج");
   // النطاق (docs/deploy.md): في الإنتاج كل عنوان لازم يكون https، وبدون * وبدون مسار.
   if (prod && e.CORS_ORIGINS) {
@@ -77,6 +93,12 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   if (prod && !e.STORAGE_DIR) problems.push("STORAGE_DIR مطلوب في الإنتاج (مكان حفظ المستندات)");
   if (e.AUTH_SECRET && e.AUTH_SECRET.length < 32) problems.push("AUTH_SECRET أقصر من ٣٢ حرف");
   if (e.AI_PROVIDER === "anthropic" && !e.ANTHROPIC_API_KEY) problems.push("ANTHROPIC_API_KEY مطلوب لما AI_PROVIDER=anthropic");
+  if (e.BACKUP_ENCRYPTION_KEY && e.BACKUP_ENCRYPTION_KEY.length < 32) problems.push("BACKUP_ENCRYPTION_KEY أقصر من ٣٢ حرف");
+  if (prod && e.BACKUP_ENCRYPTION_KEY && [e.AUTH_SECRET, e.DATA_ENCRYPTION_KEY].includes(e.BACKUP_ENCRYPTION_KEY))
+    problems.push("BACKUP_ENCRYPTION_KEY لازم يختلف عن AUTH_SECRET وDATA_ENCRYPTION_KEY");
+  if (prod && e.EMAIL_PROVIDER === "console" && e.MAZOOD_ENV === "live")
+    problems.push("EMAIL_PROVIDER=console ممنوع في الإنتاج: رابط التأكيد كان راح يطلع في السجلات");
+  if (prod && e.PUBLIC_API_URL && !/^https:\/\//.test(e.PUBLIC_API_URL)) problems.push("PUBLIC_API_URL لازم يبدأ بـ https:// في الإنتاج");
   if (problems.length) throw new Error(`إعدادات غير صالحة:\n- ${problems.join("\n- ")}`);
 
   return {
@@ -99,5 +121,10 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     expoAccessToken: e.EXPO_ACCESS_TOKEN,
     aiProvider: e.AI_PROVIDER,
     anthropicApiKey: e.ANTHROPIC_API_KEY,
+    mazoodEnv: e.MAZOOD_ENV,
+    backupEncryptionKey: e.BACKUP_ENCRYPTION_KEY,
+    // بيئة التدريب ما ترسل إيميل للعالم أبدًا، مهما كان الإعداد.
+    emailProvider: e.MAZOOD_ENV === "training" ? "none" : e.EMAIL_PROVIDER,
+    publicApiUrl: (e.PUBLIC_API_URL ?? `http://localhost:${e.PORT}`).replace(/\/$/, ""),
   };
 }

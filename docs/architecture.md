@@ -86,6 +86,12 @@
 | `migrations/*.sql` | شكل قاعدة البيانات، ملف لكل تغيير، تتطبّق بالترتيب مرة وحدة |
 | `src/response-time.ts` | «يرد عادةً خلال X» (القرار ٧٠): الوسيط لوقت أول عرض لكل مزوّد |
 | `src/error-log.ts`, `src/routes/errors.ts` | رصد الأخطاء (القرار ٧٣): الرقم المرجعي، وتنظيف النص من البيانات الشخصية، والبصمة والتجميع، والحذف بعد ٩٠ يوم |
+| `src/owner.ts`, `src/routes/owner.ts` | لوحة المالك و«بانتظار قرارك» (القرار ٧٨): `ownerDashboard`، و`periodTotals` (نفس تعريفات `serviceStats` على أي فترة)، واقتراح العمولة وقرار المالك (`owner_approvals`) |
+| `src/weekly-report.ts`, `src/email.ts` | التقرير الأسبوعي للمالك (القرار ٧٩): مرة لكل أسبوع (`weekly_reports`)، تنبيه دائمًا وإيميل لو مؤكّد. وطبقة الإيميل (`EMAIL_PROVIDER`: console أو none للحين) |
+| `src/data-export.ts` | تصدير كل البيانات (القرار ٧٩): tar فيه `data.json` و`files/` و`manifest.sha256`، مشفّر بصيغة openssl بمفتاح `BACKUP_ENCRYPTION_KEY`، ورابط موقّع ساعة، ومسح الملف بعدها |
+| `src/owner-transfer.ts` | نقل الملكية (القرار ٧٩): مهلة ٧٢ ساعة، وتأكيد المالك الجديد برمز، والتبديل في عملية وحدة |
+| `src/training.ts`, `src/seed-training-cli.ts` | بيئة التدريب (`MAZOOD_ENV=training`): علامة نوع القاعدة (`assertInstance`)، والبيانات الوهمية من مسارات الخادم، والإعادة الليلية. الأمر `pnpm seed:training` |
+| `src/routes/owner-phase7.ts` | مسارات التأكيد الإضافي (`/v1/admin/step-up`)، و«قرارات المالك»، والتصدير، ونقل الملكية، وإعادة التدريب. و`/v1/meta` في `app.ts` (نوع الخادم للشريط) |
 | `src/late-requests.ts` | تأخر أول عرض (القرار ٦٩): الطلبات اللي عدّت عليها مدة الدوام بدون عرض، وتنبيه الفريق مرة وحدة |
 | `src/direct.ts` | «اطلب من نفس المزوّد» (القرار ٦٧): «مزوّديني»، والتحقق من المزوّد المختار، وفتح الطلب للكل بعد المدة |
 | `src/invites.ts`, `src/routes/invites.ts` | روابط الدعوة (القرار ٦٦): الرمز، والربط بالحساب الجديد وقت التحقق، والأرقام لكل رابط ومصدر |
@@ -164,6 +170,9 @@
 | `GET/PUT /v1/admin/permissions` | `permissions.manage` (المالك) | جدول الصلاحيات: الافتراضي والفعلي والمقفول، وتعديله (إعداد `rolePermissions`) |
 | `GET /v1/admin/deletions`, `POST /deletions/:id/complete\|reject` | `accounts.delete` | طلبات الحذف. التنفيذ يمسح البيانات الشخصية ويبقي الطلبات والفواتير والسجل، وما ينفّذ مع طلب جاري (409 `deletion_has_active_orders`) |
 | `GET /v1/admin/stats` | `reports.view` | أرقام الخدمات آخر ١٢ شهر، والعرض والطلب في كل قسم |
+| `GET /v1/admin/owner` | `owner.dashboard` (مقفولة) | لوحة المالك كاملة: «بانتظار قرارك»، والمقارنة، والنمو، والصحة، والعرض والطلب، والفلوس، والفريق |
+| `POST /v1/admin/owner/approvals/:id/decide` | `owner.dashboard` | وافق أو ارفض (الرفض بسبب). موافقة العمولة تغيّرها في نفس العملية |
+| `POST /v1/admin/approvals/commission` | `settings.manage` (غير المالك) | اقتراح نسبة عمولة جديدة مع السبب. الجديد يسحب القديم |
 | `GET /v1/admin/market/products` | `market.moderate` | المنتجات للمراجعة (بحث `?q=` وتصفية `?status=`) |
 | `GET /v1/admin/queue`, `/expiring` | `providers.review` | قائمة التوثيق، والمستندات اللي تنتهي |
 | `GET /v1/admin/providers`, `/providers/:id` | `providers.view` | المزوّدين وتفاصيلهم |
@@ -263,6 +272,8 @@
 | `admin/market.tsx` | `/admin/market` | السوق: المنتجات، والاشتراكات وتسجيل الدفعة، والباقات |
 | `admin/deletions.tsx` | `/admin/deletions` | طلبات حذف الحساب |
 | `admin/stats.tsx` | `/admin/stats` | الأرقام شهر بشهر |
+| `admin/owner.tsx` | `/admin/owner` | لوحة المالك (للمالك بس، أول شاشة له في الجلسة) |
+| `admin/owner-control.tsx` | `/admin/owner-control` | قرارات المالك: التقرير الأسبوعي وإيميله، وتصدير كل البيانات، ونقل الملكية. والمالك الجديد يأكّد الاستلام منها |
 | `admin/settings.tsx`, `admin/permissions.tsx` | `/admin/settings`, `/admin/permissions` | الإعدادات، والصلاحيات (المالك) |
 | `admin/provider/[id].tsx` | `/admin/provider/:id` | مراجعة مزوّد وقائمة التحقق |
 | `admin/staff.tsx` | `/admin/staff` | الموظفين |
@@ -349,6 +360,12 @@ PostgreSQL. الشكل الكامل المخطط في `PLAN.md` (القسم ٣) 
 | `requests.direct_*` | «اطلب من نفس المزوّد» (القرار ٦٧، migration 022): المزوّد المختار، ولين متى الطلب عنده بس، ومتى انفتح للكل |
 | `requests.requirements` | اشتراطات الطلب (القرار ٧٤، migration 025): مصفوفة معرّفات من القائمة الثابتة في `packages/shared/src/requirements.ts`، فاضية = بدون اشتراطات. الطلب يوصل بس للمزوّد اللي مستنداته المقبولة والسارية تغطي كلها (`coversAll`)، والفلترة في الخادم. المستندات الثلاثة (`flatbed_registration`، `cargo_insurance`، `heavy_driver_license`) صفوف عادية في `provider_documents`، اختيارية، وما تدخل في توثيق المزوّد |
 | `error_events` | سجل الأخطاء (القرار ٧٣، migration 024): المصدر (خادم أو مهام أو شاشات)، والبصمة، والرسالة ومكان الكود **بعد التنظيف**، والمسار، والرقم المرجعي. ينحذف بعد ٩٠ يوم |
+| `owner_approvals` | «بانتظار قرارك» (القرار ٧٨، migration 027): النوع (`commission_change` أو `refund`)، والتفاصيل، والسبب، ومين طلب، والحالة، وقرار المالك وسببه. اقتراح عمولة واحد ينتظر بالكثير (فهرس فريد) |
+| `instance_info` | علامة نوع القاعدة `env` (live أو training)، وآخر إعادة لبيئة التدريب (migration 028). الخادم يرفض يشتغل لو ما تطابق وضعه |
+| `weekly_reports` | التقرير الأسبوعي: صف لكل أسبوع (مفتاحه بداية الأسبوع، فما يتكرر)، وأرقامه، ومتى انرسل بالإيميل |
+| `data_exports` | تصدير كل البيانات: مين طلب، ومفتاح الملف المشفّر، وحجمه وبصمته، ومتى ينتهي ومتى انمسح |
+| `owner_transfers` | نقل الملكية: من مين لمين، ووش يصير للقديم، والحالة، ومتى يقدر الجديد يأكّد ومتى ينتهي. طلب واحد ينتظر بالكثير |
+| `users.email*` | إيميل المالك للتقرير، ومتى تأكّد، وبصمة رمز التأكيد (migration 028) |
 | `audit_log` | سجل الإجراءات. **إضافة فقط:** trigger في القاعدة يمنع UPDATE وDELETE وTRUNCATE |
 
 **الانتقال لقاعدة جديدة:** ملف جديد في `apps/api/migrations/` باسم بالترتيب (`002_...sql`)، ويتطبّق تلقائيًا عند تشغيل الخادم أو بالأمر `pnpm api:migrate`. ممنوع تعدّل ملف migration انطبق قبل.

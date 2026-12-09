@@ -1,16 +1,16 @@
 // «بانتظارك»: أول صفحة في لوحة الإدارة. كل موظف يشوف عدد اللي ينتظره في أقسامه بس (الخادم يرجّع null للباقي).
 // وفي الجوال (بدون قائمة جانبية) تحتها قائمة الأقسام اللي يقدر يفتحها.
 import { spacing } from "@mazood/brand";
-import { router, type Href } from "expo-router";
+import { Redirect, router, type Href } from "expo-router";
 import { View } from "react-native";
 import { StatTile } from "@/components/admin";
 import { IconLogout } from "@/components/icons";
-import { Screen, SectionTitle } from "@/components/layout";
+import { Screen, SectionTitle, useServerEnv } from "@/components/layout";
 import { navItemsFor } from "@/components/nav";
 import { AppText, Button, Card, Notice, Row } from "@/components/ui";
 import { STAFF_ROLE_LABELS } from "@/data/labels";
 import { useStore } from "@/data/store";
-import { useCan, useLoad } from "@/data/useAdmin";
+import { useAction, useCan, useLoad } from "@/data/useAdmin";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { StringKey } from "@/i18n/strings";
 import { useLayout } from "@/lib/layout";
@@ -37,17 +37,31 @@ const CARDS: { key: keyof Overview; label: StringKey; href: Href }[] = [
   { key: "subscriptionsDue", label: "ovSubscriptions", href: "/admin/market?tab=subscriptions" },
 ];
 
+/**
+ * المالك يفتح اللوحة على «لوحة المالك» أول مرة في الجلسة (القرار ٧٨). بعدها «بانتظارك» تفتح عادي،
+ * عشان زر «شوف اللي ينتظر الفريق» والقائمة يوصلونه هنا بدون ما يرجعونه للوحته.
+ */
+let ownerLanded = false;
+
 export default function AdminOverview() {
   const { t, tl, num } = useI18n();
   const { colors } = useTheme();
-  const { staffRole, signOut } = useStore();
+  const { staffRole, signOut, authed } = useStore();
   const allowed = useCan();
   const { sidebar } = useLayout();
   const { data, error } = useLoad<Overview>("/v1/admin/overview");
+  const serverEnv = useServerEnv();
+  const reset = useAction();
+  // نقل ملكية ينتظر تأكيد هذا الموظف (المرحلة ٧): يطلع له فوق.
+  const incoming = useLoad<{ transfer: { id: string } | null }>("/v1/admin/owner/transfer/incoming");
   const cards = data ? CARDS.filter((c) => data[c.key] !== null) : [];
   const waiting = cards.some((c) => (data?.[c.key] ?? 0) > 0);
   // في الجوال: الأقسام نفسها اللي في القائمة الجانبية (ما عدا هذي الصفحة).
   const sections = navItemsFor("staff", t, allowed).filter((i) => i.href !== "/admin");
+  if (allowed("owner.dashboard") && !ownerLanded) {
+    ownerLanded = true;
+    return <Redirect href="/admin/owner" />;
+  }
 
   return (
     <Screen title={t("navOverview")}>
@@ -57,6 +71,27 @@ export default function AdminOverview() {
         {t("overviewHint")}
       </AppText>
       {data && !waiting && <Notice text={t("ovAllClear")} />}
+      {incoming.data?.transfer && <Button label={t("transferIncomingTitle")} onPress={() => router.push("/admin/owner-control")} />}
+      {/* بيئة التدريب: المدير العام يرجّعها لحالتها الأولى (تنمسح الجلسات، وكل واحد يدخل من جديد بالرمز الثابت). */}
+      {serverEnv === "training" && allowed("training.reset") && (
+        <Card style={{ gap: spacing["2"] }}>
+          <AppText color="inkMuted">{t("trainingResetHint")}</AppText>
+          <Button
+            label={t("trainingReset")}
+            variant="secondary"
+            tone="danger"
+            disabled={reset.busy}
+            onPress={() =>
+              reset
+                .run(() => authed("/v1/admin/training/reset", { method: "POST" }), t("trainingResetDone"))
+                .then(async (ok) => {
+                  if (ok) await signOut();
+                })
+            }
+          />
+          {reset.failure && <Notice text={reset.failure} />}
+        </Card>
+      )}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing["2"] }}>
         {cards.map((c) => (
           <StatTile key={c.key} label={t(c.label)} value={num(data![c.key] ?? 0)} onPress={() => router.push(c.href)} />

@@ -32,9 +32,12 @@ import { requestPhotoRoutes } from "./routes/request-photos.ts";
 import { providerRoutes } from "./routes/provider.ts";
 import { inviteRoutes } from "./routes/invites.ts";
 import { errorRoutes } from "./routes/errors.ts";
+import { ownerRoutes } from "./routes/owner.ts";
+import { ownerPhase7Routes } from "./routes/owner-phase7.ts";
 import { providerFromConfig } from "./agents/index.ts";
 import type { ModelProvider } from "./agents/model.ts";
 import type { SmsSender } from "./sms.ts";
+import { noEmail, type EmailSender } from "./email.ts";
 import { memoryStorage, type FileStorage } from "./storage.ts";
 
 export type AppDeps = {
@@ -47,6 +50,8 @@ export type AppDeps = {
   strictRateLimits?: boolean;
   /** خدمة الوكلاء. الاختبارات تعطي نموذج وهمي. بدونها: من الإعدادات (AI_PROVIDER). */
   ai?: ModelProvider | null;
+  /** الإيميل. بدونه: ما فيه إيميل (التنبيه داخل التطبيق يكفي). */
+  email?: EmailSender;
 };
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -62,6 +67,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     now: deps.now ?? (() => new Date()),
     strictRateLimits: deps.strictRateLimits ?? config.env !== "test",
     ai: deps.ai !== undefined ? deps.ai : providerFromConfig(config),
+    email: deps.email ?? noEmail,
   };
 
   // السجلات (القرار ٧٣): كل طلب له رقم مرجعي (req.id) يطلع في الرأس x-request-id ومع رسالة الخطأ،
@@ -170,6 +176,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   // /health: الخادم شغال (للاستضافة تعرف تعيد تشغيله). /health/ready: يقدر يخدم فعلًا (قاعدة البيانات ترد).
   app.get("/health", async () => ({ ok: true }));
+  // معلومات عامة للواجهة: هل هذي بيئة التدريب؟ (تعرض الشريط «بيئة تدريب: البيانات وهمية»).
+  app.get("/v1/meta", async () => ({ env: config.mazoodEnv }));
   app.get("/health/ready", async (_req, reply) => {
     try {
       await ctx.db.query("SELECT 1");
@@ -198,5 +206,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   accountRoutes(app, ctx, guards);
   errorRoutes(app, ctx, guards);
   phase6AdminRoutes(app, ctx, guards);
+  ownerRoutes(app, ctx, guards);
+  ownerPhase7Routes(app, ctx, guards);
   return app;
 }

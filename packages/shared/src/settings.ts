@@ -8,6 +8,7 @@ import { commitmentSettingsSchema, DEFAULT_COMMITMENT_SETTINGS } from "./commitm
 import { rolePermissionsSchema } from "./staff.ts";
 import { aiSettingsSchema, DEFAULT_AI_SETTINGS } from "./ai.ts";
 import { CATEGORY_IDS } from "./categories.ts";
+import { DEFAULT_HEALTH_ALERTS, DEFAULT_WEEKLY_REPORT, healthAlertsSchema, weeklyReportSettingsSchema } from "./owner.ts";
 
 const hours = (max: number) => z.number().int().min(1).max(max);
 
@@ -80,6 +81,15 @@ export const SETTINGS_SCHEMA = z
     rolePermissions: rolePermissionsSchema,
     /** الوكلاء: تشغيل وإيقاف، والحد الشهري للتكلفة بالهللة (القرار ٦٤). الحد للمالك بس. */
     ai: aiSettingsSchema,
+    /** لوحة المالك (القرار ٧٨): متى رقم «صحة المنصة» يطلع بلون تنبيه. */
+    healthAlerts: healthAlertsSchema,
+    /**
+     * الاسترجاع المالي اللي فوق هذا المبلغ (بالهللة) يحتاج موافقة المالك («بانتظار قرارك»). صفر = كل استرجاع.
+     * للمالك بس (قرار فلوس مثل العمولة). التنفيذ نفسه مع الفوترة (المرحلة ٥، القرار ٥٠).
+     */
+    refundApprovalHalalas: z.number().int().min(0).max(100_000_000),
+    /** التقرير الأسبوعي للمالك (القرار ٧٨): اليوم والساعة بتوقيت الرياض، وتشغيل وإيقاف. */
+    weeklyReport: weeklyReportSettingsSchema,
   })
   .strict();
 
@@ -106,4 +116,7 @@ export const SETTING_DEFAULTS: Settings = {
   market: DEFAULT_MARKET_SETTINGS,
   rolePermissions: {},
   ai: DEFAULT_AI_SETTINGS,
+  healthAlerts: DEFAULT_HEALTH_ALERTS,
+  refundApprovalHalalas: 100_000,
+  weeklyReport: DEFAULT_WEEKLY_REPORT,
 };

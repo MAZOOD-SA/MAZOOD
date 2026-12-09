@@ -34,6 +34,7 @@ import {
   IconUser,
   IconUsers,
   IconLayoutDashboard,
+  IconGauge,
   IconBuildingFactory2,
   IconFlag,
   IconUserX,
@@ -416,6 +417,8 @@ export function navItemsFor(
   if (role === "staff")
     return [
       // كل قسم يظهر بس لو الدور له صلاحيته (والخادم يفحص كل طلب بنفسه). الترتيب: الشغل اليومي أول، والإعدادات آخر.
+      // لوحة المالك أول شي للمالك (القرار ٧٨). و«بانتظارك» تبقى له في القائمة.
+      ...(allowed("owner.dashboard") ? [{ href: "/admin/owner" as const, label: t("navOwner"), icon: IconGauge }] : []),
       { href: "/admin", label: t("navOverview"), icon: IconLayoutDashboard },
       ...(allowed("providers.view") || allowed("sellers.review")
         ? [{ href: "/admin/verification" as const, label: t("navVerification"), icon: IconShieldCheck, also: ["/admin/provider", "/admin/seller"] }]

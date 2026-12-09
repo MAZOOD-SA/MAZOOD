@@ -7,6 +7,7 @@ import { createPgliteDb, type Db } from "./db.ts";
 import { migrate } from "./migrate.ts";
 import { normalizeSaudiMobile, requiredDocsFor } from "@mazood/shared";
 import type { SmsSender } from "./sms.ts";
+import type { EmailSender } from "./email.ts";
 
 export type TestCtx = {
   app: FastifyInstance;
@@ -28,7 +29,14 @@ export type TestCtx = {
   close(): Promise<void>;
 };
 
-export async function createTestCtx(opts: { strictRateLimits?: boolean } = {}): Promise<TestCtx> {
+export async function createTestCtx(
+  opts: {
+    strictRateLimits?: boolean;
+    /** متغيرات بيئة زيادة للإعدادات (مثل BACKUP_ENCRYPTION_KEY أو MAZOOD_ENV). */
+    env?: Record<string, string>;
+    email?: EmailSender;
+  } = {},
+): Promise<TestCtx> {
   const db = await createPgliteDb();
   await migrate(db);
   const clock = {
@@ -43,9 +51,9 @@ export async function createTestCtx(opts: { strictRateLimits?: boolean } = {}): 
       codes.set(phone, /(\d{6})/.exec(text)![1]);
     },
   };
-  const config = loadConfig({ NODE_ENV: "test" });
+  const config = loadConfig({ NODE_ENV: "test", ...opts.env });
   const storage = memoryStorage();
-  const app = await buildApp({ db, sms, config, storage, now: () => clock.now, strictRateLimits: opts.strictRateLimits });
+  const app = await buildApp({ db, sms, config, storage, now: () => clock.now, strictRateLimits: opts.strictRateLimits, email: opts.email });
 
   async function signIn(phone: string, as?: "factory" | "provider") {
     const r1 = await app.inject({ method: "POST", url: "/v1/auth/otp/request", payload: { phone } });

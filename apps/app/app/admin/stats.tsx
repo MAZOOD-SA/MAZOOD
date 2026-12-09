@@ -1,6 +1,8 @@
 // الأرقام شهر بشهر: الشهر الحالي مقارنة باللي قبله، ورسم النمو، وصحة المنصة، والعرض والطلب في كل قسم، والسوق.
+// «فرصة» من isOpportunity المشتركة، نفس القاعدة في لوحة المالك.
 // يشوفها المالك والمدير العام والمالية (reports.view، قرار المالك 23 نوفمبر 2026، وتتغيّر من شاشة الصلاحيات).
 import { spacing } from "@mazood/brand";
+import { isOpportunity } from "@mazood/shared";
 import { View } from "react-native";
 import { MonthBars, StatTile, ExportButton } from "@/components/admin";
 import { Screen, SectionTitle } from "@/components/layout";
@@ -29,9 +31,6 @@ type Stats = {
   totals: { verifiedProviders: number; customers: number };
 };
 type MarketMonth = { month: string; subscriptionIncomeHalalas: number; subscribedSellers: number; purchaseRequests: number; acceptedPurchases: number };
-
-/** «فرصة»: القسم فيه طلبات أكثر من ٣ لكل مزوّد، أو فيه طلبات وما فيه مزوّد. */
-const isOpportunity = (c: Stats["categories"][number]) => c.requests > 0 && (c.providers === 0 || (c.requestsPerProvider ?? 0) >= 3);
 
 export default function StatsScreen() {
   const { t, tl, num, money } = useI18n();

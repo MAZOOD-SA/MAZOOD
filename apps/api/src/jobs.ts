@@ -14,12 +14,28 @@ import { autoConfirmDue } from "./execution.ts";
 import { openDirectRequestsDue } from "./direct.ts";
 import { alertLateRequests } from "./late-requests.ts";
 import { alertOverdueTickets } from "./support.ts";
+import type { Config } from "./config.ts";
+import { purgeExpiredExports } from "./data-export.ts";
+import { noEmail, type EmailSender } from "./email.ts";
+import { ownerTransfersDue } from "./owner-transfer.ts";
+import type { FileStorage } from "./storage.ts";
+import { nightlyTrainingResetDue } from "./training.ts";
+import { weeklyReportDue } from "./weekly-report.ts";
 
 export const JOBS_INTERVAL_MS = 60_000;
 
-export type JobDeps = { sms: SmsSender; push: PushSender | null };
+export type JobDeps = {
+  sms: SmsSender;
+  push: PushSender | null;
+  /** المرحلة ٧: الإيميل (التقرير الأسبوعي)، والتخزين (مسح ملفات التصدير المنتهية)، والإعدادات (بيئة التدريب). */
+  email?: EmailSender;
+  storage?: FileStorage;
+  config?: Config;
+};
 
 export async function runScheduledJobs(db: Db, now: Date, deps?: JobDeps) {
+  // بيئة التدريب: ترجع لحالتها الأولى كل ليلة (training.ts). بعدها ما فيه شي ثاني يحتاج يشتغل هذي الدورة.
+  if (deps?.config && deps.storage && (await nightlyTrainingResetDue(db, deps.storage, deps.config, now))) return { trainingReset: true };
   // الطلب المفتوح اللي عدّت مدته: «انتهى بدون عروض». العروض اللي عليه تبقى، لأن المصنع يقدر يعيد نشره.
   const expired = await db.query<{ id: string }>(
     "UPDATE requests SET status='expired', updated_at=$1 WHERE status='awaiting_offers' AND expires_at <= $1 RETURNING id",
@@ -38,6 +54,10 @@ export async function runScheduledJobs(db: Db, now: Date, deps?: JobDeps) {
   const reminders = await remindersDue(db, now);
   // سجل الأخطاء: نشيل اللي عدّى عليه ٩٠ يوم (error-log.ts).
   const errorsPurged = await purgeOldErrors(db, now);
+  // المرحلة ٧: التقرير الأسبوعي للمالك، ونقل الملكية (التذكير والمهلة)، ومسح ملفات التصدير المنتهية.
+  const weeklyReport = await weeklyReportDue(db, deps?.email ?? noEmail, now);
+  const ownerTransfers = await ownerTransfersDue(db, now);
+  const exportsPurged = await purgeExpiredExports(db, deps?.storage, now);
   // الإرسال آخر شي، عشان يلحق التنبيهات اللي انكتبت في نفس الدورة.
   const delivered = deps ? await deliverPending(db, deps, now) : { processed: 0, sent: 0 };
   return {
@@ -49,6 +69,9 @@ export async function runScheduledJobs(db: Db, now: Date, deps?: JobDeps) {
     cancellationTimeouts: cancellationTimeouts.length,
     reminders,
     errorsPurged,
+    weeklyReport,
+    ownerTransfers,
+    exportsPurged,
     delivered,
   };
 }

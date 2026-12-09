@@ -59,6 +59,12 @@ export const PERMISSIONS = {
   "requests.cancel": ["owner", "general_manager"],
   /** يعدّل الأسئلة الشائعة ونصوص التنبيهات والرسائل (القرار ٧٧) */
   "content.manage": ["owner", "general_manager"],
+  /** لوحة المالك و«بانتظار قرارك» (المرحلة ٧، القرار ٧٨). مقفولة: للمالك بس دائمًا */
+  "owner.dashboard": ["owner"],
+  /** تصدير كل بيانات المنصة، ونقل الملكية (المرحلة ٧). قرار المالك بس: مقفولة */
+  "data.export_all": ["owner"],
+  /** يرجّع بيئة التدريب لحالتها الأولى (تشتغل في بيئة التدريب بس) */
+  "training.reset": ["owner", "general_manager"],
 } as const satisfies Record<string, readonly StaffRole[]>;
 export type Permission = keyof typeof PERMISSIONS;
 export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as Permission[];
@@ -67,7 +73,7 @@ export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as Permission[];
  * صلاحيات ما تتغيّر من شاشة الصلاحيات أبدًا: قرارات المالك (CLAUDE.md). تبقى على الجدول فوق.
  * staff.manage مقفولة بعد، لأن إضافة مدير عام وإزالته قرار المالك (canManageRole تحت).
  */
-export const LOCKED_PERMISSIONS: readonly Permission[] = ["settings.commission", "permissions.manage", "staff.manage"];
+export const LOCKED_PERMISSIONS: readonly Permission[] = ["settings.commission", "permissions.manage", "staff.manage", "owner.dashboard", "data.export_all"];
 
 /** جدول الصلاحيات الفعلي: مين له كل صلاحية. يبدأ من PERMISSIONS ويتعدّل بإعداد rolePermissions. */
 export type PermissionMap = Record<Permission, readonly StaffRole[]>;
